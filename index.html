@@ -206,6 +206,36 @@ nav .badge{position:absolute;top:-2px;left:58%;background:var(--pink);color:#171
 .kpis span{color:var(--mute);font-size:14px}
 .btn[disabled],.cta[disabled]{opacity:.5}
 .demo{font-size:13px;color:#D6C1A1;background:#2a2520;border:1px dashed #78685A;border-radius:12px;padding:8px 12px;margin:0 0 14px}
+.admh{margin-top:14px}
+.kpis.k3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kpis.k3 div{padding:12px}.kpis.k3 b{font-size:clamp(15px,4.4vw,20px);white-space:nowrap}
+.kpis .big{grid-column:1/-1}.kpis .big b{font-size:32px}
+.mbars{margin:0 18px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 16px}
+.mrow{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.mrow:last-child{border:0}
+.mlab{display:flex;align-items:center;gap:8px;font-size:15px}.mlab i{width:10px;height:10px;border-radius:50%;flex:none}
+.mtrack{display:block;height:8px;border-radius:4px;background:#2c2722;overflow:hidden}.mtrack i{display:block;height:100%;border-radius:4px;min-width:2px}
+.mrow b{font-size:15px;text-align:right}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}.tags .ok{margin:0}
+.ok.paid{color:#F4F0E8;border-color:#B89559;background:#2a2520}
+.ap.dim{opacity:.55}
+.payrow{display:flex;gap:12px;align-items:center}
+.dotm{width:12px;height:12px;border-radius:50%;flex:none}
+.xbtn{width:40px;height:40px;border-radius:50%;color:var(--mute);flex:none}
+.dayrow{display:flex;gap:14px;align-items:center;width:100%;padding:12px 16px;border-bottom:1px solid var(--line)}
+.dayrow:last-child{border:0}
+.dayrow .dd{width:40px;text-align:center;color:var(--mute);font-size:12px;flex:none}.dayrow .dd b{display:block;color:var(--ink);font-size:18px}
+.dayrow .mtrack{margin-bottom:6px}
+.payline{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
+.pamt{width:100%;height:50px;background:#171512;border:1px solid var(--line);border-radius:12px;color:var(--ink);font:inherit;font-size:20px;font-weight:700;padding:0 14px}
+.pamt:focus{border-color:var(--gold);outline:none}
+.pmchips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.pmchips button{height:42px;border-radius:10px;border:1px solid var(--line);color:var(--mute);font-size:14px;font-weight:600}
+.pmchips button.on{background:var(--pink);border-color:var(--pink);color:#171512}
+.fl{display:block;font-size:14px;color:var(--mute);margin-top:14px}
+.fl input{display:block;width:100%;margin-top:6px;height:50px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--ink);font:inherit;font-size:16px;padding:0 14px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+[hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -272,7 +302,8 @@ nav .badge{position:absolute;top:-2px;left:58%;background:var(--pink);color:#171
 <!-- PAINEL DO ESTÚDIO -->
 <section class="view" id="v-painel">
   <div class="bar" style="padding:14px 10px"><button class="circ" data-go="menu" aria-label="Voltar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></button><h3>Painel do estúdio</h3></div>
-  <div class="admbar"><button class="circ" id="admPrev" aria-label="Dia anterior"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></button><input type="date" id="admDay" aria-label="Dia"><button class="circ" id="admNext" aria-label="Próximo dia"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <div class="seg" id="admSeg" style="margin-top:4px"><button class="on" data-as="dia">Dia</button><button data-as="mes">Mês</button></div>
+  <div class="admbar"><button class="circ" id="admPrev" aria-label="Dia anterior"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></button><input type="date" id="admDay" aria-label="Dia"><input type="month" id="admMonth" aria-label="Mês" hidden><button class="circ" id="admNext" aria-label="Próximo dia"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <div id="admBody"></div>
 </section>
 
@@ -384,7 +415,7 @@ async function loadMine(){
   APS=(a.data||[]).map(mapAp);
   WAIT=w.data||[];
 }
-function mapAp(x){const s=sp(x.starts_at),e=sp(x.ends_at);return {id:x.id,svc:x.service_name,add:x.addon_names||[],price:+x.price,day:s.day,start:s.min,end:e.min,startsAt:x.starts_at,endsAt:x.ends_at,proId:x.professional_id,pro:(PRO.find(p=>p.id===x.professional_id)||{}).n||x.professional_id,quiet:x.quiet,obs:x.notes,rem:x.reminder_min,conf:x.confirmed,status:x.status,client:x.profiles}}
+function mapAp(x){const s=sp(x.starts_at),e=sp(x.ends_at);return {id:x.id,svc:x.service_name,add:x.addon_names||[],price:+x.price,day:s.day,start:s.min,end:e.min,startsAt:x.starts_at,endsAt:x.ends_at,proId:x.professional_id,pro:(PRO.find(p=>p.id===x.professional_id)||{}).n||x.professional_id,quiet:x.quiet,obs:x.notes,rem:x.reminder_min,conf:x.confirmed,status:x.status,client:x.profiles,clientId:x.client_id}}
 const points=()=>Math.round(APS.filter(a=>a.status==='done').reduce((s,a)=>s+a.price,0));
 
 // ===== rotas =====
@@ -671,30 +702,142 @@ $('#menuList').addEventListener('click',async e=>{
 });
 
 // ===== painel do estúdio (só para a dona) =====
-let ADM=[],ADW=[];
+const PM={pix:['Pix','#B89559'],credito:['Crédito','#D6C1A1'],debito:['Débito','#8f7d6b'],dinheiro:['Dinheiro','#e9e1d4']};
+const PMK=Object.keys(PM);
+let admMode='dia',admMonth=null,ADM=[],ADW=[],ADP=[];
+const nextDay=k=>{const d=parse(k);d.setDate(d.getDate()+1);return key(d)};
+const monthStart=ym=>ym+'-01';
+const nextMonth=ym=>{const [y,m]=ym.split('-').map(Number);return m===12?`${y+1}-01`:`${y}-${String(m+1).padStart(2,'0')}`};
+const prevMonth=ym=>{const [y,m]=ym.split('-').map(Number);return m===1?`${y-1}-12`:`${y}-${String(m-1).padStart(2,'0')}`};
+const PAYSEL='*, client:profiles!payments_client_id_fkey(name)';
+function num(v){v=String(v||'').replace(/[R$\s]/g,'');if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');const n=Math.round(parseFloat(v)*100)/100;return isFinite(n)?n:0}
+function waLink(p){const d=String(p||'').replace(/\D/g,'');if(d.length<10)return '';return `https://wa.me/${d.length<=11?'55'+d:d}`}
+
+function methodBars(pays){
+  const t={pix:0,credito:0,debito:0,dinheiro:0};pays.forEach(p=>t[p.method]+=+p.amount);
+  const tot=PMK.reduce((s,k)=>s+t[k],0);
+  return `<div class="mbars">${PMK.map(k=>`<div class="mrow"><span class="mlab"><i style="background:${PM[k][1]}"></i>${PM[k][0]}</span><span class="mtrack"><i style="width:${tot?t[k]/tot*100:0}%;background:${PM[k][1]}"></i></span><b>${brl(t[k])}</b></div>`).join('')}</div>`;
+}
+function syncAdmBar(){
+  $$('#admSeg button').forEach(b=>b.classList.toggle('on',b.dataset.as===admMode));
+  $('#admDay').hidden=admMode!=='dia';$('#admMonth').hidden=admMode!=='mes';
+  $('#admDay').value=admDay;$('#admMonth').value=admMonth;
+  $('#admPrev').setAttribute('aria-label',admMode==='dia'?'Dia anterior':'Mês anterior');
+  $('#admNext').setAttribute('aria-label',admMode==='dia'?'Próximo dia':'Próximo mês');
+}
 async function rAdmin(){
   if(!admDay)admDay=key(today());
-  const el=$('#admBody');
-  $('#admDay').value=admDay;
-  el.innerHTML=`<div class="loading"><div class="spin"></div>Carregando agenda...</div>`;
-  const start=iso(admDay,0),end=(()=>{const d=parse(admDay);d.setDate(d.getDate()+1);return iso(key(d),0)})();
-  const [a,w]=await Promise.all([
+  if(!admMonth)admMonth=admDay.slice(0,7);
+  syncAdmBar();
+  $('#admBody').innerHTML=`<div class="loading"><div class="spin"></div>Carregando...</div>`;
+  try{admMode==='dia'?await rAdmDay():await rAdmMonth()}
+  catch(e){$('#admBody').innerHTML=`<div class="empty"><b>Ops!</b>${esc(errMsg(e))}<br><button class="btn" id="admRetry">Tentar de novo</button></div>`}
+}
+
+// ----- dia -----
+async function rAdmDay(){
+  const day=admDay,start=iso(day,0),end=iso(nextDay(day),0);
+  const [a,w,p]=await Promise.all([
     sb.from('appointments').select('*, profiles(name, phone)').gte('starts_at',start).lt('starts_at',end).order('starts_at'),
-    sb.from('waitlist').select('*, profiles(name, phone)').eq('day',admDay)]);
-  if(a.error){el.innerHTML=`<div class="empty"><b>Ops!</b>${esc(errMsg(a.error))}</div>`;return}
-  ADM=a.data.map(mapAp);ADW=w.data||[];
-  const act=ADM.filter(x=>x.status!=='cancelled'),tot=act.reduce((s,x)=>s+x.price,0);
-  el.innerHTML=`<div class="kpis"><div><b>${act.length}</b><span>atendimentos</span></div><div><b>${brl(tot)}</b><span>previsto no dia</span></div></div>`+
-   (ADM.length?PRO.map(p=>{const l=ADM.filter(x=>x.proId===p.id);return l.length?`<h2>${esc(p.n)}</h2>`+l.map(x=>{const st=x.status==='booked'?['Agendado','#D6C1A1','#78685A']:ST[x.status];return `<div class="ap"><div class="h"><div><b style="font-size:17px">${hm(x.start)} – ${hm(x.end)}</b><div style="margin-top:2px">${esc(x.svc)}${x.add.length?` <span class="meta">+ ${x.add.map(esc).join(', ')}</span>`:''}</div><div class="meta">Cliente: ${esc(x.client?.name||'Sem nome')}${x.client?.phone?' · '+esc(x.client.phone):''}</div>${x.obs?`<div class="meta">Obs.: ${esc(x.obs)}</div>`:''}${x.quiet?'<div class="meta">Prefere não conversar</div>':''}</div><span class="price">${brl(x.price)}</span></div>
-     <div class="ok" style="color:${st[1]};border-color:${st[2]}">${st[0]}${x.conf&&x.status==='booked'?' · presença confirmada':''}</div>
-     ${x.status==='booked'?`<div class="acts"><button data-ast="done" data-id="${x.id}">Concluído</button><button data-ast="no_show" data-id="${x.id}">Faltou</button><button class="red" data-ast="cancelled" data-id="${x.id}">Cancelar</button></div>`:`<div class="acts"><button data-ast="booked" data-id="${x.id}">Desfazer</button></div>`}</div>`}).join(''):''}).join('')
-   :`<div class="empty"><b>Nenhum agendamento</b>Não há atendimentos marcados para este dia.</div>`)+
+    sb.from('waitlist').select('*, profiles(name, phone)').eq('day',day),
+    sb.from('payments').select(PAYSEL).gte('paid_at',start).lt('paid_at',end).order('paid_at')]);
+  for(const r of [a,w,p])if(r.error)throw r.error;
+  if(day!==admDay||admMode!=='dia')return;
+  ADM=a.data.map(mapAp);ADW=w.data||[];ADP=p.data||[];
+  const paidOf=id=>ADP.filter(x=>x.appointment_id===id).reduce((s,x)=>s+ +x.amount,0);
+  const act=ADM.filter(x=>x.status==='booked'||x.status==='done');
+  const clients=new Set(act.map(x=>x.client?.name+'|'+x.client?.phone)).size;
+  const rec=ADP.reduce((s,x)=>s+ +x.amount,0);
+  const pend=act.reduce((s,x)=>s+Math.max(0,x.price-paidOf(x.id)),0);
+  const d=parse(day);
+  $('#admBody').innerHTML=`<h2 class="admh">${WDL[d.getDay()]}, ${d.getDate()} de ${MO[d.getMonth()].toLowerCase()}</h2>
+   <div class="kpis k3"><div><b>${clients}</b><span>${clients===1?'cliente':'clientes'}</span></div><div><b>${brl(rec)}</b><span>recebido</span></div><div><b>${brl(pend)}</b><span>a receber</span></div></div>
+   <h2>Recebido no dia</h2>${methodBars(ADP)}
+   <h2 class="row">Clientes do dia <span class="meta">${act.length} ${act.length===1?'atendimento':'atendimentos'}</span></h2>`+
+   (ADM.length?ADM.map(x=>{
+     const paid=paidOf(x.id),pays=ADP.filter(y=>y.appointment_id===x.id),st=x.status==='booked'?['Agendado','#D6C1A1','#78685A']:ST[x.status];
+     const wa=waLink(x.client?.phone);
+     return `<div class="ap${x.status==='cancelled'?' dim':''}"><div class="h"><div><b style="font-size:17px">${hm(x.start)} · ${esc(x.client?.name||'Sem nome')}</b>
+       <div style="margin-top:2px">${esc(x.svc)}${x.add.length?` <span class="meta">+ ${x.add.map(esc).join(', ')}</span>`:''}</div>
+       <div class="meta">com ${esc(x.pro)} · até ${hm(x.end)}${x.client?.phone?` · ${wa?`<a class="link" href="${wa}" target="_blank" rel="noopener">${esc(x.client.phone)}</a>`:esc(x.client.phone)}`:''}</div>
+       ${x.obs?`<div class="meta">Obs.: ${esc(x.obs)}</div>`:''}${x.quiet?'<div class="meta">Prefere não conversar</div>':''}</div><span class="price">${brl(x.price)}</span></div>
+       <div class="tags"><span class="ok" style="color:${st[1]};border-color:${st[2]}">${st[0]}${x.conf&&x.status==='booked'?' · presença confirmada':''}</span>${pays.length?`<span class="ok paid">Pago ${pays.map(y=>brl(+y.amount)+' '+PM[y.method][0]).join(' + ')}</span>`:''}</div>
+       <div class="acts">${(x.status==='booked'||x.status==='done')&&paid<x.price?`<button data-pay="${x.id}">${paid?'Receber o resto':'Receber'}</button>`:''}${x.status==='booked'?`<button data-ast="no_show" data-id="${x.id}">Faltou</button><button class="red" data-ast="cancelled" data-id="${x.id}">Cancelar</button>`:`<button data-ast="booked" data-id="${x.id}">Voltar para agendado</button>`}</div></div>`}).join('')
+   :`<div class="empty" style="padding:16px 24px"><b>Nenhuma cliente agendada</b>Não há atendimentos marcados para este dia.</div>`)+
+   `<h2 class="row">Pagamentos do dia <button class="link" data-pay="avulso">+ Lançar avulso</button></h2>`+
+   (ADP.length?`<div class="info">${ADP.map(y=>`<div class="payrow"><span class="dotm" style="background:${PM[y.method][1]}"></span><div style="flex:1"><b>${brl(+y.amount)}</b> <span class="meta">${PM[y.method][0]} · ${hm(sp(y.paid_at).min)}</span><div class="meta">${esc(y.client?.name||y.description||'Avulso')}${y.client?.name&&y.description?' · '+esc(y.description):''}</div></div><button class="xbtn" data-pdel="${y.id}" aria-label="Excluir pagamento">✕</button></div>`).join('')}</div>`
+   :`<p class="note" style="margin-top:0">Nenhum pagamento lançado neste dia.</p>`)+
    (ADW.length?`<h2>Lista de espera</h2>`+ADW.map(w=>`<div class="reward"><span>${esc(w.profiles?.name||'Cliente')}${w.profiles?.phone?' · '+esc(w.profiles.phone):''}<br><span class="meta">${esc(SV.find(s=>s.id===w.service_id)?.n||'')} · ${w.professional_id?esc(PRO.find(p=>p.id===w.professional_id)?.n||''):'Qualquer profissional'}</span></span></div>`).join(''):'');
 }
+
+// ----- mês -----
+async function rAdmMonth(){
+  const ym=admMonth,start=iso(monthStart(ym),0),end=iso(monthStart(nextMonth(ym)),0);
+  const [p,a]=await Promise.all([
+    sb.from('payments').select('amount, method, paid_at, appointment_id').gte('paid_at',start).lt('paid_at',end).order('paid_at'),
+    sb.from('appointments').select('client_id, status').gte('starts_at',start).lt('starts_at',end)]);
+  for(const r of [p,a])if(r.error)throw r.error;
+  if(ym!==admMonth||admMode!=='mes')return;
+  const pays=p.data||[],aps=a.data||[];
+  const tot=pays.reduce((s,x)=>s+ +x.amount,0);
+  const done=aps.filter(x=>x.status==='done'),clients=new Set(done.map(x=>x.client_id)).size;
+  const byDay={};pays.forEach(x=>{const k=sp(x.paid_at).day;(byDay[k]=byDay[k]||[]).push(x)});
+  const days=Object.keys(byDay).sort(),max=Math.max(1,...days.map(k=>byDay[k].reduce((s,x)=>s+ +x.amount,0)));
+  const [y,m]=ym.split('-').map(Number);
+  $('#admBody').innerHTML=`<h2 class="admh">${MO[m-1]} de ${y}</h2>
+   <div class="kpis"><div class="big"><b>${brl(tot)}</b><span>recebido no mês</span></div><div><b>${done.length}</b><span>atendimentos concluídos</span></div><div><b>${clients}</b><span>${clients===1?'cliente atendida':'clientes atendidas'}</span></div><div><b>${done.length?brl(pays.filter(x=>x.appointment_id).reduce((s,x)=>s+ +x.amount,0)/done.length):'—'}</b><span>ticket médio por atendimento</span></div><div><b>${aps.filter(x=>x.status==='no_show').length}</b><span>faltas</span></div></div>
+   <h2>Por forma de pagamento</h2>${methodBars(pays)}
+   <h2>Dia a dia</h2>`+
+   (days.length?`<div class="info">${days.map(k=>{const l=byDay[k],t=l.reduce((s,x)=>s+ +x.amount,0),d=parse(k),bm={};l.forEach(x=>bm[x.method]=(bm[x.method]||0)+ +x.amount);
+     return `<button class="dayrow" data-goday="${k}"><span class="dd">${WD[d.getDay()]}<b>${d.getDate()}</b></span><span style="flex:1;text-align:left"><span class="mtrack"><i style="width:${t/max*100}%;background:var(--gold)"></i></span><span class="meta">${PMK.filter(k=>bm[k]).map(k=>PM[k][0]+' '+brl(bm[k])).join(' · ')}</span></span><b>${brl(t)}</b></button>`}).join('')}</div>`
+   :`<div class="empty" style="padding:16px 24px"><b>Nenhum pagamento neste mês</b>Os valores aparecem aqui quando você toca em "Receber" no dia.</div>`);
+}
+
+// ----- receber pagamento -----
+function payLine(v,m){return `<div class="payline"><label class="sr">Valor</label><input class="pamt" inputmode="decimal" value="${v?String(v.toFixed(2)).replace('.',','):''}" placeholder="0,00" aria-label="Valor recebido"><div class="pmchips">${PMK.map(k=>`<button type="button" data-pm="${k}" class="${k===m?'on':''}">${PM[k][0]}</button>`).join('')}</div></div>`}
+function openPay(id){
+  const ap=id==='avulso'?null:ADM.find(x=>x.id===id);
+  const paid=ap?ADP.filter(x=>x.appointment_id===ap.id).reduce((s,x)=>s+ +x.amount,0):0;
+  const rest=ap?Math.max(0,ap.price-paid):0;
+  openSheet(`<h3 class="ah">${ap?'Receber de '+esc(ap.client?.name||'cliente'):'Lançar pagamento avulso'}</h3>
+   ${ap?`<p class="meta" style="margin:0">${esc(ap.svc)}${ap.add.length?' + '+ap.add.map(esc).join(', '):''} · ${brl(ap.price)}${paid?` · já pago ${brl(paid)}`:''}</p>`:`<p class="meta" style="margin:0">Para vendas sem agendamento, como um esmalte ou uma cliente que chegou na hora.</p><label class="fl">Descrição<input id="pDesc" maxlength="200" placeholder="Ex.: venda de esmalte"></label>`}
+   <p class="lbl">Valor e forma de pagamento</p>
+   <div id="plines">${payLine(rest,'pix')}</div>
+   <button class="link" id="addLine" style="margin-top:10px;min-height:40px">+ Dividir em outra forma</button>
+   <p class="aerr" id="pErr" role="alert"></p>
+   <button class="cta" id="pOk" style="width:100%;margin:6px 0 0">Confirmar</button>`);
+  const upd=()=>{const t=[...sheet.querySelectorAll('.pamt')].reduce((s,i)=>s+num(i.value),0);$('#pOk').textContent='Confirmar '+brl(t)};
+  sheet.addEventListener('input',upd);upd();
+  $('#plines').onclick=e=>{const b=e.target.closest('[data-pm]');if(!b)return;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};
+  $('#addLine').onclick=()=>{const used=[...sheet.querySelectorAll('.pmchips .on')].map(b=>b.dataset.pm);const left=ap?Math.max(0,rest-[...sheet.querySelectorAll('.pamt')].reduce((s,i)=>s+num(i.value),0)):0;$('#plines').insertAdjacentHTML('beforeend',payLine(left,PMK.find(k=>!used.includes(k))||'pix'));upd()};
+  $('#pOk').onclick=async()=>{
+    const lines=[...sheet.querySelectorAll('.payline')].map(l=>({amount:num(l.querySelector('.pamt').value),method:l.querySelector('.pmchips .on')?.dataset.pm})).filter(l=>l.amount>0);
+    if(!lines.length)return $('#pErr').textContent='Digite o valor recebido.';
+    if(lines.some(l=>!l.method))return $('#pErr').textContent='Escolha a forma de pagamento.';
+    const desc=ap?'':($('#pDesc')?.value||'').trim();
+    const isToday=admDay===key(today());
+    const at=isToday?new Date().toISOString():iso(admDay,ap?ap.start:12*60);
+    const btn=$('#pOk');btn.disabled=true;btn.textContent='Salvando...';
+    const {error}=await sb.from('payments').insert(lines.map(l=>({appointment_id:ap?.id||null,client_id:ap?.clientId||null,amount:l.amount,method:l.method,description:desc,paid_at:at})));
+    if(error){btn.disabled=false;upd();return $('#pErr').textContent=errMsg(error)}
+    if(ap&&ap.status==='booked')await sb.from('appointments').update({status:'done'}).eq('id',ap.id);
+    closeSheet();toast('Pagamento registrado!');rAdmin();
+  };
+}
+
+// ----- eventos -----
+$('#admSeg').addEventListener('click',e=>{const b=e.target.closest('[data-as]');if(b&&b.dataset.as!==admMode){admMode=b.dataset.as;if(admMode==='mes')admMonth=admDay.slice(0,7);rAdmin()}});
 $('#admDay').addEventListener('change',e=>{if(e.target.value){admDay=e.target.value;rAdmin()}});
-$('#admPrev').onclick=()=>{const d=parse(admDay);d.setDate(d.getDate()-1);admDay=key(d);rAdmin()};
-$('#admNext').onclick=()=>{const d=parse(admDay);d.setDate(d.getDate()+1);admDay=key(d);rAdmin()};
+$('#admMonth').addEventListener('change',e=>{if(/^\d{4}-\d{2}$/.test(e.target.value)){admMonth=e.target.value;rAdmin()}});
+$('#admPrev').onclick=()=>{if(admMode==='dia'){const d=parse(admDay);d.setDate(d.getDate()-1);admDay=key(d)}else admMonth=prevMonth(admMonth);rAdmin()};
+$('#admNext').onclick=()=>{if(admMode==='dia')admDay=nextDay(admDay);else admMonth=nextMonth(admMonth);rAdmin()};
 $('#admBody').addEventListener('click',async e=>{
+  if(e.target.id==='admRetry')return rAdmin();
+  const gd=e.target.closest('[data-goday]');if(gd){admDay=gd.dataset.goday;admMode='dia';return rAdmin()}
+  const pb=e.target.closest('[data-pay]');if(pb)return openPay(pb.dataset.pay);
+  const pd=e.target.closest('[data-pdel]');
+  if(pd){openSheet(`<h3 style="margin:0 0 8px">Excluir este pagamento?</h3><p class="meta">Use só se lançou errado. O valor sai do total do dia e do mês.</p><button class="cta" id="yes" style="width:100%;margin:16px 0 0;background:#c98a6b">Sim, excluir</button><button class="cta ghost" id="no" style="width:100%;margin:10px 0 0">Manter</button>`);
+    $('#no').onclick=closeSheet;$('#yes').onclick=async()=>{const {error}=await sb.from('payments').delete().eq('id',pd.dataset.pdel);closeSheet();if(error)return toast(errMsg(error),1);toast('Pagamento excluído.');rAdmin()};return}
   const b=e.target.closest('[data-ast]');if(!b)return;
   const {error}=await sb.from('appointments').update({status:b.dataset.ast}).eq('id',b.dataset.id);
   if(error)return toast(errMsg(error).includes('sem_conflito')?'Esse horário já foi ocupado por outra cliente.':errMsg(error),1);
@@ -707,7 +850,7 @@ let DEMO=false;
 function demoClient(){
   const K='bellaNailsDemo';let D=null;
   try{D=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
-  D=D||{users:[],aps:[],wait:[],sess:null};
+  D=D||{users:[],aps:[],wait:[],sess:null};D.pay=D.pay||[];
   const put=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}};
   const rid=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
   const S=(id,name,description,category,tag,price,minutes,art_color,art_style,featured,sort)=>({id,name,description,category,tag,price,minutes,art_color,art_style,featured,active:true,sort});
@@ -725,6 +868,7 @@ function demoClient(){
     profiles:()=>D.users.filter(u=>me()&&(u.id===me().id||me().admin)).map(u=>({id:u.id,name:u.name,phone:u.phone,is_admin:!!u.admin})),
     appointments:()=>D.aps.filter(mine).map(a=>({...a,profiles:prof(a.client_id)})),
     waitlist:()=>D.wait.filter(mine).map(w=>({...w,profiles:prof(w.client_id)})),
+    payments:()=>me()?.admin?D.pay.map(x=>({...x,client:prof(x.client_id)})):[],
   };
   const cmp=(a,b)=>{const x=Date.parse(a),y=Date.parse(b);return isNaN(x)||isNaN(y)?(a<b?-1:a>b?1:0):x-y};
   const ok=data=>({data,error:null}),bad=message=>({data:null,error:{message}});
@@ -739,6 +883,8 @@ function demoClient(){
       if(op==='select'){let r=T[t]().filter(pass);if(ord)r=[...r].sort((a,b)=>cmp(a[ord],b[ord]));return single?ok(r[0]||null):ok(r)}
       if(!u)return bad('Faça login.');
       if(op==='insert'&&t==='waitlist'){D.wait.push({id:rid(),client_id:u.id,created_at:new Date().toISOString(),professional_id:null,...body});put();return ok(null)}
+      if(op==='insert'&&t==='payments'){if(!u.admin)return bad('Sem permissão.');[].concat(body).forEach(x=>D.pay.push({id:rid(),created_at:new Date().toISOString(),paid_at:new Date().toISOString(),description:'',appointment_id:null,client_id:null,...x,amount:+x.amount}));put();return ok(null)}
+      if(op==='delete'&&t==='payments'){if(!u.admin)return bad('Sem permissão.');D.pay=D.pay.filter(x=>!pass(x));put();return ok(null)}
       if(op==='update'&&t==='profiles'){Object.assign(u,{name:body.name??u.name,phone:body.phone??u.phone});put();return ok(null)}
       if(op==='update'&&t==='appointments'){if(!u.admin)return bad('Sem permissão.');D.aps.filter(pass).forEach(a=>a.status=body.status);put();return ok(null)}
       if(op==='delete'&&t==='waitlist'){D.wait=D.wait.filter(w=>!(pass(w)&&(w.client_id===u.id||u.admin)));put();return ok(null)}
