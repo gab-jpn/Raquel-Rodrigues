@@ -6,7 +6,7 @@
 <title>Bella Nails</title>
 <meta name="claude:search" content="Site-aplicativo de um estúdio de unhas com tela inicial em preto, bege e dourado que mostra só a foto das unhas, o botão de agendar e a barra inferior com Início, Feed, Agendamentos e Menu, lista de serviços, feed de fotos e agendamento de horário. A pessoa escolhe o serviço, o dia, a profissional e o horário, confirma e vê seus agendamentos. Parece um app de salão de beleza ou manicure com reservas online.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Outfit:wght@500&family=Fraunces:opsz,wght@9..144,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#171512;--card:#201d19;--card2:#2a2621;--line:#36302a;--ink:#F4F0E8;--mute:#a8998a;--pink:#D6C1A1;--pink2:#D6C1A1;--gold:#B89559;--wine:#78685A}
 *{box-sizing:border-box;min-width:0}
@@ -169,7 +169,7 @@ textarea{width:100%;margin-top:12px;background:var(--card);border:1px solid var(
 .seg button.on{background:var(--pink);color:#171512}
 .igbar{display:flex;align-items:center;justify-content:space-between;padding:8px 6px 4px;position:sticky;top:0;background:var(--bg);z-index:5}
 .igic{width:48px;height:48px;display:grid;place-items:center;color:var(--ink);position:relative}
-.igbrand{font:500 30px/1 Outfit,Figtree,system-ui,sans-serif;letter-spacing:-.2px;color:#fff;display:flex;align-items:center;gap:8px;padding:4px 8px}.igbrand svg{margin-top:4px;color:var(--ink)}
+.igbrand{color:#fff;display:flex;align-items:center;gap:8px;padding:4px 8px}.igbrand img{display:block;height:26px;width:auto}.igbrand svg{margin-top:2px;color:#fff}
 .igdot{position:absolute;top:9px;right:9px;width:10px;height:10px;border-radius:50%;background:#e0566b;border:2px solid var(--bg)}
 .stories{display:flex;gap:14px;overflow-x:auto;padding:6px 12px 12px;scrollbar-width:none}.stories::-webkit-scrollbar{display:none}
 .st{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;width:80px;flex:none}
@@ -371,7 +371,7 @@ nav .badge{position:absolute;top:-2px;left:58%;background:var(--pink);color:#171
 <!-- FEED -->
 <section class="view" id="v-feed">
   <header class="igbar"><button class="igic" id="fNew" aria-label="Postar foto"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg></button>
-   <button class="igbrand" id="fBrand" aria-label="Instanails. Escolher o que mostrar no feed">Instanails<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
+   <button class="igbrand" id="fBrand" aria-label="Instanails. Escolher o que mostrar no feed"><img src="instanails.png" alt="Instanails" width="141" height="26"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
    <button class="igic" id="fAct" aria-label="Atividade nas suas fotos"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg><span class="igdot" id="fActDot" hidden></span></button></header>
   <div class="stories" id="stRow" aria-label="Stories"></div>
   <div id="fFilt"></div>
