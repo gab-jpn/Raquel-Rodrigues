@@ -167,6 +167,7 @@ textarea{width:100%;margin-top:12px;background:var(--card);border:1px solid var(
 .seg{display:flex;margin:10px 18px 16px;background:var(--card);border-radius:14px;padding:4px}
 .seg button{flex:1;height:40px;border-radius:10px;color:var(--mute);font-weight:600}
 .seg button.on{background:var(--pink);color:#171512}
+.fweek{margin:10px 18px 0;font-size:14px;color:var(--mute);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px}.fweek b{color:var(--pink)}
 .fseg{display:flex;margin:0 18px 6px;background:var(--card);border-radius:14px;padding:4px}.fseg button{flex:1;height:42px;border-radius:10px;color:var(--mute);font-weight:600;font-size:15px}.fseg button.on{background:var(--pink);color:#171512}
 .fp{margin:0 0 22px;border-bottom:1px solid var(--line);padding-bottom:12px}
 .fp header{display:flex;align-items:center;gap:10px;padding:0 14px 10px}
@@ -343,6 +344,7 @@ nav .badge{position:absolute;top:-2px;left:58%;background:var(--pink);color:#171
   <div class="bar" style="padding:18px"><h3 style="font-size:22px">Feed</h3><button class="btn" id="fNew">+ Postar foto</button></div>
   <div class="fseg" id="fMode"><button class="on" data-fm="foryou">Para você</button><button data-fm="recent">Recentes</button></div>
   <div class="chips" id="fchips" style="padding-top:4px"></div>
+  <p class="fweek" id="fWeek"></p>
   <div id="fList" style="margin-top:12px"></div>
   <div id="fMore"></div>
 </section>
@@ -798,7 +800,9 @@ function postCard(p){
    ${c?`<button class="fviewc" data-fcom="${p.id}">Ver ${c===1?'1 comentário':`os ${c} comentários`}</button>`:''}
   </article>`;
 }
+function weekLeft(){const d=new Date().getDay();return d===0?'<b>hoje às 23h59</b>':d===6?'<b>amanhã (domingo) às 23h59</b>':`<b>em ${7-d} dias</b> (domingo às 23h59)`}
 function rFeed(){
+  $('#fWeek').innerHTML=`📅 <b>Feed da semana.</b> As fotos somem ${weekLeft()} e na segunda começa um feed novo.`;
   const cats=['Todos',...new Set(SV.map(s=>s.c).filter(Boolean))];
   $('#fchips').innerHTML=cats.map(c=>`<button class="${c===FD.cat?'on':''}" data-fc="${esc(c)}">${esc(c)}</button>`).join('');
   $$('#fMode button').forEach(b=>b.classList.toggle('on',b.dataset.fm===FD.mode));
@@ -903,7 +907,7 @@ function newPost(){
     <label class="fpick"><input type="file" accept="image/*" id="fFile" hidden><span id="fPickT">📷 Toque para escolher a foto</span><img id="fPrev" alt="Prévia da foto" hidden></label>
     <label class="fl">Legenda<textarea id="fCap" maxlength="500" placeholder="Conte sobre essas unhas..."></textarea></label>
     <label class="fl">Qual serviço foi feito?<select id="fSvc"><option value="">Não sei / outro</option>${SV.map(s=>`<option value="${esc(s.id)}">${esc(s.n)}</option>`).join('')}</select></label>
-    <p class="aerr" id="aErr" role="alert"></p><button class="cta" id="fPub" style="width:100%;margin:6px 0 0">Publicar</button>`);
+    <p class="meta" style="font-size:13px;margin:10px 0 0">A foto fica no feed até domingo às 23h59.</p><p class="aerr" id="aErr" role="alert"></p><button class="cta" id="fPub" style="width:100%;margin:6px 0 0">Publicar</button>`);
   const err=t=>{$('#aErr').textContent=t};
   $('#fFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;err('');$('#fPickT').textContent='Preparando a foto...';
     try{blob=await shrinkPhoto(f);const pv=$('#fPrev');pv.src=URL.createObjectURL(blob);pv.hidden=false;$('#fPickT').textContent='Trocar foto'}
@@ -1571,7 +1575,8 @@ function demoClient(){
     if(name==='busy_slots'){const s=Date.parse(a.p_day+'T00:00:00'+OFF),e=s+864e5;return ok(D.aps.filter(x=>x.status==='booked'&&Date.parse(x.starts_at)<e&&Date.parse(x.ends_at)>s).map(x=>({professional_id:x.professional_id,starts_at:x.starts_at,ends_at:x.ends_at}))
       .concat(D.blocks.filter(b=>Date.parse(b.starts_at)<e&&Date.parse(b.ends_at)>s).flatMap(b=>CAT.professionals.filter(p=>!b.professional_id||p.id===b.professional_id).map(p=>({professional_id:p.id,starts_at:b.starts_at,ends_at:b.ends_at})))))}
     if(name==='feed_page'){const adm=u?.admin,svc=id=>CAT.services.find(s=>s.id===id);
-      let r=D.posts.filter(p=>(!p.hidden||adm||p.author_id===u?.id)&&!(u&&D.reps.some(x=>x.post_id===p.id&&x.user_id===u.id&&!adm))).map(p=>{const s=svc(p.service_id);return {...p,service_name:s?.name||null,service_cat:s?.category||null,like_count:D.likes.filter(l=>l.post_id===p.id).length,comment_count:D.coms.filter(c=>c.post_id===p.id).length,liked:!!u&&D.likes.some(l=>l.post_id===p.id&&l.user_id===u.id),mine:p.author_id===u?.id}});
+      const wk=new Date();wk.setHours(0,0,0,0);wk.setDate(wk.getDate()-((wk.getDay()+6)%7));
+      let r=D.posts.filter(p=>Date.parse(p.created_at)>=+wk).filter(p=>(!p.hidden||adm||p.author_id===u?.id)&&!(u&&D.reps.some(x=>x.post_id===p.id&&x.user_id===u.id&&!adm))).map(p=>{const s=svc(p.service_id);return {...p,service_name:s?.name||null,service_cat:s?.category||null,like_count:D.likes.filter(l=>l.post_id===p.id).length,comment_count:D.coms.filter(c=>c.post_id===p.id).length,liked:!!u&&D.likes.some(l=>l.post_id===p.id&&l.user_id===u.id),mine:p.author_id===u?.id}});
       if(a.p_cat)r=r.filter(p=>p.service_cat===a.p_cat);
       const sc=p=>a.p_mode==='recent'?0:(p.like_count+2*p.comment_count+3+(p.author_admin?3:0))/Math.pow((Date.now()-Date.parse(p.created_at))/36e5+2,1.3);
       r.sort((x,y)=>sc(y)-sc(x)||Date.parse(y.created_at)-Date.parse(x.created_at));return ok(r.slice(a.p_offset,a.p_offset+a.p_limit))}
