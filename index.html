@@ -118,9 +118,6 @@ h2{font-size:20px;margin:30px 18px 12px;font-weight:700}
 .hours div.today{color:var(--pink);font-weight:600}
 .amen{display:flex;gap:10px;flex-wrap:wrap}
 .amen span{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px;display:flex;gap:8px;align-items:center}
-.pts{margin:18px;border-radius:18px;padding:20px;background:linear-gradient(135deg,#D6C1A1,#B89559 60%,#78685A);color:#171512}
-.pts b{font-size:40px;display:block;line-height:1}
-.prog{height:8px;border-radius:4px;background:#ffffff55;margin:14px 0 6px;overflow:hidden}.prog i{display:block;height:100%;background:#171512}
 .reward{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
 /* booking */
 .month{display:flex;align-items:center;justify-content:space-between;padding:14px 12px 4px}
@@ -445,6 +442,14 @@ nav .badge{position:absolute;top:2px;left:58%;background:var(--pink);color:#1715
 .hin:focus-within{border-color:var(--gold)}.hin span{color:var(--pink);font-size:22px;font-weight:700}
 .hin input{flex:1;min-width:0;background:none;border:0;outline:none;color:var(--ink);font:inherit;font-size:19px;font-weight:600;padding:0 4px}
 .hst{min-height:22px;margin:8px 2px 0;font-size:14px}.hst.ok{color:#8fd19e}.hst.bad{color:#e09a7a}
+img.fav,img.sav{object-fit:cover;padding:0;display:block}
+.mecard{margin:8px 18px 4px;display:flex;gap:16px;align-items:center}
+.mepic{position:relative;flex:none;width:84px;height:84px;border-radius:50%;padding:0}
+.mepic .fav{width:84px;height:84px;font-size:32px;border:2px solid var(--gold)}
+.mepic i{position:absolute;right:-2px;bottom:-2px;width:30px;height:30px;border-radius:50%;background:var(--pink);color:#171512;display:grid;place-items:center;border:3px solid var(--bg)}
+.mecard b{font-size:20px;display:block;line-height:1.2}
+.picbig{display:block;width:160px;height:160px;margin:14px auto 4px}.picbig .fav{width:160px;height:160px;font-size:56px;border:2px solid var(--gold)}
+.dl{margin-top:8px}.dl div{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.dl div span:last-child{color:var(--mute);text-align:right;overflow-wrap:anywhere}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -637,13 +642,12 @@ async function loadMine(){
     sb.from('appointments').select('*').eq('client_id',U.id).order('starts_at'),
     sb.from('waitlist').select('*').eq('client_id',U.id).order('day'),
     sb.from('payments').select('appointment_id,amount').eq('client_id',U.id)]);
-  PF=p.data||{name:'',phone:'',is_admin:false};
+  PF=p.data||{name:'',phone:'',is_admin:false};if(U)AV[U.id]=PF.avatar_path||null;
   const paid={};for(const x of pg.data||[])if(x.appointment_id)paid[x.appointment_id]=(paid[x.appointment_id]||0)+ +x.amount;
   APS=(a.data||[]).map(x=>({...mapAp(x),paid:paid[x.id]||0}));
   WAIT=w.data||[];
 }
 function mapAp(x){const s=sp(x.starts_at),e=sp(x.ends_at);return {id:x.id,svc:x.service_name,add:x.addon_names||[],price:+x.price,day:s.day,start:s.min,end:e.min,startsAt:x.starts_at,endsAt:x.ends_at,proId:x.professional_id,pro:(PRO.find(p=>p.id===x.professional_id)||{}).n||x.professional_id,quiet:x.quiet,obs:x.notes,rem:x.reminder_min,conf:x.confirmed,status:x.status,client:x.profiles||(x.guest_name?{name:x.guest_name,phone:x.guest_phone,guest:true}:null),clientId:x.client_id}}
-const points=()=>Math.round(APS.filter(a=>a.status==='done').reduce((s,a)=>s+a.price,0));
 
 // ===== rotas =====
 const VIEWS=['inicio','servicos','agendar','feed','agendamentos','menu','painel'];
@@ -674,12 +678,13 @@ function badge(){const n=upcoming().length,b=$('#nbadge');b.hidden=!n;b.textCont
 const loadingBox=()=>LOADERR?`<div class="empty"><b>Ops!</b>${esc(LOADERR)}<br><button class="btn" id="retry">Tentar de novo</button></div>`:`<div class="loading"><div class="spin"></div>Carregando...</div>`;
 document.addEventListener('click',async e=>{if(e.target.id==='retry'){LOADERR='';go(cur());await loadCatalog();go(cur())}});
 function svcRow(s){return `<div class="svc"><div class="ic">${art(...s.a)}</div><div class="mid"><b>${esc(s.n)}</b>${s.tag?`<span class="small" style="color:var(--pink2)">${esc(s.tag)}</span>`:''}<p>${esc(s.d)}</p><div class="pm"><span><span class="small">A partir de:</span><span class="price">${brl(s.p)}</span></span><span class="meta">◷ ${dur(s.m)}</span></div></div><button class="btn" data-book="${esc(s.id)}">Agendar</button></div>`}
-const TABS=['Serviços','Profissionais','Detalhes','Fidelidade'];
+const TABS=['Serviços','Profissionais','Detalhes'];
 function rStudio(){
   $('#fav').style.fill=L.fav?'#B89559':'none';
   $('#tabs').innerHTML=TABS.map(t=>`<button class="${t===tab?'on':''}" data-tab="${t}">${t==='Profissionais'&&PRO.length===1?'Profissional':t}</button>`).join('');
   let h='';
-  if(!READY&&tab!=='Fidelidade')h=loadingBox();
+  if(!TABS.includes(tab))tab='Serviços';
+  if(!READY)h=loadingBox();
   else if(tab==='Serviços'){
     h=`<div class="chips">${CATS.map(c=>`<button class="${c===cat?'on':''}" data-cat="${c}">${c}</button>`).join('')}</div>`+SV.filter(s=>cat==='Todos'||s.c===cat).map(svcRow).join('');
   }else if(tab==='Profissionais'){
@@ -690,21 +695,14 @@ function rStudio(){
     <div class="block"><h4>Comodidades</h4><div class="amen"><span>Wi-Fi</span><span>Café e água</span><span>Ar-condicionado</span><span>Material esterilizado</span><span>Acessível</span></div></div>
     <div class="block hours"><h4>Horário de atendimento</h4>${[1,2,3,4,5,6,0].map(i=>`<div class="${i===wd?'today':''}"><span>${WDL[i]}</span><span>${HRS[i]?hm(HRS[i][0])+' às '+hm(HRS[i][1]):'Fechado'}</span></div>`).join('')}</div>
     <div class="block"><h4>Pagamento</h4><p>Pix, cartão de crédito e débito, dinheiro. Pagamento feito no estúdio.</p></div>`;
-  }else h=fidel();
+  }
   $('#tabBody').innerHTML=h;
-}
-const RW=[['Francesinha grátis',100],['Esmaltação simples grátis',150],['Spa dos pés grátis',300],['Alongamento com 50% off',500]];
-function fidel(){
-  if(!U)return `<div class="empty"><b>Programa de fidelidade</b>A cada R$ 1 em serviços concluídos você ganha 1 ponto. Entre na sua conta para ver seus pontos.<br><button class="btn" data-login>Entrar ou criar conta</button></div>`;
-  const pts=points(),g=RW.map(r=>r[1]).find(v=>v>pts)||500;
-  return `<div class="pts"><span>Meus pontos</span><b>${pts}</b><div class="prog"><i style="width:${Math.min(100,pts/g*100)}%"></i></div><span>${pts>=500?'Você já pode resgatar todas as recompensas':`Faltam ${g-pts} pontos para a próxima recompensa`}</span></div><h2>Recompensas</h2>${RW.map(r=>`<div class="reward"><span>${r[0]}</span><button class="btn" ${pts<r[1]?'style="opacity:.4"':''} data-redeem="${r[1]}">${r[1]} pts</button></div>`).join('')}<p class="note">Os pontos contam quando o estúdio marca o atendimento como concluído. Resgate direto no estúdio.</p>`;
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;rStudio()}});
 $('#fav').addEventListener('click',()=>{L.fav=!L.fav;save();rStudio();toast(L.fav?'Adicionado aos favoritos':'Removido dos favoritos')});
 document.addEventListener('click',e=>{
   const c=e.target.closest('[data-cat]');if(c){cat=c.dataset.cat;rStudio()}
   const b=e.target.closest('[data-book]');if(b){B={svc:b.dataset.book,day:null,pro:null};go('agendar')}
-  const r=e.target.closest('[data-redeem]');if(r)toast(points()>=+r.dataset.redeem?'Mostre esta tela no estúdio para resgatar.':'Você ainda não tem pontos suficientes.',points()<+r.dataset.redeem);
   if(e.target.closest('[data-login]'))authSheet('login');
 });
 
@@ -971,12 +969,13 @@ async function loadStories(force){
   const {data,error}=await sb.from('stories').select('*').gte('created_at',new Date(Date.now()-15*36e5).toISOString()).order('created_at');
   if(!error)STY.list=data||[];
   drawStories();if(cur()==='feed')drawFeed();
+  if(await loadAvatars(STY.list.map(x=>x.author_id)))drawStories();
 }
 function drawStories(){
   const mine=myStories(),seen=seenSt(),myName=PF?.name||'';
-  const meB=`<div class="st"><button class="sring${mine.length?(mine.some(x=>!seen.has(x.id))?' new':' seen'):' none'}" data-smine aria-label="${mine.length?'Ver seu story':'Postar story'}"><span class="sav">${U?ini(myName||U.email):'+'}</span></button>
+  const meB=`<div class="st"><button class="sring${mine.length?(mine.some(x=>!seen.has(x.id))?' new':' seen'):' none'}" data-smine aria-label="${mine.length?'Ver seu story':'Postar story'}">${U?face(U.id,myName||U.email,'sav',PF?.is_admin):'<span class="sav">+</span>'}</button>
     <button class="splus" data-sadd aria-label="Adicionar story">+</button><span class="sn">Seu story</span></div>`;
-  $('#stRow').innerHTML=meB+stGroups().map(g=>`<div class="st"><button class="sring ${g.unseen?'new':'seen'}" data-sopen="${g.id}" aria-label="Ver story de ${esc(g.name)}"><span class="sav${g.admin?' own':''}">${ini(g.name)}</span></button><span class="sn">${esc(g.admin?'Raquel':g.name)}</span></div>`).join('');
+  $('#stRow').innerHTML=meB+stGroups().map(g=>`<div class="st"><button class="sring ${g.unseen?'new':'seen'}" data-sopen="${g.id}" aria-label="Ver story de ${esc(g.name)}">${face(g.id,g.name,'sav',g.admin)}</button><span class="sn">${esc(g.admin?'Raquel':g.name)}</span></div>`).join('');
 }
 function addStory(){
   if(needLogin('Entre para postar no story.',addStory))return;
@@ -1007,7 +1006,7 @@ function showStory(){
   clearTimeout(SVW.t);const g=SVW.g[SVW.gi];if(!g)return closeStories();const s=g.items[SVW.i];if(!s)return closeStories();
   markSeen(s.id);const can=U&&(s.author_id===U.id||PF?.is_admin);
   $('#sview').innerHTML=`<div class="svbars">${g.items.map((x,k)=>`<span><i style="width:${k<SVW.i?100:0}%"></i></span>`).join('')}</div>
-    <div class="svhead"><span class="sav sm${g.admin?' own':''}">${ini(g.name)}</span><b>${esc(g.name)}</b>${g.admin?CHECK:''}<span class="meta">${ago(s.created_at)}</span>
+    <div class="svhead">${face(g.id,g.name,'sav sm',g.admin)}<b>${esc(g.name)}</b>${g.admin?CHECK:''}<span class="meta">${ago(s.created_at)}</span>
       ${can?`<button class="svbtn" data-svdel aria-label="Apagar story"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:''}
       ${s.music?`<button class="svbtn" data-svmute aria-label="${MP.muted?'Ligar o som':'Tirar o som'}">${MP.muted?SPK_OFF:SPK_ON}</button>`:''}
       <button class="svbtn" data-svx aria-label="Fechar">✕</button></div>
@@ -1038,7 +1037,7 @@ function postCard(p){
   const n=p.like_count,c=p.comment_count,nm=esc(p.author_name||'Cliente'),cap=p.caption||'',long=cap.length>90||cap.split('\n').length>2;
   const st=hasStory(p.author_id);
   return `<article class="fp" data-pid="${p.id}"${p.music?' data-mus':''}>
-   <header><button class="fava${st?' ring':''}" ${st?`data-sopen="${p.author_id}" aria-label="Ver story de ${nm}"`:'tabindex="-1" aria-hidden="true"'}><span class="fav${p.author_admin?' own':''}">${ini(p.author_name)}</span></button>
+   <header><button class="fava${st?' ring':''}" ${st?`data-sopen="${p.author_id}" aria-label="Ver story de ${nm}"`:'tabindex="-1" aria-hidden="true"'}>${face(p.author_id,p.author_name,'fav',p.author_admin)}</button>
     <div class="fwho"><b>${nm}</b>${p.author_admin?CHECK:''}${p.service_name?`<span class="meta">${esc(p.service_name)}</span>`:''}${p.music?`<button class="fmus" data-fmus="${p.id}" aria-label="Música: ${esc(p.music.t)}, de ${esc(p.music.a)}. Tocar">${NOTE}<span>${esc(p.music.t)} · ${esc(p.music.a)}</span></button>`:''}</div>
     ${U?`<button class="fdots" data-fmenu="${p.id}" aria-label="Opções da foto"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>`:''}</header>
    ${p.hidden?'<p class="fhid">Escondida por denúncias. Só você e a dona do estúdio veem esta foto.</p>':''}
@@ -1082,6 +1081,7 @@ async function loadFeed(reset){
   const have=new Set(FD.items.map(x=>x.id));
   FD.items.push(...data.filter(x=>!have.has(x.id)));FD.off+=data.length;FD.done=data.length<10;
   if(cur()==='feed')drawFeed();
+  if(await loadAvatars(data.map(x=>x.author_id))&&cur()==='feed')drawFeed();
 }
 const fItem=id=>FD.items.find(x=>x.id===id);
 function redraw(p){const el=$(`#fList [data-pid="${p.id}"]`);if(el)el.outerHTML=postCard(p);musAfterDraw()}
@@ -1121,6 +1121,19 @@ function handleSheet(){
     await loadMine();SHLOCK=false;closeSheet();toast(`Pronto! Agora você é @${h} no Instanails.`);rFeed()};
 }
 
+// ----- fotos de perfil -----
+const AV={};
+const avUrl=p=>`${SB_URL}/storage/v1/object/public/avatars/${p}`;
+function face(id,name,cls,admin){const p=AV[id];return p?`<img class="${cls}" src="${esc(avUrl(p))}" alt="" loading="lazy">`:`<span class="${cls}${admin?' own':''}">${ini(name)}</span>`}
+async function loadAvatars(ids){
+  if(DEMO||!sb)return false;
+  const want=[...new Set(ids.filter(x=>x&&!(x in AV)))];if(!want.length)return false;
+  want.forEach(x=>AV[x]=null);
+  const {data}=await sb.rpc('public_avatars',{p_ids:want});let got=false;
+  for(const r of data||[]){AV[r.id]=r.avatar_path;got=true}
+  return got;
+}
+
 // ----- marcações com @ (igual Instagram) -----
 const rich=t=>esc(t).replace(/(^|[^A-Za-z0-9._@])@([A-Za-z0-9._]{2,30})/g,(m,a,h)=>{const d=h.match(/\.*$/)[0];h=h.slice(0,h.length-d.length);return h.length<2?m:`${a}<button type="button" class="mtn" data-mtn="${h.toLowerCase()}">@${h}</button>${d}`});
 function wireMention(el){
@@ -1132,7 +1145,7 @@ function wireMention(el){
     t=setTimeout(async()=>{const my=++seq;const {data}=await sb.rpc('search_people',{p_q:k.q});if(my!==seq)return;
       const list=(data||[]).filter(x=>x.username!==PF?.username);
       if(!list.length){box.hidden=true;return}
-      box.innerHTML=list.map(x=>`<button type="button" role="option" data-pick="${esc(x.username)}"><span class="fav sm${x.is_admin?' own':''}">${ini(x.display_name)}</span><span><b>@${esc(x.username)}${x.is_admin?CHECK:''}</b><span class="meta">${esc(x.display_name)}</span></span></button>`).join('');box.hidden=false},200)});
+      box.innerHTML=list.map(x=>`<button type="button" role="option" data-pick="${esc(x.username)}">${x.avatar_path?`<img class="fav sm" src="${esc(avUrl(x.avatar_path))}" alt="">`:`<span class="fav sm${x.is_admin?' own':''}">${ini(x.display_name)}</span>`}<span><b>@${esc(x.username)}${x.is_admin?CHECK:''}</b><span class="meta">${esc(x.display_name)}</span></span></button>`).join('');box.hidden=false},200)});
   box.addEventListener('pointerdown',e=>e.preventDefault()); // não perde o foco do teclado
   box.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');const k=token();if(!b||!k)return;
     const pos=el.selectionStart,ins='@'+b.dataset.pick+' ';el.value=el.value.slice(0,k.start)+ins+el.value.slice(pos);
@@ -1146,7 +1159,8 @@ async function openPerson(h){
   if(error||!p){closeSheet();return toast('Não encontramos ninguém com @'+h+'.',1)}
   const {data:ps}=await sb.from('posts').select('id, image_path, caption, like_count, comment_count, created_at').eq('author_id',p.id).order('created_at',{ascending:false}).limit(30);
   const posts=ps||[];
-  const head=`<div class="phead"><span class="fav${p.is_admin?' own':''}">${ini(p.display_name)}</span><div><b style="font-size:18px">${esc(p.display_name)}</b>${p.is_admin?CHECK:''}<div class="meta" style="color:var(--pink)">@${esc(p.username)}</div></div></div>`;
+  AV[p.id]=p.avatar_path||null;
+  const head=`<div class="phead">${face(p.id,p.display_name,'fav',p.is_admin)}<div><b style="font-size:18px">${esc(p.display_name)}</b>${p.is_admin?CHECK:''}<div class="meta" style="color:var(--pink)">@${esc(p.username)}</div></div></div>`;
   const grid=()=>head+(posts.length?`<div class="actgrid">${posts.map((x,i)=>`<button class="actp" data-pp="${i}"><img src="${esc(imgUrl(x.image_path))}" alt="Foto de @${esc(p.username)}"><span>${HEART(true)}${x.like_count} · ${BUBBLE}${x.comment_count}</span></button>`).join('')}</div>`:`<p class="meta" style="padding:10px 0">@${esc(p.username)} ainda não postou fotos esta semana.</p>`);
   const show=()=>{sheet.innerHTML='<div class="grab"></div>'+grid();sheet.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>{const x=posts[+b.dataset.pp];
     sheet.innerHTML=`<div class="grab"></div>${head}<img class="pbig" src="${esc(imgUrl(x.image_path))}" alt="Foto de @${esc(p.username)}">${x.caption?`<p class="fcap" style="margin:10px 0 0">${rich(x.caption)}</p>`:''}<p class="fdate" style="margin:6px 0 0">${agoLong(x.created_at)} · ${x.like_count} ${x.like_count===1?'curtida':'curtidas'}</p><button class="cta ghost" id="ppBack" style="width:100%;margin:14px 0 0">Ver todas as fotos</button>`;
@@ -1202,8 +1216,8 @@ async function openComments(id){
     const {data,error}=await sb.from('post_comments').select('*').eq('post_id',id).order('created_at');
     const box=$('#cList');if(!box)return;
     if(error){box.innerHTML=`<p class="meta">${esc(errMsg(error))}</p>`;return}
-    p.comment_count=data.length;redraw(p);
-    box.innerHTML=data.length?data.map(c=>`<div class="cm"><span class="fav sm${c.author_admin?' own':''}">${esc((c.author_name||'?')[0].toUpperCase())}</span><div class="cb"><b>${esc(c.author_name||'Cliente')}</b>${c.author_admin?CHECK:''} ${rich(c.body)}<div class="meta">${ago(c.created_at)}${U&&(c.author_id===U.id||PF?.is_admin)?` · <button class="link" data-cdel="${c.id}">Apagar</button>`:''}</div></div></div>`).join('')
+    p.comment_count=data.length;redraw(p);await loadAvatars(data.map(c=>c.author_id));if(!$('#cList'))return;
+    box.innerHTML=data.length?data.map(c=>`<div class="cm">${face(c.author_id,c.author_name,'fav sm',c.author_admin)}<div class="cb"><b>${esc(c.author_name||'Cliente')}</b>${c.author_admin?CHECK:''} ${rich(c.body)}<div class="meta">${ago(c.created_at)}${U&&(c.author_id===U.id||PF?.is_admin)?` · <button class="link" data-cdel="${c.id}">Apagar</button>`:''}</div></div></div>`).join('')
       :`<p class="meta" style="text-align:center;padding:16px 0">Nenhum comentário ainda. Seja a primeira!</p>`;
     box.scrollTop=box.scrollHeight;
     box.querySelectorAll('[data-cdel]').forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await sb.from('post_comments').delete().eq('id',b.dataset.cdel);if(error)return toast(errMsg(error),1);list()});
@@ -1499,7 +1513,7 @@ function hcWrap(){const c=$('#hcar');if(!c||!c.children[HC.n])return;const cl=c.
   let se=0;c.addEventListener('scroll',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const mid=c.scrollLeft+c.clientWidth/2;let best=0,bd=1e9;[...c.children].forEach((x,k)=>{const d=Math.abs(x.offsetLeft+x.clientWidth/2-mid);if(d<bd){bd=d;best=k}});if(best>=HC.n)best=0;if(best!==HC.i){HC.i=best;hcDots()}});clearTimeout(se);se=setTimeout(hcWrap,140)},{passive:true});
   ['pointerdown','touchstart','wheel'].forEach(ev=>c.addEventListener(ev,()=>{HC.hold=Date.now()},{passive:true}));
   c.addEventListener('click',e=>{const b=e.target.closest('[data-hsvc]');if(b){B={svc:b.dataset.hsvc,day:null,pro:null};return go('agendar')}
-    if(e.target.closest('[data-hfid]')){tab='Fidelidade';return go('servicos')}});
+  });
   $('#hdots').addEventListener('click',e=>{const b=e.target.closest('[data-hdot]');if(b){HC.hold=Date.now();hcGo(+b.dataset.hdot)}});
   addEventListener('hashchange',()=>{if(location.hash.slice(1)!=='inicio')clearTimeout(HC.t)});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)hcTick()});
@@ -1620,21 +1634,69 @@ $('#ckNo').onclick=()=>ckChoose('essenciais');
 $('#ckMore').onclick=cookieSheet;
 ckBanner();
 
+// ===== meus dados e foto de perfil =====
+function dataSheet(){
+  if(!U)return authSheet('login');
+  openSheet(`<h3 class="ah">Meus dados</h3>
+   <form id="df" novalidate>
+    <label class="fl">Nome<input id="dName" maxlength="60" autocomplete="name" value="${esc(PF?.name||'')}"></label>
+    <label class="fl">WhatsApp<input id="dPhone" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="(11) 90000-0000" value="${esc(fmtPhone(PF?.phone||''))}"></label>
+    ${DEMO?'':`<label class="fl">Seu @ no Instanails<input id="dUser" maxlength="31" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@seunome" value="${esc(PF?.username_set?'@'+PF.username:'')}"></label>`}
+    <div class="dl"><div><span>E-mail</span><span>${esc(U.email||'—')}</span></div><div><span>Conta criada em</span><span>${PF?.created_at?fmtDate(PF.created_at):'—'}</span></div></div>
+    <p class="aerr" id="dErr" role="alert"></p>
+    <button class="cta" id="dOk" style="width:100%;margin:6px 0 0">Salvar</button></form>
+   <p class="meta" style="font-size:13px;margin:12px 0 0;text-align:center">Para trocar o e-mail ou apagar sua conta, fale com o estúdio.</p>`);
+  const ph=$('#dPhone');ph.oninput=()=>{ph.value=fmtPhone(ph.value)};
+  $('#df').onsubmit=async e=>{e.preventDefault();const err=t=>{$('#dErr').textContent=t};err('');
+    const name=$('#dName').value.trim().slice(0,60),phone=ph.value.trim();
+    if(!name)return err('Digite seu nome.');
+    if(phone&&digits(phone).length<10)return err('Digite o WhatsApp com DDD. Ex.: (11) 91234-5678');
+    const btn=$('#dOk');btn.disabled=true;btn.textContent='Salvando...';
+    const {error}=await sb.from('profiles').update({name,phone}).eq('id',U.id);
+    if(error){btn.disabled=false;btn.textContent='Salvar';return err(errMsg(error))}
+    const nu=cleanH($('#dUser')?.value||'');
+    if($('#dUser')&&nu&&(nu!==PF?.username||!PF?.username_set)){const b=badH(nu);if(b){btn.disabled=false;btn.textContent='Salvar';return err(b)}
+      const r=await sb.rpc('set_my_username',{p_username:nu});if(r.error){btn.disabled=false;btn.textContent='Salvar';return err(errMsg(r.error))}}
+    await loadMine();closeSheet();rMenu();toast('Dados salvos!')};
+}
+async function squarePhoto(file,size=480){
+  const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('Não consegui abrir essa foto. Tente outra.'));i.src=URL.createObjectURL(file)});
+  const s0=Math.min(img.naturalWidth,img.naturalHeight),c=document.createElement('canvas');c.width=c.height=Math.min(size,s0);
+  c.getContext('2d').drawImage(img,(img.naturalWidth-s0)/2,(img.naturalHeight-s0)/2,s0,s0,0,0,c.width,c.height);URL.revokeObjectURL(img.src);
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));if(!b)throw new Error('Não consegui preparar essa foto. Tente outra.');return b;
+}
+function photoSheet(){
+  if(!U)return authSheet('login');
+  if(DEMO)return toast('Na demonstração não dá para trocar a foto.');
+  const has=!!PF?.avatar_path;
+  openSheet(`<h3 class="ah" style="text-align:center">Foto de perfil</h3><div class="picbig">${face(U.id,PF?.name||U.email,'fav',PF?.is_admin)}</div>
+   <p class="meta" style="text-align:center;margin:0 0 4px">Aparece no Instanails, nos stories e nos comentários.</p>
+   <p class="aerr" id="phErr" role="alert" style="text-align:center"></p>
+   <label class="cta" style="width:100%;margin:6px 0 0;display:grid;place-items:center;cursor:pointer"><input type="file" accept="image/*" id="phIn" hidden><span id="phT">${has?'Trocar foto':'Escolher foto'}</span></label>
+   ${has?'<button class="cta ghost" id="phDel" style="width:100%;margin:10px 0 0">Remover foto</button>':''}`);
+  const err=t=>{$('#phErr').textContent=t};
+  $('#phIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;err('');$('#phT').textContent='Enviando...';
+    const old=PF?.avatar_path,path=`${U.id}/p${Date.now().toString(36)}${Math.random().toString(36).slice(2,6)}.jpg`;
+    try{const blob=await squarePhoto(f);
+      const up=await sb.storage.from('avatars').upload(path,blob,{contentType:'image/jpeg',upsert:false});if(up.error)throw up.error;
+      const r=await sb.rpc('set_my_avatar',{p_path:path});if(r.error){await sb.storage.from('avatars').remove([path]);throw r.error}
+      if(old)sb.storage.from('avatars').remove([old]);
+      await loadMine();closeSheet();rMenu();toast('Foto de perfil atualizada!');
+    }catch(x){err(errMsg(x));$('#phT').textContent=has?'Trocar foto':'Escolher foto'}};
+  if($('#phDel'))$('#phDel').onclick=async()=>{const old=PF?.avatar_path;const r=await sb.rpc('set_my_avatar',{p_path:null});if(r.error)return err(errMsg(r.error));
+    if(old)sb.storage.from('avatars').remove([old]);await loadMine();closeSheet();rMenu();toast('Foto removida.')};
+}
+
 // ===== menu =====
 const I=p=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${p}</svg>`;
 function rMenu(){
-  const pts=points(),g=RW.map(r=>r[1]).find(v=>v>pts)||500;
-  $('#meBox').innerHTML=(DEMO?'<p class="demo" style="margin:0 18px 12px">Modo demonstração: os dados ficam só neste aparelho. No site publicado, tudo fica salvo no Supabase.</p>':'')+(U?`<div class="me"><div class="av" style="background:linear-gradient(135deg,#B89559,#78685A)">${esc((PF?.name||U.email||'?')[0].toUpperCase())}</div><div style="flex:1"><b style="font-size:18px">${esc(PF?.name||'Olá!')}</b>${PF?.username_set?`<div class="meta" style="color:var(--pink)">@${esc(PF.username)}</div>`:''}<div class="meta">${esc(U.email||'')}</div></div></div>
-    <form class="pf" id="pf"><label>Nome<input id="pfName" maxlength="60" autocomplete="name" value="${esc(PF?.name||'')}"></label><label>WhatsApp<input id="pfPhone" type="tel" maxlength="20" autocomplete="tel" value="${esc(PF?.phone||'')}"></label>${DEMO?'':`<label style="grid-column:1/-1">Seu @ no Instanails<input id="pfUser" maxlength="31" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@seunome" value="${esc(PF?.username_set?'@'+PF.username:'')}"></label>`}<button class="btn">Salvar</button></form>
-    <div class="pts"><span>Seus pontos de fidelidade</span><b>${pts}</b><div class="prog"><i style="width:${Math.min(100,pts/g*100)}%"></i></div><span>${pts>=500?'Todas as recompensas liberadas':`Faltam ${g-pts} pontos para a próxima recompensa`}</span></div>`
-   :`<div class="empty" style="padding-top:10px"><b>Bem-vinda!</b>Entre ou crie sua conta para agendar, ver seus horários e juntar pontos.<br><button class="btn" data-login>Entrar ou criar conta</button></div>`);
-  const pf=$('#pf');if(pf)pf.onsubmit=async e=>{e.preventDefault();const {error}=await sb.from('profiles').update({name:$('#pfName').value.trim().slice(0,60),phone:$('#pfPhone').value.trim().slice(0,20)}).eq('id',U.id);if(error)return toast(errMsg(error),1);
-    const nu=($('#pfUser')?.value||'').trim().replace(/^@/,'').toLowerCase();if($('#pfUser')&&nu&&(nu!==PF?.username||!PF?.username_set)){const r=await sb.rpc('set_my_username',{p_username:nu});if(r.error)return toast(errMsg(r.error),1)}
-    await loadMine();rMenu();toast('Dados salvos!')};
+  $('#meBox').innerHTML=(DEMO?'<p class="demo" style="margin:0 18px 12px">Modo demonstração: os dados ficam só neste aparelho. No site publicado, tudo fica salvo no Supabase.</p>':'')+(U?`<div class="mecard"><button class="mepic" data-m="foto" aria-label="Trocar foto de perfil">${face(U.id,PF?.name||U.email,'fav',PF?.is_admin)}<i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></i></button>
+    <div style="min-width:0"><b>${esc(PF?.name||'Olá!')}</b>${PF?.username_set?`<div class="meta" style="color:var(--pink)">@${esc(PF.username)}</div>`:''}<button class="link" data-m="dados" style="margin-top:4px;min-height:36px">Ver meus dados</button></div></div>`
+   :`<div class="empty" style="padding-top:10px"><b>Bem-vinda!</b>Entre ou crie sua conta para agendar e ver seus horários.<br><button class="btn" data-login>Entrar ou criar conta</button></div>`);
   const items=[
+    ...(U?[['Meus dados',I('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>'),'dados'],['Trocar foto de perfil',I('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),'foto']]:[]),
     ...(PF?.is_admin?[['Painel do estúdio',I('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h3M8 16h6"/>'),'painel']]:[]),
     ['Serviços e preços',I('<path d="M4 6h16M4 12h16M4 18h10"/>'),'servicos','Serviços'],
-    ['Programa de fidelidade',I('<path d="M12 3l2.6 5.6 6 .6-4.5 4 1.3 6L12 16l-5.4 3.2 1.3-6-4.5-4 6-.6z"/>'),'servicos','Fidelidade'],
     [PRO.length===1?'Conheça a profissional':'Nossas profissionais',I('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>'),'servicos','Profissionais'],
     ['Horários e endereço',I('<path d="M12 21s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>'),'servicos','Detalhes'],
     ['Privacidade e cookies',I('<circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.2" fill="currentColor"/><circle cx="14.5" cy="14.5" r="1.2" fill="currentColor"/><circle cx="14" cy="8.5" r=".9" fill="currentColor"/>'),'cookies'],
@@ -1643,8 +1705,11 @@ function rMenu(){
   ];
   $('#menuList').innerHTML=items.map(([t,ic,g,tb])=>`<button class="mi" data-m="${g}" data-t="${tb||''}">${ic}<span>${t}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a8998a" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button>`).join('');
 }
+$('#meBox').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;if(b.dataset.m==='foto')photoSheet();if(b.dataset.m==='dados')dataSheet()});
 $('#menuList').addEventListener('click',async e=>{
   const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
+  if(m==='dados')return dataSheet();
+  if(m==='foto')return photoSheet();
   if(m==='logout'){await sb.auth.signOut();toast('Você saiu da conta.');go('inicio');return}
   if(m==='install')return installApp();
   if(m==='cookies')return cookieSheet();
