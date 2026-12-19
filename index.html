@@ -242,6 +242,20 @@ nav .badge{position:absolute;top:-2px;left:58%;background:var(--pink);color:#171
 .chips.wrap{flex-wrap:wrap;overflow:visible;padding:8px 0 0}
 .h2acts{display:flex;gap:16px}
 .ap .h .price{white-space:nowrap}
+:root{--viz:#C4923F}
+.seg.sm{margin-bottom:8px}.seg.sm button{height:36px;font-size:14px}
+.fatnav{display:flex;align-items:center;gap:10px;padding:0 18px}.fatnav b{flex:1;text-align:center;font-size:17px}
+.fatnav .circ:disabled{opacity:.3}
+.fhero{margin:18px 18px 0}.fhero .v{display:block;font-size:48px;font-weight:700;line-height:1.1}.fhero .d{display:block;color:var(--mute);font-size:14px}
+#admSeg button{flex:auto;padding:0 8px;font-size:14px}
+.chartc{position:relative;margin:0 18px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 10px 8px}
+.chartc svg{display:block;width:100%;height:auto;overflow:visible}
+.chartc .hit{fill:transparent;outline:none;cursor:pointer}.chartc .hit:focus-visible{fill:rgba(244,240,232,.06)}
+.chartc .bar.on{fill:#dcad5f}
+.vtip{position:absolute;pointer-events:none;background:#2a2621;border:1px solid var(--line);border-radius:10px;padding:6px 10px;transform:translate(-50%,calc(-100% - 8px));white-space:nowrap;font-size:13px;color:var(--mute);z-index:2}
+.vtip b{display:block;color:var(--ink);font-size:15px}
+.info>.rk{display:block;padding:10px 0;border-bottom:1px solid var(--line)}.info>.rk:last-child{border:0}
+.rkh{display:flex;justify-content:space-between;gap:12px;font-size:15px;margin-bottom:6px}.rkh b{flex:none;white-space:nowrap}.rkh>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -310,8 +324,8 @@ nav .badge{position:absolute;top:-2px;left:58%;background:var(--pink);color:#171
 <!-- PAINEL DO ESTÚDIO -->
 <section class="view" id="v-painel">
   <div class="bar" style="padding:14px 10px"><button class="circ" data-go="menu" aria-label="Voltar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></button><h3>Painel do estúdio</h3></div>
-  <div class="seg" id="admSeg" style="margin-top:4px"><button class="on" data-as="dia">Dia</button><button data-as="mes">Mês</button><button data-as="cli">Clientes</button><button data-as="aj">Ajustes</button></div>
-  <div class="admbar"><button class="circ" id="admPrev" aria-label="Dia anterior"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></button><input type="date" id="admDay" aria-label="Dia"><input type="month" id="admMonth" aria-label="Mês" hidden><button class="circ" id="admNext" aria-label="Próximo dia"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <div class="seg" id="admSeg" style="margin-top:4px"><button class="on" data-as="dia">Agenda</button><button data-as="fat">Faturamento</button><button data-as="cli">Clientes</button><button data-as="aj">Ajustes</button></div>
+  <div class="admbar"><button class="circ" id="admPrev" aria-label="Dia anterior"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></button><input type="date" id="admDay" aria-label="Dia"><button class="circ" id="admNext" aria-label="Próximo dia"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <div id="admBody"></div>
 </section>
 
@@ -760,7 +774,7 @@ async function handleMpReturn(){
   }
   toast(mp==='pending'?'Pagamento pendente. Assim que for aprovado, aparece aqui.':'Pagamento em processamento. Atualize a página em instantes.');
 }
-let admMode='dia',admMonth=null,ADM=[],ADW=[],ADP=[];
+let admMode='dia',ADM=[],ADW=[],ADP=[];
 const nextDay=k=>{const d=parse(k);d.setDate(d.getDate()+1);return key(d)};
 const monthStart=ym=>ym+'-01';
 const nextMonth=ym=>{const [y,m]=ym.split('-').map(Number);return m===12?`${y+1}-01`:`${y}-${String(m+1).padStart(2,'0')}`};
@@ -769,49 +783,42 @@ const PAYSEL='*, client:profiles!payments_client_id_fkey(name)'; // source e mp_
 function num(v){v=String(v||'').replace(/[R$\s]/g,'');if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');const n=Math.round(parseFloat(v)*100)/100;return isFinite(n)?n:0}
 function waLink(p){const d=String(p||'').replace(/\D/g,'');if(d.length<10)return '';return `https://wa.me/${d.length<=11?'55'+d:d}`}
 
-function methodBars(pays){
-  const t={pix:0,credito:0,debito:0,dinheiro:0};pays.forEach(p=>t[p.method]+=+p.amount);
-  const tot=PMK.reduce((s,k)=>s+t[k],0);
-  return `<div class="mbars">${PMK.map(k=>`<div class="mrow"><span class="mlab"><i style="background:${PM[k][1]}"></i>${PM[k][0]}</span><span class="mtrack"><i style="width:${tot?t[k]/tot*100:0}%;background:${PM[k][1]}"></i></span><b>${brl(t[k])}</b></div>`).join('')}</div>`;
-}
 function syncAdmBar(){
   $$('#admSeg button').forEach(b=>b.classList.toggle('on',b.dataset.as===admMode));
-  $('.admbar').hidden=admMode!=='dia'&&admMode!=='mes';
-  $('#admDay').hidden=admMode!=='dia';$('#admMonth').hidden=admMode!=='mes';
-  $('#admDay').value=admDay;$('#admMonth').value=admMonth;
-  $('#admPrev').setAttribute('aria-label',admMode==='dia'?'Dia anterior':'Mês anterior');
-  $('#admNext').setAttribute('aria-label',admMode==='dia'?'Próximo dia':'Próximo mês');
+  $('.admbar').hidden=admMode!=='dia';
+  $('#admDay').value=admDay;
 }
 async function rAdmin(){
   if(!admDay)admDay=key(today());
-  if(!admMonth)admMonth=admDay.slice(0,7);
   syncAdmBar();
+  $('#admBody').style.opacity='';
   $('#admBody').innerHTML=`<div class="loading"><div class="spin"></div>Carregando...</div>`;
-  try{await ({dia:rAdmDay,mes:rAdmMonth,cli:rAdmClients,aj:rAdmSettings})[admMode]()}
-  catch(e){$('#admBody').innerHTML=`<div class="empty"><b>Ops!</b>${esc(errMsg(e))}<br><button class="btn" id="admRetry">Tentar de novo</button></div>`}
+  try{await ({dia:rAdmDay,fat:rAdmFat,cli:rAdmClients,aj:rAdmSettings})[admMode]()}
+  catch(e){$('#admBody').style.opacity='';$('#admBody').innerHTML=`<div class="empty"><b>Ops!</b>${esc(errMsg(e))}<br><button class="btn" id="admRetry">Tentar de novo</button></div>`}
 }
+const mpBadge=y=>y.source==='mercadopago'?`<span style="background:#00b1ea;color:#fff;font-size:11px;padding:1px 6px;border-radius:4px;margin-left:6px;font-weight:600">MP</span>`:'';
 
-// ----- dia -----
+// ----- agenda do dia -----
 async function rAdmDay(){
   const day=admDay,start=iso(day,0),end=iso(nextDay(day),0);
-  const [a,w,p,bl]=await Promise.all([
+  const [a,w,bl]=await Promise.all([
     sb.from('appointments').select('*, profiles(name, phone)').gte('starts_at',start).lt('starts_at',end).order('starts_at'),
     sb.from('waitlist').select('*, profiles(name, phone)').eq('day',day),
-    sb.from('payments').select(PAYSEL).gte('paid_at',start).lt('paid_at',end).order('paid_at'),
     sb.from('time_blocks').select('*').lt('starts_at',end).gte('ends_at',start).order('starts_at')]);
-  for(const r of [a,w,p,bl])if(r.error)throw r.error;
+  for(const r of [a,w,bl])if(r.error)throw r.error;
+  const ids=a.data.map(x=>x.id);
+  const p=ids.length?await sb.from('payments').select(PAYSEL).in('appointment_id',ids):{data:[]};
+  if(p.error)throw p.error;
   if(day!==admDay||admMode!=='dia')return;
   ADM=a.data.map(mapAp);ADW=w.data||[];ADP=p.data||[];
   const blks=(bl.data||[]).filter(x=>Date.parse(x.ends_at)>Date.parse(start));
   const paidOf=id=>ADP.filter(x=>x.appointment_id===id).reduce((s,x)=>s+ +x.amount,0);
   const act=ADM.filter(x=>x.status==='booked'||x.status==='done');
   const clients=new Set(act.map(x=>x.client?.name+'|'+x.client?.phone)).size;
-  const rec=ADP.reduce((s,x)=>s+ +x.amount,0);
   const pend=act.reduce((s,x)=>s+Math.max(0,x.price-paidOf(x.id)),0);
   const d=parse(day);
   $('#admBody').innerHTML=`<h2 class="admh">${WDL[d.getDay()]}, ${d.getDate()} de ${MO[d.getMonth()].toLowerCase()}</h2>
-   <div class="kpis k3"><div><b>${clients}</b><span>${clients===1?'cliente':'clientes'}</span></div><div><b>${brl(rec)}</b><span>recebido</span></div><div><b>${brl(pend)}</b><span>a receber</span></div></div>
-   <h2>Recebido no dia</h2>${methodBars(ADP)}
+   <div class="kpis k3"><div><b>${clients}</b><span>${clients===1?'cliente':'clientes'}</span></div><div><b>${act.length}</b><span>${act.length===1?'atendimento':'atendimentos'}</span></div><div><b>${brl(pend)}</b><span>a receber</span></div></div>
    <h2 class="row">Clientes do dia <span class="h2acts"><button class="link" data-blk="new">Bloquear</button><button class="link" data-newap="1">+ Agendar</button></span></h2>`+
    blks.map(x=>`<div class="ap dim"><b>Bloqueado · ${esc(blkHours(x,day))}</b><div class="meta">${esc(proName(x.professional_id))}${x.reason?' · '+esc(x.reason):''}</div></div>`).join('')+
    (ADM.length?ADM.map(x=>{
@@ -821,41 +828,108 @@ async function rAdmDay(){
        <div style="margin-top:2px">${esc(x.svc)}${x.add.length?` <span class="meta">+ ${x.add.map(esc).join(', ')}</span>`:''}</div>
        <div class="meta">com ${esc(x.pro)} · até ${hm(x.end)}${x.client?.phone?` · ${wa?`<a class="link" href="${wa}" target="_blank" rel="noopener">${esc(x.client.phone)}</a>`:esc(x.client.phone)}`:''}</div>
        ${x.obs?`<div class="meta">Obs.: ${esc(x.obs)}</div>`:''}${x.quiet?'<div class="meta">Prefere não conversar</div>':''}</div><span class="price">${brl(x.price)}</span></div>
-       <div class="tags"><span class="ok" style="color:${st[1]};border-color:${st[2]}">${st[0]}${x.conf&&x.status==='booked'?' · presença confirmada':''}</span>${pays.length?`<span class="ok paid">Pago ${pays.map(y=>brl(+y.amount)+' '+PM[y.method][0]).join(' + ')}</span>`:''}</div>
+       <div class="tags"><span class="ok" style="color:${st[1]};border-color:${st[2]}">${st[0]}${x.conf&&x.status==='booked'?' · presença confirmada':''}</span>${pays.length?`<span class="ok paid">Pago ${pays.map(y=>brl(+y.amount)+' '+(PM[y.method]||['?'])[0]).join(' + ')}</span>`:''}</div>
        <div class="acts">${(x.status==='booked'||x.status==='done')&&paid<x.price?`<button data-pay="${x.id}">${paid?'Receber o resto':'Receber'}</button>`:''}${x.status==='booked'?`<button data-ast="no_show" data-id="${x.id}">Faltou</button><button class="red" data-ast="cancelled" data-id="${x.id}">Cancelar</button>`:`<button data-ast="booked" data-id="${x.id}">Voltar para agendado</button>`}</div></div>`}).join('')
    :`<div class="empty" style="padding:16px 24px"><b>Nenhuma cliente agendada</b>Não há atendimentos marcados para este dia.</div>`)+
-   `<h2 class="row">Pagamentos do dia <button class="link" data-pay="avulso">+ Lançar avulso</button></h2>`+
-   (ADP.length?`<div class="info">${ADP.map(y=>{const isMP=y.source==='mercadopago';const mpBadge=isMP?`<span style="background:#00b1ea;color:#fff;font-size:11px;padding:1px 6px;border-radius:4px;margin-left:6px;font-weight:600">${y.mp_status==='pending'?'MP Pendente':'MP'}</span>`:'';return `<div class="payrow"><span class="dotm" style="background:${PM[y.method]?PM[y.method][1]:'#00b1ea'}"></span><div style="flex:1"><b>${brl(+y.amount)}</b>${mpBadge} <span class="meta">${(PM[y.method]||['Mercado Pago'])[0]} · ${hm(sp(y.paid_at).min)}</span><div class="meta">${esc(y.client?.name||y.description||'Avulso')}${y.client?.name&&y.description?' · '+esc(y.description):''}</div></div>${isMP?'':`<button class="xbtn" data-pdel="${y.id}" aria-label="Excluir pagamento">✕</button>`}</div>`}).join('')}</div>`
-   :`<p class="note" style="margin-top:0">Nenhum pagamento lançado neste dia.</p>`)+
-   (ADW.length?`<h2>Lista de espera</h2>`+ADW.map(w=>`<div class="reward"><span>${esc(w.profiles?.name||'Cliente')}${w.profiles?.phone?' · '+esc(w.profiles.phone):''}<br><span class="meta">${esc(SV.find(s=>s.id===w.service_id)?.n||'')} · ${w.professional_id?esc(PRO.find(p=>p.id===w.professional_id)?.n||''):'Qualquer profissional'}</span></span></div>`).join(''):'');
+   (ADW.length?`<h2>Lista de espera</h2>`+ADW.map(w=>`<div class="reward"><span>${esc(w.profiles?.name||'Cliente')}${w.profiles?.phone?' · '+esc(w.profiles.phone):''}<br><span class="meta">${esc(SV.find(s=>s.id===w.service_id)?.n||'')}</span></span></div>`).join(''):'');
 }
 
-// ----- mês -----
-async function rAdmMonth(){
-  const ym=admMonth,start=iso(monthStart(ym),0),end=iso(monthStart(nextMonth(ym)),0);
-  const [p,a]=await Promise.all([
-    sb.from('payments').select('amount, method, paid_at, appointment_id').gte('paid_at',start).lt('paid_at',end).order('paid_at'),
-    sb.from('appointments').select('client_id, status, guest_name, guest_phone').gte('starts_at',start).lt('starts_at',end)]);
-  for(const r of [p,a])if(r.error)throw r.error;
-  if(ym!==admMonth||admMode!=='mes')return;
-  const pays=p.data||[],aps=a.data||[];
-  const tot=pays.reduce((s,x)=>s+ +x.amount,0);
-  const done=aps.filter(x=>x.status==='done'),clients=new Set(done.map(x=>x.client_id||'g:'+(digits(x.guest_phone)||(x.guest_name||'').toLowerCase()))).size;
-  const byDay={};pays.forEach(x=>{const k=sp(x.paid_at).day;(byDay[k]=byDay[k]||[]).push(x)});
-  const days=Object.keys(byDay).sort(),max=Math.max(1,...days.map(k=>byDay[k].reduce((s,x)=>s+ +x.amount,0)));
-  const [y,m]=ym.split('-').map(Number);
-  $('#admBody').innerHTML=`<h2 class="admh">${MO[m-1]} de ${y}</h2>
-   <div class="kpis"><div class="big"><b>${brl(tot)}</b><span>recebido no mês</span></div><div><b>${done.length}</b><span>atendimentos concluídos</span></div><div><b>${clients}</b><span>${clients===1?'cliente atendida':'clientes atendidas'}</span></div><div><b>${done.length?brl(pays.filter(x=>x.appointment_id).reduce((s,x)=>s+ +x.amount,0)/done.length):'—'}</b><span>ticket médio por atendimento</span></div><div><b>${aps.filter(x=>x.status==='no_show').length}</b><span>faltas</span></div></div>
-   <h2>Por forma de pagamento</h2>${methodBars(pays)}
-   <h2>Dia a dia</h2>`+
-   (days.length?`<div class="info">${days.map(k=>{const l=byDay[k],t=l.reduce((s,x)=>s+ +x.amount,0),d=parse(k),bm={};l.forEach(x=>bm[x.method]=(bm[x.method]||0)+ +x.amount);
-     return `<button class="dayrow" data-goday="${k}"><span class="dd">${WD[d.getDay()]}<b>${d.getDate()}</b></span><span style="flex:1;text-align:left"><span class="mtrack"><i style="width:${t/max*100}%;background:var(--gold)"></i></span><span class="meta">${PMK.filter(k=>bm[k]).map(k=>PM[k][0]+' '+brl(bm[k])).join(' · ')}</span></span><b>${brl(t)}</b></button>`}).join('')}</div>`
-   :`<div class="empty" style="padding:16px 24px"><b>Nenhum pagamento neste mês</b>Os valores aparecem aqui quando você toca em "Receber" no dia.</div>`);
+// ----- faturamento -----
+let FP='mes',FA=null;
+const tsOf=k=>Date.parse(iso(k,0));
+const addDays=(k,n)=>{const d=parse(k);d.setDate(d.getDate()+n);return key(d)};
+function fatRange(p,a){
+  const d=parse(a);let s,e,label,prev,unit;
+  if(p==='dia'){s=a;e=nextDay(a);prev=addDays(a,-1);unit='dia';label=a===key(today())?'Hoje, '+fmtDay(a):fmtDay(a)}
+  else if(p==='sem'){s=addDays(a,-((d.getDay()+6)%7));e=addDays(s,7);prev=addDays(s,-7);unit='semana';const l=parse(addDays(e,-1)),f=parse(s);
+    label=f.getMonth()===l.getMonth()?`${f.getDate()} a ${l.getDate()} de ${MS[l.getMonth()]}`:`${f.getDate()} ${MS[f.getMonth()]} a ${l.getDate()} ${MS[l.getMonth()]}`}
+  else if(p==='mes'){s=a.slice(0,7)+'-01';e=monthStart(nextMonth(a.slice(0,7)));prev=monthStart(prevMonth(a.slice(0,7)));unit='mês';label=MO[d.getMonth()]+' de '+d.getFullYear()}
+  else{s=d.getFullYear()+'-01-01';e=(d.getFullYear()+1)+'-01-01';prev=(d.getFullYear()-1)+'-01-01';unit='ano';label=String(d.getFullYear())}
+  const B=[];
+  if(p==='sem')for(let k=s;k<e;k=nextDay(k)){const x=parse(k);B.push({k,lab:WD[x.getDay()],full:fmtDay(k),v:0})}
+  if(p==='mes')for(let k=s;k<e;k=nextDay(k)){const n=parse(k).getDate();B.push({k,lab:[1,5,10,15,20,25,30].includes(n)?String(n):'',full:fmtDay(k),v:0})}
+  if(p==='ano')for(let m=0;m<12;m++){const k=`${s.slice(0,4)}-${String(m+1).padStart(2,'0')}-01`;B.push({k,lab:MS[m],full:MO[m]+' de '+s.slice(0,4),v:0})}
+  return {s,e,prev,label,unit,B};
 }
+const shiftAnchor=(p,a,n)=>p==='dia'?addDays(a,n):p==='sem'?addDays(a,7*n):p==='mes'?(n<0?prevMonth(a.slice(0,7)):nextMonth(a.slice(0,7)))+'-01':(+a.slice(0,4)+n)+'-01-01';
+function niceStep(x){const p=10**Math.floor(Math.log10(x));for(const m of [1,2,2.5,5,10])if(m*p>=x)return m*p}
+const fmtK=v=>v>=1000?(v/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil':v.toLocaleString('pt-BR');
+function colChart(B,what){
+  const W=340,H=170,L=46,R=4,T=10,Bt=22,iw=W-L-R,ih=H-T-Bt,n=B.length,max=Math.max(0,...B.map(b=>b.v));
+  const st=niceStep(Math.max(max,30)/3),top=Math.max(st,Math.ceil(max/st)*st),y=v=>T+ih-v/top*ih,slot=iw/n,bw=Math.min(24,Math.max(3,slot-2));
+  let g='';for(let v=0;v<=top+1e-9;v+=st)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${fmtK(v)}</text>`;
+  const bars=B.map((b,i)=>{if(!b.v)return '';const x=L+i*slot+(slot-bw)/2,yt=y(b.v),y0=T+ih,r=Math.min(4,bw/2,y0-yt);
+    return `<path class="bar" data-i="${i}" fill="var(--viz)" d="M${x},${y0}V${yt+r}Q${x},${yt} ${x+r},${yt}H${x+bw-r}Q${x+bw},${yt} ${x+bw},${yt+r}V${y0}Z"/>`}).join('');
+  const labs=B.map((b,i)=>b.lab?`<text x="${L+(i+.5)*slot}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mute)">${b.lab}</text>`:'').join('');
+  const hits=B.map((b,i)=>`<rect class="hit" data-i="${i}" x="${L+i*slot}" y="${T}" width="${slot}" height="${ih+Bt}" tabindex="0" aria-label="${esc(b.full)}: ${brl(b.v)}"/>`).join('');
+  return `<figure class="chartc" style="margin:0 18px"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(what)}">${g}${bars}${labs}${hits}</svg><div class="vtip" hidden></div></figure>`;
+}
+function wireChart(B){
+  const fig=$('#admBody .chartc');if(!fig)return;const tip=fig.querySelector('.vtip'),svg=fig.querySelector('svg');
+  const show=i=>{const b=B[i],r=svg.getBoundingClientRect(),fr=fig.getBoundingClientRect(),h=svg.querySelector(`.hit[data-i="${i}"]`).getBoundingClientRect();
+    fig.querySelectorAll('.bar').forEach(x=>x.classList.toggle('on',x.dataset.i===String(i)));
+    const bar=svg.querySelector(`.bar[data-i="${i}"]`),top=bar?bar.getBoundingClientRect().top:r.top+r.height*.85;
+    tip.replaceChildren();const v=document.createElement('b');v.textContent=brl(b.v);tip.append(v,document.createTextNode(b.full));
+    tip.hidden=false;const cx=h.left+h.width/2-fr.left;tip.style.left=Math.min(Math.max(cx,70),fr.width-70)+'px';tip.style.top=(top-fr.top)+'px'};
+  const hide=()=>{tip.hidden=true;fig.querySelectorAll('.bar.on').forEach(x=>x.classList.remove('on'))};
+  fig.addEventListener('pointerover',e=>{const t=e.target.closest('.hit');if(t)show(+t.dataset.i)});
+  fig.addEventListener('focusin',e=>{const t=e.target.closest('.hit');if(t)show(+t.dataset.i)});
+  fig.addEventListener('pointerleave',hide);fig.addEventListener('focusout',hide);
+}
+function rankBars(rows){
+  const max=Math.max(...rows.map(r=>r.v)),tot=rows.reduce((s,r)=>s+r.v,0);
+  return `<div class="info" style="padding:4px 16px">${rows.map(r=>`<div class="rk"><div class="rkh"><span>${esc(r.n)} <span class="meta">· ${Math.round(r.v/tot*100)}%</span></span><b>${brl(r.v)}</b></div><span class="mtrack"><i style="width:${r.v/max*100}%;background:var(--viz)"></i></span></div>`).join('')}</div>`;
+}
+async function rAdmFat(){
+  if(!FA)FA=key(today());
+  const p=FP,a=FA,R=fatRange(p,a),now=Date.now(),sT=tsOf(R.s),eT=tsOf(R.e),live=now>=sT&&now<eT;
+  const pS=tsOf(R.prev),pCut=live?Math.min(pS+(now-sT),sT):sT;
+  const [py,pp,ap]=await Promise.all([
+    sb.from('payments').select(PAYSEL+', appointment:appointments(service_name, guest_name)').gte('paid_at',iso(R.s,0)).lt('paid_at',iso(R.e,0)).order('paid_at'),
+    sb.from('payments').select('amount, paid_at').gte('paid_at',new Date(pS).toISOString()).lt('paid_at',new Date(pCut).toISOString()),
+    sb.from('appointments').select('client_id, status, guest_name, guest_phone, starts_at').gte('starts_at',iso(R.s,0)).lt('starts_at',iso(R.e,0))]);
+  for(const r of [py,pp,ap])if(r.error)throw r.error;
+  if(p!==FP||a!==FA||admMode!=='fat')return;
+  const pays=py.data||[],aps=ap.data||[],tot=pays.reduce((s,x)=>s+ +x.amount,0),prevTot=(pp.data||[]).reduce((s,x)=>s+ +x.amount,0);
+  const done=aps.filter(x=>x.status==='done'),cli=new Set(done.map(x=>x.client_id||'g:'+(digits(x.guest_phone)||(x.guest_name||'').toLowerCase()))).size;
+  const fromAps=pays.filter(x=>x.appointment_id).reduce((s,x)=>s+ +x.amount,0);
+  const prevName={dia:'ontem',semana:'a semana passada',mês:'o mês passado',ano:'o ano passado'}[R.unit];
+  const prevA={dia:'a ontem',semana:'à semana passada',mês:'ao mês passado',ano:'ao ano passado'}[R.unit];
+  const tail=!live?'':p==='dia'?' até esta hora':' até o mesmo dia';
+  const vs=prevName+tail, vsA=prevA+tail;
+  let delta;
+  if(prevTot>0){const pc=Math.round((tot-prevTot)/prevTot*100);delta=pc===0?`Igual ${vsA}`:`${pc>0?'▲':'▼'} ${Math.abs(pc)}% em relação ${vsA} (${brl(prevTot)})`}
+  else delta=tot>0?`Nada recebido em ${vs}`:'';
+  const key2=p==='ano'?x=>sp(x.paid_at).day.slice(0,7)+'-01':x=>sp(x.paid_at).day;
+  R.B.forEach(b=>b.v=0);const byK={};pays.forEach(x=>{const k=key2(x);byK[k]=(byK[k]||0)+ +x.amount});R.B.forEach(b=>b.v=byK[b.k]||0);
+  const bm={};pays.forEach(x=>bm[x.method]=(bm[x.method]||0)+ +x.amount);
+  const methods=PMK.filter(k=>bm[k]).map(k=>({n:PM[k][0],v:bm[k]})).sort((x,y)=>y.v-x.v);
+  const bs={};pays.forEach(x=>{const n=x.appointment?.service_name||'Vendas avulsas';bs[n]=(bs[n]||0)+ +x.amount});
+  let svcs=Object.entries(bs).map(([n,v])=>({n,v})).sort((x,y)=>y.v-x.v);if(svcs.length>6){const rest=svcs.slice(5);svcs=svcs.slice(0,5).concat({n:'Outros',v:rest.reduce((s,r)=>s+r.v,0)})}
+  const mp=pays.filter(x=>x.source==='mercadopago').reduce((s,x)=>s+ +x.amount,0);
+  const list=[...pays].reverse(),shown=list.slice(0,40);
+  const nextOff=tsOf(shiftAnchor(p,a,1))>now;
+  const what={sem:'Faturamento por dia da semana',mes:'Faturamento por dia do mês',ano:'Faturamento por mês'}[p];
+  const rowsTbl=R.B.filter(b=>b.v);
+  $('#admBody').style.opacity='';
+  $('#admBody').innerHTML=`<div class="seg sm" id="fatSeg">${[['dia','Dia'],['sem','Semana'],['mes','Mês'],['ano','Ano']].map(([k,t])=>`<button data-fp="${k}" class="${k===p?'on':''}">${t}</button>`).join('')}</div>
+   <div class="fatnav"><button class="circ" data-fnav="-1" aria-label="Período anterior"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></button><b>${esc(R.label)}</b><button class="circ" data-fnav="1" aria-label="Próximo período"${nextOff?' disabled':''}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 5l7 7-7 7"/></svg></button></div>
+   <div class="fhero"><span class="meta">Faturado ${p==='dia'?'no dia':'n'+(p==='sem'?'a semana':p==='mes'?'o mês':'o ano')}</span><span class="v">${brl(tot)}</span>${delta?`<span class="d">${delta}</span>`:''}</div>
+   <div class="kpis" style="margin-top:14px"><div><b>${done.length}</b><span>${done.length===1?'atendimento concluído':'atendimentos concluídos'}</span></div><div><b>${done.length?brl(fromAps/done.length):'—'}</b><span>ticket médio</span></div><div><b>${cli}</b><span>${cli===1?'cliente atendida':'clientes atendidas'}</span></div><div><b>${aps.filter(x=>x.status==='no_show').length}</b><span>faltas</span></div></div>`+
+   (p!=='dia'?`<h2>${p==='ano'?'Mês a mês':'Dia a dia'}</h2>${colChart(R.B,what)}`+
+     (rowsTbl.length?`<div class="info" style="margin-top:10px">${rowsTbl.map(b=>`<button class="dayrow" data-fk="${b.k}"><span style="flex:1;text-align:left">${esc(b.full)}</span><b>${brl(b.v)}</b></button>`).join('')}</div>`:''):'')+
+   (methods.length?`<h2>Por forma de pagamento</h2>${rankBars(methods)}${mp?`<p class="meta" style="margin:8px 18px 0">${brl(mp)} recebido online pelo Mercado Pago</p>`:''}`:'')+
+   (svcs.length?`<h2>Por serviço</h2>${rankBars(svcs)}`:'')+
+   `<h2 class="row">Pagamentos <button class="link" data-pay="avulso">+ Lançar avulso</button></h2>`+
+   (shown.length?`<div class="info">${shown.map(y=>`<div class="payrow" style="padding:10px 16px;border-bottom:1px solid var(--line)"><span class="dotm" style="background:${(PM[y.method]||['','#00b1ea'])[1]}"></span><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px"><span><b>${brl(+y.amount)}</b>${mpBadge(y)}</span><span class="meta" style="white-space:nowrap">${p==='dia'?'':fmtDay(sp(y.paid_at).day)+' · '}${hm(sp(y.paid_at).min)}</span></div><div class="meta" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${(PM[y.method]||['?'])[0]} · ${esc(y.client?.name||y.appointment?.guest_name||y.description||'Avulso')}${y.appointment?.service_name?' · '+esc(y.appointment.service_name):y.client?.name&&y.description?' · '+esc(y.description):''}</div></div>${y.source==='mercadopago'?'':`<button class="xbtn" data-pdel="${y.id}" aria-label="Excluir pagamento">✕</button>`}</div>`).join('')}</div>${list.length>shown.length?`<p class="note" style="margin-top:8px">Mostrando os ${shown.length} mais recentes de ${list.length}.</p>`:''}`
+   :`<div class="empty" style="padding:16px 24px"><b>Nenhum pagamento neste período</b>Os valores aparecem aqui quando você toca em "Receber" na agenda ou quando uma cliente paga pelo Mercado Pago.</div>`);
+  wireChart(R.B);
+}
+function fatGo(p,a){FP=p;FA=a;$('#admBody').style.opacity='.5';rAdmFat().catch(e=>{$('#admBody').style.opacity='';toast(errMsg(e),1)})}
 
 // ----- receber pagamento -----
 function payLine(v,m){return `<div class="payline"><label class="sr">Valor</label><input class="pamt" inputmode="decimal" value="${v?String(v.toFixed(2)).replace('.',','):''}" placeholder="0,00" aria-label="Valor recebido"><div class="pmchips">${PMK.map(k=>`<button type="button" data-pm="${k}" class="${k===m?'on':''}">${PM[k][0]}</button>`).join('')}</div></div>`}
-function openPay(id){
+function openPay(id,day=admDay){
   const ap=id==='avulso'?null:ADM.find(x=>x.id===id);
   const paid=ap?ADP.filter(x=>x.appointment_id===ap.id).reduce((s,x)=>s+ +x.amount,0):0;
   const rest=ap?Math.max(0,ap.price-paid):0;
@@ -875,8 +949,8 @@ function openPay(id){
     if(!lines.length)return $('#pErr').textContent='Digite o valor recebido.';
     if(lines.some(l=>!l.method))return $('#pErr').textContent='Escolha a forma de pagamento.';
     const desc=ap?'':($('#pDesc')?.value||'').trim();
-    const isToday=admDay===key(today());
-    const at=isToday?new Date().toISOString():iso(admDay,ap?ap.start:12*60);
+    const isToday=day===key(today());
+    const at=isToday?new Date().toISOString():iso(day,ap?ap.start:12*60);
     const btn=$('#pOk');btn.disabled=true;btn.textContent='Salvando...';
     const {error}=await sb.from('payments').insert(lines.map(l=>({appointment_id:ap?.id||null,client_id:ap?.clientId||null,amount:l.amount,method:l.method,description:desc,paid_at:at})));
     if(error){btn.disabled=false;upd();return $('#pErr').textContent=errMsg(error)}
@@ -1114,11 +1188,10 @@ function openItem(spec){
 }
 
 // ----- eventos -----
-$('#admSeg').addEventListener('click',e=>{const b=e.target.closest('[data-as]');if(b&&b.dataset.as!==admMode){admMode=b.dataset.as;if(admMode==='mes')admMonth=admDay.slice(0,7);rAdmin()}});
+$('#admSeg').addEventListener('click',e=>{const b=e.target.closest('[data-as]');if(b&&b.dataset.as!==admMode){admMode=b.dataset.as;rAdmin()}});
 $('#admDay').addEventListener('change',e=>{if(e.target.value){admDay=e.target.value;rAdmin()}});
-$('#admMonth').addEventListener('change',e=>{if(/^\d{4}-\d{2}$/.test(e.target.value)){admMonth=e.target.value;rAdmin()}});
-$('#admPrev').onclick=()=>{if(admMode==='dia'){const d=parse(admDay);d.setDate(d.getDate()-1);admDay=key(d)}else admMonth=prevMonth(admMonth);rAdmin()};
-$('#admNext').onclick=()=>{if(admMode==='dia')admDay=nextDay(admDay);else admMonth=nextMonth(admMonth);rAdmin()};
+$('#admPrev').onclick=()=>{admDay=addDays(admDay,-1);rAdmin()};
+$('#admNext').onclick=()=>{admDay=nextDay(admDay);rAdmin()};
 $('#admBody').addEventListener('input',e=>{if(e.target.id==='clQ'){CLQ=e.target.value;listClients()}});
 $('#admBody').addEventListener('click',async e=>{
   if(e.target.id==='admRetry')return rAdmin();
@@ -1130,8 +1203,10 @@ $('#admBody').addEventListener('click',async e=>{
   const bd=e.target.closest('[data-bdel]');
   if(bd){openSheet(`<h3 style="margin:0 0 8px">Remover este bloqueio?</h3><p class="meta">O horário volta a aparecer para as clientes.</p><button class="cta" id="yes" style="width:100%;margin:16px 0 0">Sim, remover</button><button class="cta ghost" id="no" style="width:100%;margin:10px 0 0">Manter</button>`);
     $('#no').onclick=closeSheet;$('#yes').onclick=async()=>{const {error}=await sb.from('time_blocks').delete().eq('id',bd.dataset.bdel);closeSheet();if(error)return toast(errMsg(error),1);for(const k in BUSY)delete BUSY[k];toast('Bloqueio removido.');rAdmin()};return}
-  const gd=e.target.closest('[data-goday]');if(gd){admDay=gd.dataset.goday;admMode='dia';return rAdmin()}
-  const pb=e.target.closest('[data-pay]');if(pb)return openPay(pb.dataset.pay);
+  const fp=e.target.closest('[data-fp]');if(fp)return fatGo(fp.dataset.fp,FA);
+  const fn=e.target.closest('[data-fnav]');if(fn)return fatGo(FP,shiftAnchor(FP,FA,+fn.dataset.fnav));
+  const fk=e.target.closest('[data-fk]');if(fk)return fatGo(FP==='ano'?'mes':'dia',fk.dataset.fk);
+  const pb=e.target.closest('[data-pay]');if(pb)return openPay(pb.dataset.pay,admMode==='fat'?(FP==='dia'?FA:key(today())):admDay);
   const pd=e.target.closest('[data-pdel]');
   if(pd){openSheet(`<h3 style="margin:0 0 8px">Excluir este pagamento?</h3><p class="meta">Use só se lançou errado. O valor sai do total do dia e do mês.</p><button class="cta" id="yes" style="width:100%;margin:16px 0 0;background:#c98a6b">Sim, excluir</button><button class="cta ghost" id="no" style="width:100%;margin:10px 0 0">Manter</button>`);
     $('#no').onclick=closeSheet;$('#yes').onclick=async()=>{const {error}=await sb.from('payments').delete().eq('id',pd.dataset.pdel);closeSheet();if(error)return toast(errMsg(error),1);toast('Pagamento excluído.');rAdmin()};return}
@@ -1165,14 +1240,14 @@ function demoClient(){
     profiles:()=>D.users.filter(u=>me()&&(u.id===me().id||me().admin)).map(u=>({id:u.id,name:u.name,phone:u.phone,is_admin:!!u.admin})),
     appointments:()=>D.aps.filter(mine).map(a=>({...a,profiles:prof(a.client_id)})),
     waitlist:()=>D.wait.filter(mine).map(w=>({...w,profiles:prof(w.client_id)})),
-    payments:()=>me()?.admin?D.pay.map(x=>({...x,client:prof(x.client_id)})):[],
+    payments:()=>me()?.admin?D.pay.map(x=>{const a=D.aps.find(y=>y.id===x.appointment_id);return {...x,client:prof(x.client_id),appointment:a?{service_name:a.service_name,guest_name:a.guest_name||''}:null}}):[],
     time_blocks:()=>me()?.admin?D.blocks:[],
   };
   const cmp=(a,b)=>{const x=Date.parse(a),y=Date.parse(b);return isNaN(x)||isNaN(y)?(a<b?-1:a>b?1:0):x-y};
   const ok=data=>({data,error:null}),bad=message=>({data:null,error:{message}});
   function from(t){
     const f=[];let ord=null,single=false,op='select',body=null;
-    const q={select(){return q},eq(c,v){f.push(r=>r[c]===v);return q},gte(c,v){f.push(r=>cmp(r[c],v)>=0);return q},lt(c,v){f.push(r=>cmp(r[c],v)<0);return q},
+    const q={select(){return q},eq(c,v){f.push(r=>r[c]===v);return q},in(c,v){f.push(r=>v.includes(r[c]));return q},gte(c,v){f.push(r=>cmp(r[c],v)>=0);return q},lt(c,v){f.push(r=>cmp(r[c],v)<0);return q},
       order(c){ord=c;return q},maybeSingle(){single=true;return q},insert(o){op='insert';body=o;return q},update(o){op='update';body=o;return q},delete(){op='delete';return q},
       then(res,rej){return new Promise(r=>setTimeout(r,120)).then(run).then(res,rej)}};
     const pass=r=>f.every(fn=>fn(r));
