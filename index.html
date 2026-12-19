@@ -319,7 +319,8 @@ nav .badge{position:absolute;top:-2px;left:58%;background:var(--pink);color:#171
 .mpwave i{flex:1;background:#5a5047;border-radius:2px;transition:background .15s}
 .mpwave i.in{background:var(--pink)}
 .mpwin{position:absolute;top:0;bottom:0;border:2px solid var(--pink);border-radius:10px;pointer-events:none;background:#d6c1a114}
-.mpwave input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:grab}
+.mpwave{cursor:grab;-webkit-user-select:none;user-select:none}.mpwave.drag{cursor:grabbing}.mpwave.drag .mpwin{background:#d6c1a126}
+.mpwin::before,.mpwin::after{content:'';position:absolute;top:50%;width:4px;height:22px;margin-top:-11px;border-radius:2px;background:var(--pink)}.mpwin::before{left:-3px}.mpwin::after{right:-3px}
 .mptime{color:var(--mute);font-size:15px;margin:0 0 22px}
 .mptrim .cta{width:100%;margin:0 0 10px}
 .msel{display:flex;align-items:center;gap:10px;width:100%;margin:12px 0 0;padding:12px 14px;border-radius:12px;border:1px dashed var(--line);background:var(--card2);color:var(--ink);font:inherit;font-weight:600;font-size:16px;text-align:left}
@@ -681,7 +682,7 @@ $('#slots').addEventListener('click',async e=>{
 const sheet=$('#sheet'),scrim=$('#scrim');
 function openSheet(h){sheet.innerHTML='<div class="grab"></div>'+h;sheet.classList.add('on');scrim.classList.add('on')}
 let SHLOCK=false;
-function closeSheet(){if(SHLOCK)return;sheet.classList.remove('on');scrim.classList.remove('on')}
+function closeSheet(){if(SHLOCK)return;sheet.classList.remove('on');scrim.classList.remove('on');setTimeout(()=>{try{musPick()}catch(e){}},0)}
 scrim.addEventListener('click',closeSheet);
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 
@@ -898,6 +899,7 @@ function addStory(){
   const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
   inp.onchange=async()=>{const f=inp.files[0];if(!f)return;let blob;
     try{blob=await shrinkPhoto(f)}catch(x){return toast(x.message,1)}
+    if(MP.key?.startsWith('p:'))stopClip();
     openSheet(`<h3 class="ah">Postar no seu story?</h3><img src="${URL.createObjectURL(blob)}" alt="Prévia do story" style="display:block;max-width:100%;max-height:52vh;margin:10px auto 0;border-radius:14px"><div id="sMus">${musRow(null)}</div><p class="meta" style="font-size:13px;margin:10px 0 0">O story some sozinho depois de 15 horas.</p>
       <p class="aerr" id="aErr" role="alert"></p><button class="cta" id="sPub" style="width:100%;margin:6px 0 0">Postar story</button>`);
     let mus=null;wireMusRow($('#sMus'),()=>mus,m=>{mus=m});
@@ -914,7 +916,7 @@ function addStory(){
 // visualizador de story (tela cheia)
 const SVW={g:[],gi:0,i:0,t:null,start:0,left:5000,dur:5000,paused:false};
 function openStories(groups,gi){SVW.g=groups;SVW.gi=gi;SVW.i=0;const it=SVW.g[gi].items,seen=seenSt();const first=it.findIndex(x=>!seen.has(x.id));SVW.i=first<0?0:first;$('#sview').hidden=false;document.body.style.overflow='hidden';showStory()}
-function closeStories(){clearTimeout(SVW.t);if(MP.key==='story')stopClip();$('#sview').hidden=true;document.body.style.overflow='';drawStories()}
+function closeStories(){clearTimeout(SVW.t);if(MP.key==='story')stopClip();$('#sview').hidden=true;document.body.style.overflow='';drawStories();musPick()}
 function showStory(){
   clearTimeout(SVW.t);const g=SVW.g[SVW.gi];if(!g)return closeStories();const s=g.items[SVW.i];if(!s)return closeStories();
   markSeen(s.id);const can=U&&(s.author_id===U.id||PF?.is_admin);
@@ -927,7 +929,7 @@ function showStory(){
     ${s.music?musSticker(s.music):''}
     <button class="svnav l" data-svp aria-label="Anterior"></button><button class="svnav r" data-svn aria-label="Próximo"></button>`;
   SVW.dur=SVW.left=s.music?CLIP*1000:5000;SVW.paused=false;
-  if(s.music)playClip(s.music,'story');else if(MP.key==='story')stopClip();
+  if(s.music)playClip(s.music,'story');else if(MP.key)stopClip();
   runBar();
 }
 function runBar(){
@@ -949,12 +951,12 @@ function prevStory(){if(SVW.i>0)SVW.i--;else if(SVW.gi>0){SVW.gi--;SVW.i=0}showS
 function postCard(p){
   const n=p.like_count,c=p.comment_count,nm=esc(p.author_name||'Cliente'),cap=p.caption||'',long=cap.length>90||cap.split('\n').length>2;
   const st=hasStory(p.author_id);
-  return `<article class="fp" data-pid="${p.id}">
+  return `<article class="fp" data-pid="${p.id}"${p.music?' data-mus':''}>
    <header><button class="fava${st?' ring':''}" ${st?`data-sopen="${p.author_id}" aria-label="Ver story de ${nm}"`:'tabindex="-1" aria-hidden="true"'}><span class="fav${p.author_admin?' own':''}">${ini(p.author_name)}</span></button>
-    <div class="fwho"><b>${nm}</b>${p.author_admin?CHECK:''}${p.service_name?`<span class="meta">${esc(p.service_name)}</span>`:''}${p.music?`<button class="fmus" data-fsnd="${p.id}" aria-label="Tocar a música ${esc(p.music.t)}, de ${esc(p.music.a)}">${NOTE}<span>${esc(p.music.t)} · ${esc(p.music.a)}</span></button>`:''}</div>
+    <div class="fwho"><b>${nm}</b>${p.author_admin?CHECK:''}${p.service_name?`<span class="meta">${esc(p.service_name)}</span>`:''}${p.music?`<button class="fmus" data-fmus="${p.id}" aria-label="Música: ${esc(p.music.t)}, de ${esc(p.music.a)}. Tocar">${NOTE}<span>${esc(p.music.t)} · ${esc(p.music.a)}</span></button>`:''}</div>
     ${U?`<button class="fdots" data-fmenu="${p.id}" aria-label="Opções da foto"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>`:''}</header>
    ${p.hidden?'<p class="fhid">Escondida por denúncias. Só você e a dona do estúdio veem esta foto.</p>':''}
-   <div class="fimg" data-fdbl="${p.id}"><img loading="lazy" decoding="async" src="${esc(imgUrl(p.image_path))}" alt="Unhas postadas por ${nm}${p.service_name?' — '+esc(p.service_name):''}"><span class="fburst">${HEART(true)}</span>${p.music?`<button class="fsnd" data-fsnd="${p.id}" aria-pressed="false" aria-label="Ligar ou desligar a música">${SPK_ON}</button>`:''}</div>
+   <div class="fimg" data-fdbl="${p.id}"><img loading="lazy" decoding="async" src="${esc(imgUrl(p.image_path))}" alt="Unhas postadas por ${nm}${p.service_name?' — '+esc(p.service_name):''}"><span class="fburst">${HEART(true)}</span>${p.music?`<button class="fsnd" data-fsnd="${p.id}" aria-label="${MP.muted?'Ligar o som':'Tirar o som'}">${MP.muted?SPK_OFF:SPK_ON}</button>`:''}</div>
    <div class="facts"><button class="flike${p.liked?' on':''}" data-flike="${p.id}" aria-pressed="${!!p.liked}" aria-label="Curtir. ${n} ${n===1?'curtida':'curtidas'}">${HEART(p.liked)}<span>${n}</span></button>
     <button data-fcom="${p.id}" aria-label="Comentários: ${c}">${BUBBLE}<span>${c}</span></button>
     ${p.service_id&&SV.some(s=>s.id===p.service_id)?`<button class="fbook" data-fbook="${esc(p.service_id)}">Quero esse</button>`:''}</div>
@@ -1102,7 +1104,7 @@ async function shrinkPhoto(file){
 function newPost(){
   if(needLogin('Entre para postar suas fotos.',newPost))return;
   if(needProfile())return profileSheet();
-  let blob=null;
+  let blob=null;if(MP.key?.startsWith('p:'))stopClip();
   openSheet(`<h3 class="ah">Nova foto</h3>
     <label class="fpick"><input type="file" accept="image/*" id="fFile" hidden><span id="fPickT">📷 Toque para escolher a foto</span><img id="fPrev" alt="Prévia da foto" hidden></label>
     <label class="fl">Legenda<textarea id="fCap" maxlength="500" placeholder="Conte sobre essas unhas..."></textarea></label>
@@ -1133,7 +1135,7 @@ const NOTE='<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" 
 const SPK_ON='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>';
 const SPK_OFF='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor"/><path d="m22 9-6 6M16 9l6 6"/></svg>';
 const MUS=new Audio();MUS.preload='auto';
-const MP={key:null,m:null,muted:localStorage.getItem('musMute')==='1',obs:null};
+const MP={key:null,m:null,muted:localStorage.getItem('musMute2')==='1',obs:null};
 let TONE=null;
 function demoTone(){if(TONE)return TONE;const sr=8000,n=sr*30,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));
   w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);
@@ -1146,30 +1148,52 @@ const musDur=()=>isFinite(MUS.duration)&&MUS.duration>0?MUS.duration:30;
 function playClip(m,key){
   if(!m||!m.p)return;const src=musSrc(m.p);
   if(MUS.dataset.src!==src){MUS.dataset.src=src;MUS.src=src}
-  MP.key=key;MP.m=m;MUS.muted=MP.muted&&key==='story';
+  MP.key=key;MP.m=m;MUS.muted=MP.muted&&key!=='pick';
   MUS.play().catch(()=>{});
   if(MUS.readyState>=1){try{MUS.currentTime=m.s||0}catch(e){}}
   else MUS.addEventListener('loadedmetadata',()=>{if(MP.m===m)try{MUS.currentTime=m.s||0}catch(e){}},{once:true});
   musUI();
 }
-function stopClip(){MUS.pause();MP.key=null;MP.m=null;MP.obs?.disconnect();musUI()}
-function setMuted(on){MP.muted=on;localStorage.setItem('musMute',on?'1':'0');if(MP.key==='story')MUS.muted=on}
+function stopClip(){MUS.pause();MP.key=null;MP.m=null;musUI()}
+function setMuted(on){MP.muted=on;localStorage.setItem('musMute2',on?'1':'0');if(MP.key&&MP.key!=='pick')MUS.muted=on;musUI()}
 MUS.addEventListener('timeupdate',()=>{const m=MP.m;if(!m)return;const s=m.s||0,end=Math.min(musDur(),s+CLIP);if(MUS.currentTime>=end-.08||MUS.currentTime<s-.6)MUS.currentTime=s});
 MUS.addEventListener('ended',()=>{if(MP.m){MUS.currentTime=MP.m.s||0;MUS.play().catch(()=>{})}});
 ['play','pause'].forEach(ev=>MUS.addEventListener(ev,musUI));
-function musUI(){document.querySelectorAll('.fsnd').forEach(b=>{const on=MP.key==='p:'+b.dataset.fsnd&&!MUS.paused;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
+// o iPhone só deixa tocar som depois do primeiro toque na tela: nesse toque o som é destravado
+let MUS_OK=false,SILENT=null;
+function silentWav(){if(SILENT)return SILENT;const n=400,b=new Uint8Array(44+n).fill(128),v=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));
+  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);
+  return SILENT=URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function unlockAudio(){
+  if(MUS_OK)return;MUS_OK=true;
+  if(!MP.m){MUS.dataset.src='';MUS.src=silentWav();MUS.play().then(()=>{if(!MP.m)MUS.pause()}).catch(()=>{MUS_OK=false})}
+  setTimeout(musPick,0);
+}
+['touchend','click','keydown'].forEach(ev=>addEventListener(ev,unlockAudio,{capture:true,passive:true}));
+function musUI(){document.querySelectorAll('.fsnd').forEach(b=>{const on=MP.key==='p:'+b.dataset.fsnd&&!MUS.paused&&!MP.muted;b.classList.toggle('on',on);b.innerHTML=MP.muted?SPK_OFF:SPK_ON;b.setAttribute('aria-label',MP.muted?'Ligar o som':'Tirar o som')})}
+// toca sozinho o post com música que está na tela
+const PV=new Map();let PO=null;
 function musAfterDraw(){
-  musUI();if(!MP.key||!MP.key.startsWith('p:'))return;
-  const el=$(`#fList [data-pid="${MP.key.slice(2)}"]`);if(!el)return stopClip();
-  MP.obs?.disconnect();const k=MP.key;MP.obs=new IntersectionObserver(es=>{const x=es[es.length-1];if(x.target.isConnected&&!x.isIntersecting&&MP.key===k)stopClip()},{threshold:.25});MP.obs.observe(el);
+  musUI();PO?.disconnect();PV.clear();
+  PO=new IntersectionObserver(es=>{es.forEach(x=>PV.set(x.target.dataset.pid,x.target.isConnected?x.intersectionRatio:0));musPick()},{threshold:[0,.25,.5,.75,1]});
+  document.querySelectorAll('#fList .fp[data-mus]').forEach(el=>PO.observe(el));
+}
+function composing(){return sheet.classList.contains('on')&&!!sheet.querySelector('#fPub,#sPub')}
+function musPick(){
+  if(MP.key==='story'||MP.key==='pick')return;
+  const off=cur()!=='feed'||!$('#sview').hidden||!$('#mpick').hidden||composing()||document.hidden;
+  let best=null,br=.5;if(!off)PV.forEach((r,id)=>{if(r>=br){br=r;best=id}});
+  if(!best){if(MP.key?.startsWith('p:'))stopClip();return}
+  if(MP.key==='p:'+best&&!MUS.paused)return;
+  const p=fItem(best);if(p?.music)playClip(p.music,'p:'+best);else if(MP.key?.startsWith('p:'))stopClip();
 }
 function togglePostMusic(id){
   const p=fItem(id);if(!p?.music)return;
-  if(MP.key==='p:'+id&&!MUS.paused)return stopClip();
-  playClip(p.music,'p:'+id);musAfterDraw();
+  if(MP.key==='p:'+id&&!MUS.paused)return setMuted(!MP.muted);
+  if(MP.muted)setMuted(false);playClip(p.music,'p:'+id);
 }
 addEventListener('hashchange',()=>{if(location.hash.slice(1)!=='feed'&&MP.key?.startsWith('p:'))stopClip()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&MP.key&&MP.key!=='story')stopClip()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(MP.key&&MP.key!=='story')stopClip()}else musPick()});
 function musArt(c,cls){return c&&ARTRX.test(c)?`<img src="${esc(c)}" alt="" class="${cls||''}" loading="lazy">`:`<span class="mpph ${cls||''}" aria-hidden="true">♫</span>`}
 function musSticker(m){const inner=`${musArt(bigArt(m.c))}<span><b>${esc(m.t)}</b><small>${esc(m.a)}${m.u?' · Ouvir completa ↗':''}</small></span>`;
   return m.u&&LNKRX.test(m.u)?`<a class="svmus" href="${esc(m.u)}" target="_blank" rel="noopener" aria-label="Música: ${esc(m.t)}, de ${esc(m.a)}. Ouvir completa">${inner}</a>`:`<div class="svmus">${inner}</div>`}
@@ -1211,7 +1235,7 @@ function musicPicker(cur,cb){
   q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(MPK.t);mpSearch(q.value);q.blur()}};
   if(cur)mpTrim(cur);else{mpList();setTimeout(()=>q.focus(),50)}
 }
-function closePicker(){clearTimeout(MPK.t);MPK.seq++;const el=$('#mpick');el.hidden=true;el.innerHTML='';if(MP.key==='pick')stopClip()}
+function closePicker(){clearTimeout(MPK.t);MPK.seq++;const el=$('#mpick');el.hidden=true;el.innerHTML='';if(MP.key==='pick')stopClip();musPick()}
 async function mpSearch(v){
   v=v.trim();MPK.q=v;const seq=++MPK.seq;
   if(v.length<2){MPK.list=[];MPK.msg='';return mpList()}
@@ -1231,8 +1255,8 @@ function mpTrim(m){
   let seed=(+m.id||7)%2147483647||7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
   const N=48,bars=Array.from({length:N},(_,i)=>`<i style="height:${Math.round(22+60*rnd()*(.55+.45*Math.sin(i/N*Math.PI)))}%"></i>`).join('');
   b.innerHTML=`<div class="mptrim">${musArt(bigArt(m.c),'mpcover')}<b class="mpt">${esc(m.t)}</b><span class="meta">${esc(m.a)}</span>
-    <p class="mplab">Arraste para escolher o trecho</p>
-    <div class="mpwave">${bars}<div class="mpwin" id="mpWin"></div><input type="range" id="mpR" min="0" max="15" step="0.5" value="${s}" aria-label="Início do trecho, em segundos"></div>
+    <p class="mplab">Arraste a parte clara para escolher o trecho</p>
+    <div class="mpwave" id="mpW">${bars}<div class="mpwin" id="mpWin"></div></div><input type="range" class="sr" id="mpR" min="0" max="15" step="0.5" value="${s}" aria-label="Início do trecho, em segundos">
     <p class="mptime" id="mpTime"></p>
     <button class="cta" id="mpOk">Usar esta música</button><button class="cta ghost" id="mpBack">Escolher outra</button></div>`;
   const R=$('#mpR'),win=$('#mpWin'),is=[...b.querySelectorAll('.mpwave i')];
@@ -1243,7 +1267,14 @@ function mpTrim(m){
   const pm={...m,s};playClip(pm,'pick');draw();
   MUS.addEventListener('loadedmetadata',draw,{once:true});
   R.oninput=()=>{s=+R.value;pm.s=s;draw()};
-  R.onchange=()=>{s=+R.value;pm.s=s;if(MP.key!=='pick')playClip(pm,'pick');else{try{MUS.currentTime=s}catch(e){}MUS.play().catch(()=>{})}};
+  const seek=()=>{if(MP.key!=='pick')playClip(pm,'pick');else{try{MUS.currentTime=s}catch(e){}MUS.play().catch(()=>{})}};
+  R.onchange=()=>{s=+R.value;pm.s=s;seek()};
+  const W=$('#mpW'),lim=v=>{const D=musDur();return Math.round(Math.max(0,Math.min(D-Math.min(CLIP,D),v))*10)/10};let drag=null;
+  W.onpointerdown=e=>{e.preventDefault();try{W.setPointerCapture(e.pointerId)}catch(x){}drag={x:e.clientX,s0:s,moved:false};W.classList.add('drag')};
+  W.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>5)drag.moved=true;if(drag.moved){s=lim(drag.s0+dx/W.getBoundingClientRect().width*musDur());pm.s=s;draw()}};
+  W.onpointerup=W.onpointercancel=e=>{if(!drag)return;W.classList.remove('drag');
+    if(!drag.moved&&e.type==='pointerup'){const r=W.getBoundingClientRect(),D=musDur();s=lim((e.clientX-r.left)/r.width*D-Math.min(CLIP,D)/2);pm.s=s;draw()}
+    drag=null;seek()};
   $('#mpOk').onclick=()=>{const o={t:m.t,a:m.a,p:m.p,s:Math.round(s*10)/10};if(m.id!=null)o.id=+m.id;if(m.c)o.c=m.c;if(m.u)o.u=m.u;const cb=MPK.cb;closePicker();stopClip();cb&&cb(o)};
   $('#mpBack').onclick=()=>{stopClip();mpList();setTimeout(()=>$('#mpQ')?.focus(),50)};
 }
@@ -1274,7 +1305,7 @@ $('#fList').addEventListener('click',e=>{
   if(b=g('fcom'))return openComments(b.dataset.fcom);
   if(b=g('fmenu'))return postMenu(b.dataset.fmenu);
   if(b=g('fbook')){B={svc:b.dataset.fbook,day:null,pro:null};return go('agendar')}
-  if(b=g('fsnd'))return togglePostMusic(b.dataset.fsnd);
+  if(b=g('fsnd')||g('fmus'))return togglePostMusic(b.dataset.fsnd||b.dataset.fmus);
   if(b=g('fdbl')){const id=b.dataset.fdbl,now=Date.now();
     if(lastTap.id===id&&now-lastTap.t<350){lastTap={id:null,t:0};b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');toggleLike(id,true)}
     else lastTap={id,t:now}}
