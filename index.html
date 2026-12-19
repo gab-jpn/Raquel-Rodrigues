@@ -167,6 +167,26 @@ textarea{width:100%;margin-top:12px;background:var(--card);border:1px solid var(
 .seg{display:flex;margin:10px 18px 16px;background:var(--card);border-radius:14px;padding:4px}
 .seg button{flex:1;height:40px;border-radius:10px;color:var(--mute);font-weight:600}
 .seg button.on{background:var(--pink);color:#171512}
+.fseg{display:flex;margin:0 18px 6px;background:var(--card);border-radius:14px;padding:4px}.fseg button{flex:1;height:42px;border-radius:10px;color:var(--mute);font-weight:600;font-size:15px}.fseg button.on{background:var(--pink);color:#171512}
+.fp{margin:0 0 22px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.fp header{display:flex;align-items:center;gap:10px;padding:0 14px 10px}
+.fav{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#3a3127;color:var(--pink);flex:none}.fav.pro{background:linear-gradient(135deg,#B89559,#78685A);color:#fff}.fav.sm{width:32px;height:32px;font-size:14px}
+.fwho{flex:1;min-width:0;line-height:1.25}.fwho b{font-size:15px}.fwho .meta{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vbadge{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;padding:1px 7px;border-radius:10px;background:var(--pink);color:#171512;vertical-align:1px}
+.fdots{color:var(--mute);font-size:16px;letter-spacing:1px;padding:8px 6px;min-width:40px}
+.fhid{margin:0 14px 10px;font-size:13px;color:#e09a7a;background:#2a1f1a;border-radius:10px;padding:8px 10px}
+.fimg{position:relative;background:#211e1a;aspect-ratio:4/5;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}.fimg img{width:100%;height:100%;object-fit:cover;display:block}
+.fburst{position:absolute;inset:0;display:grid;place-items:center;color:#fff;opacity:0;pointer-events:none;filter:drop-shadow(0 2px 10px #0008)}.fburst svg{width:96px;height:96px}
+.fimg.pop .fburst{animation:fpop .8s ease}@keyframes fpop{0%{opacity:0;transform:scale(.4)}15%{opacity:1;transform:scale(1.1)}30%{transform:scale(.95)}70%{opacity:1}100%{opacity:0;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.fimg.pop .fburst{animation:none}}
+.facts{display:flex;align-items:center;gap:6px;padding:8px 8px 0}.facts>button{min-width:44px;min-height:44px;display:grid;place-items:center;color:var(--ink)}
+.flike.on{color:#e0566b}
+.fbook{margin-left:auto;background:var(--pink)!important;color:#171512!important;font-weight:700;border-radius:22px;padding:0 18px;display:flex!important;align-items:center}
+.fcnt{margin:2px 14px 0;font-size:15px}.fcap{margin:6px 14px 0;font-size:15px;line-height:1.4;white-space:pre-line;overflow-wrap:anywhere}
+.fviewc{margin:6px 14px 0;color:var(--mute);font-size:15px;padding:4px 0}
+.clist{max-height:52vh;overflow:auto;margin:8px 0 0}.cm{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.cm:last-child{border:0}.cb{flex:1;min-width:0;font-size:15px;line-height:1.4;overflow-wrap:anywhere}.cb .meta{font-size:13px;margin-top:2px}
+.cform{display:flex;gap:8px;margin-top:12px}.cform input{flex:1;min-width:0;height:48px;background:var(--card);border:1px solid var(--line);border-radius:24px;color:var(--ink);font:inherit;font-size:16px;padding:0 16px}.cform .btn{height:48px;border-radius:24px}
+.fpick{display:grid;place-items:center;gap:10px;margin-top:10px;min-height:150px;border:1.5px dashed var(--line);border-radius:16px;color:var(--pink);font-weight:600;font-size:16px;padding:12px;cursor:pointer;text-align:center}.fpick img{max-width:100%;max-height:300px;border-radius:12px;object-fit:contain}
 /* feed */
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 18px}
 .post{border-radius:16px;overflow:hidden;background:var(--card);border:1px solid var(--line);text-align:left}
@@ -263,10 +283,10 @@ nav .badge{position:absolute;top:-2px;left:58%;background:var(--pink);color:#171
 .nx{display:flex;gap:14px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);width:100%;text-align:left;color:var(--ink)}.nx:last-child{border:0}
 .nx .t{font-size:18px;font-weight:800;color:var(--pink);min-width:56px}
 .nx .n{flex:1;min-width:0}.nx .n b{display:block;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nx .n span{color:var(--mute);font-size:15px}
-.acts{margin:0 18px;display:grid;gap:10px}
-.acts button{display:flex;gap:14px;align-items:center;width:100%;min-height:64px;padding:10px 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-size:17px;font-weight:600;text-align:left}
-.acts .ai{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:#3a3127;color:var(--pink);flex:none}
-.acts .ch,.nx .ch{margin-left:auto;color:var(--mute);flex:none}
+.oacts{margin:0 18px;display:grid;gap:10px}
+.oacts button{display:flex;gap:14px;align-items:center;width:100%;min-height:64px;padding:10px 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-size:17px;font-weight:600;text-align:left}
+.oacts .ai{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:#3a3127;color:var(--pink);flex:none}
+.oacts .ch,.nx .ch{margin-left:auto;color:var(--mute);flex:none}
 .chartc{position:relative;margin:0 18px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 10px 8px}
 .chartc svg{display:block;width:100%;height:auto;overflow:visible}
 .chartc .hit{fill:transparent;outline:none;cursor:pointer}.chartc .hit:focus-visible{fill:rgba(244,240,232,.06)}
@@ -320,10 +340,11 @@ nav .badge{position:absolute;top:-2px;left:58%;background:var(--pink);color:#171
 
 <!-- FEED -->
 <section class="view" id="v-feed">
-  <div class="bar" style="padding:18px"><h3 style="font-size:22px">Feed</h3></div>
-  <div class="chips" id="fchips"></div>
-  <div class="grid" id="fgrid" style="margin-top:10px"></div>
-  <p class="note">Artes ilustrativas — substitua pelas fotos dos seus trabalhos.</p>
+  <div class="bar" style="padding:18px"><h3 style="font-size:22px">Feed</h3><button class="btn" id="fNew">+ Postar foto</button></div>
+  <div class="fseg" id="fMode"><button class="on" data-fm="foryou">Para você</button><button data-fm="recent">Recentes</button></div>
+  <div class="chips" id="fchips" style="padding-top:4px"></div>
+  <div id="fList" style="margin-top:12px"></div>
+  <div id="fMore"></div>
 </section>
 
 <!-- AGENDAMENTOS -->
@@ -755,15 +776,168 @@ $('#apList').addEventListener('click',async e=>{
     $('#yes').onclick=async()=>{const {error}=await sb.rpc('cancel_appointment',{p_id:id});closeSheet();if(error)return toast(errMsg(error),1);for(const k in BUSY)delete BUSY[k];await loadMine();badge();rAps();toast('Agendamento cancelado')};$('#no').onclick=closeSheet}
 });
 
-// ===== feed (curtidas ficam neste aparelho) =====
-const POSTS=[['Francesinha clássica','nude','fr','Alongamento'],['Glitter rosado','rosa','glit','Gel'],['Vinho elegante','vinho','','Gel'],['Poá lilás','lilas','dots','Nail art'],['Preto com linha','preto','line','Nail art'],['Vermelho paixão','vermelho','heart','Gel'],['Dourado festa','dourado','glit','Nail art'],['Azul candy','azul','dots','Pés'],['Nude natural','nude','','Alongamento'],['Rosa com coração','rosa','heart','Nail art']];
-function rFeed(){
-  const cs=['Todos','Alongamento','Gel','Nail art','Pés'];
-  $('#fchips').innerHTML=cs.map(c=>`<button class="${c===fcat?'on':''}" data-fc="${c}">${c}</button>`).join('');
-  $('#fgrid').innerHTML=POSTS.map((p,i)=>[p,i]).filter(([p])=>fcat==='Todos'||p[3]===fcat).map(([p,i])=>{const n=(17+i*13)%40+12+(L.likes[i]?1:0);return `<div class="post">${art(p[1],p[2],['#26221d','#1f1c18','#2c2722'][i%3])}<div class="b"><span>${p[0]}</span><button class="like ${L.likes[i]?'on':''}" data-like="${i}" aria-label="Curtir"><svg width="18" height="18" viewBox="0 0 24 24" fill="${L.likes[i]?'currentColor':'none'}" stroke="currentColor" stroke-width="2"><path d="M12 20s-8-5-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 9c0 6-8 11-8 11z"/></svg>${n}</button></div></div>`}).join('');
+// ===== feed (fotos das clientes e da Raquel, com curtidas e comentários) =====
+const FD={mode:'foryou',cat:'Todos',items:[],off:0,done:false,loading:false,uid:undefined,at:0,err:''};
+const HEART=on=>`<svg width="28" height="28" viewBox="0 0 24 24" fill="${on?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>`;
+const BUBBLE=`<svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3.5 20l1.2-4.1A8.5 8.5 0 1 1 20.5 11.5z"/></svg>`;
+const imgUrl=p=>DEMO&&sb.demoUrl?sb.demoUrl(p):`${SB_URL}/storage/v1/object/public/feed/${p}`;
+function ago(t){const s=(Date.now()-Date.parse(t))/1e3;if(s<60)return 'agora';if(s<3600)return Math.floor(s/60)+' min';if(s<86400)return Math.floor(s/3600)+' h';if(s<604800)return Math.floor(s/86400)+' d';const d=new Date(t);return d.getDate()+' '+MS[d.getMonth()]}
+function needLogin(msg,after){if(U)return false;authSheet('login',msg,after);return true}
+
+function postCard(p){
+  const n=p.like_count,c=p.comment_count,nm=esc(p.author_name||'Cliente');
+  return `<article class="fp" data-pid="${p.id}">
+   <header><span class="fav${p.author_admin?' pro':''}">${esc((p.author_name||'?')[0].toUpperCase())}</span><div class="fwho"><b>${nm}</b>${p.author_admin?'<span class="vbadge">Profissional</span>':''}<span class="meta">${ago(p.created_at)}${p.service_name?' · '+esc(p.service_name):''}</span></div>
+   ${U?`<button class="fdots" data-fmenu="${p.id}" aria-label="Opções da foto">•••</button>`:''}</header>
+   ${p.hidden?'<p class="fhid">Escondida por denúncias. Só você e a dona do estúdio veem esta foto.</p>':''}
+   <div class="fimg" data-fdbl="${p.id}"><img loading="lazy" decoding="async" src="${esc(imgUrl(p.image_path))}" alt="Unhas postadas por ${nm}${p.service_name?' — '+esc(p.service_name):''}"><span class="fburst">${HEART(true)}</span></div>
+   <div class="facts"><button class="flike${p.liked?' on':''}" data-flike="${p.id}" aria-pressed="${!!p.liked}" aria-label="Curtir">${HEART(p.liked)}</button><button data-fcom="${p.id}" aria-label="Comentar">${BUBBLE}</button>
+    ${p.service_id&&SV.some(s=>s.id===p.service_id)?`<button class="fbook" data-fbook="${esc(p.service_id)}">Quero esse</button>`:''}</div>
+   <p class="fcnt">${n?`<b>${n} ${n===1?'curtida':'curtidas'}</b>`:'<span class="meta">Seja a primeira a curtir</span>'}</p>
+   ${p.caption?`<p class="fcap"><b>${nm}</b> ${esc(p.caption)}</p>`:''}
+   ${c?`<button class="fviewc" data-fcom="${p.id}">Ver ${c===1?'1 comentário':`os ${c} comentários`}</button>`:''}
+  </article>`;
 }
-$('#fchips').addEventListener('click',e=>{const b=e.target.closest('[data-fc]');if(b){fcat=b.dataset.fc;rFeed()}});
-$('#fgrid').addEventListener('click',e=>{const b=e.target.closest('[data-like]');if(b){const i=b.dataset.like;L.likes[i]=!L.likes[i];save();rFeed()}});
+function rFeed(){
+  const cats=['Todos',...new Set(SV.map(s=>s.c).filter(Boolean))];
+  $('#fchips').innerHTML=cats.map(c=>`<button class="${c===FD.cat?'on':''}" data-fc="${esc(c)}">${esc(c)}</button>`).join('');
+  $$('#fMode button').forEach(b=>b.classList.toggle('on',b.dataset.fm===FD.mode));
+  if(FD.uid!==(U?.id||null)||Date.now()-FD.at>120000)return loadFeed(true);
+  drawFeed();
+}
+function drawFeed(){
+  const L=$('#fList');
+  if(!FD.items.length){
+    L.innerHTML=FD.loading?`<div class="loading"><div class="spin"></div>Carregando fotos...</div>`
+      :FD.err?`<div class="empty"><b>Não deu pra carregar o feed</b>${esc(FD.err)}<br><button class="btn" data-freload>Tentar de novo</button></div>`
+      :`<div class="empty"><b>${FD.cat==='Todos'?'Ainda não tem fotos aqui':'Nenhuma foto de '+esc(FD.cat)+' ainda'}</b>Fez as unhas com a Raquel? Mostra pra todo mundo!<br><button class="btn" data-fnew>Postar uma foto</button></div>`;
+  }else L.innerHTML=FD.items.map(postCard).join('');
+  $('#fMore').innerHTML=FD.items.length&&!FD.done?`<div class="loading" style="padding:24px 0"><div class="spin"></div></div>`:FD.items.length?`<p class="note" style="text-align:center">Você viu todas as fotos 💅</p>`:'';
+}
+async function loadFeed(reset){
+  if(!sb||(FD.loading&&!reset))return;
+  const tk=FD.tk=(FD.tk||0)+1;
+  if(reset){FD.items=[];FD.off=0;FD.done=false;FD.err='';FD.uid=U?.id||null;FD.at=Date.now()}
+  FD.loading=true;if(reset)drawFeed();
+  const {data,error}=await sb.rpc('feed_page',{p_mode:FD.mode,p_cat:FD.cat==='Todos'?null:FD.cat,p_offset:FD.off,p_limit:10});
+  if(tk!==FD.tk)return;
+  FD.loading=false;
+  if(error){FD.err=errMsg(error);if(!FD.items.length)FD.done=true;drawFeed();return}
+  const have=new Set(FD.items.map(x=>x.id));
+  FD.items.push(...data.filter(x=>!have.has(x.id)));FD.off+=data.length;FD.done=data.length<10;
+  if(cur()==='feed')drawFeed();
+}
+const fItem=id=>FD.items.find(x=>x.id===id);
+function redraw(p){const el=$(`#fList [data-pid="${p.id}"]`);if(el)el.outerHTML=postCard(p)}
+async function toggleLike(id,only){
+  const p=fItem(id);if(!p)return;
+  if(needLogin('Entre para curtir as fotos.'))return;
+  if(only&&p.liked)return;
+  const on=!p.liked;p.liked=on;p.like_count+=on?1:-1;redraw(p);
+  const {error}=on?await sb.from('post_likes').insert({post_id:id,user_id:U.id}):await sb.from('post_likes').delete().eq('post_id',id).eq('user_id',U.id);
+  if(error&&!/duplicate|already/i.test(error.message||'')){p.liked=!on;p.like_count+=on?-1:1;redraw(p);toast(errMsg(error),1)}
+}
+
+// ----- comentários -----
+async function openComments(id){
+  const p=fItem(id);if(!p)return;
+  openSheet(`<h3 class="ah">Comentários</h3><div id="cList" class="clist"><div class="loading" style="padding:20px 0"><div class="spin"></div></div></div>
+    ${U?`<form id="cForm" class="cform" novalidate><input id="cBody" maxlength="500" placeholder="Escreva um comentário..." autocomplete="off" aria-label="Comentário"><button class="btn" aria-label="Enviar">Enviar</button></form>`
+      :`<button class="cta" style="width:100%;margin:14px 0 0" id="cLogin">Entrar para comentar</button>`}`);
+  const list=async()=>{
+    const {data,error}=await sb.from('post_comments').select('*').eq('post_id',id).order('created_at');
+    const box=$('#cList');if(!box)return;
+    if(error){box.innerHTML=`<p class="meta">${esc(errMsg(error))}</p>`;return}
+    p.comment_count=data.length;redraw(p);
+    box.innerHTML=data.length?data.map(c=>`<div class="cm"><span class="fav sm${c.author_admin?' pro':''}">${esc((c.author_name||'?')[0].toUpperCase())}</span><div class="cb"><b>${esc(c.author_name||'Cliente')}</b>${c.author_admin?'<span class="vbadge">Profissional</span>':''} ${esc(c.body)}<div class="meta">${ago(c.created_at)}${U&&(c.author_id===U.id||PF?.is_admin)?` · <button class="link" data-cdel="${c.id}">Apagar</button>`:''}</div></div></div>`).join('')
+      :`<p class="meta" style="text-align:center;padding:16px 0">Nenhum comentário ainda. Seja a primeira!</p>`;
+    box.scrollTop=box.scrollHeight;
+    box.querySelectorAll('[data-cdel]').forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await sb.from('post_comments').delete().eq('id',b.dataset.cdel);if(error)return toast(errMsg(error),1);list()});
+  };
+  list();
+  if($('#cLogin'))$('#cLogin').onclick=()=>authSheet('login','Entre para comentar.',()=>openComments(id));
+  const f=$('#cForm');if(f)f.onsubmit=async e=>{
+    e.preventDefault();const inp=$('#cBody'),body=inp.value.trim();if(!body)return;
+    const btn=f.querySelector('button');btn.disabled=true;
+    const {error}=await sb.from('post_comments').insert({post_id:id,author_id:U.id,body});
+    btn.disabled=false;if(error)return toast(errMsg(error),1);
+    inp.value='';list();
+  };
+}
+
+// ----- opções da foto (apagar, denunciar, esconder) -----
+function postMenu(id){
+  const p=fItem(id);if(!p||!U)return;
+  const adm=!!PF?.is_admin,mine=p.author_id===U.id;
+  openSheet(`<h3 class="ah">Opções</h3><div class="oacts" style="margin:12px 0 0">
+    ${mine||adm?`<button data-fo="del">Apagar esta foto</button>`:''}
+    ${adm&&!mine?(p.hidden?`<button data-fo="show">Mostrar de novo no feed</button>`:`<button data-fo="hide">Esconder do feed</button>`):''}
+    ${!mine?`<button data-fo="rep">Denunciar foto</button>`:''}
+    <button data-fo="x">Cancelar</button></div>`);
+  sheet.querySelectorAll('[data-fo]').forEach(b=>b.onclick=async()=>{
+    const o=b.dataset.fo;if(o==='x')return closeSheet();
+    if(o==='del'){openSheet(`<h3 style="margin:0 0 8px">Apagar esta foto?</h3><p class="meta">Ela sai do feed junto com as curtidas e comentários.</p><button class="cta" id="yes" style="width:100%;margin:16px 0 0;background:#c98a6b">Sim, apagar</button><button class="cta ghost" id="no" style="width:100%;margin:10px 0 0">Cancelar</button>`);
+      $('#no').onclick=closeSheet;$('#yes').onclick=async()=>{$('#yes').disabled=true;const {error}=await sb.from('posts').delete().eq('id',id);if(error){closeSheet();return toast(errMsg(error),1)}
+        await sb.storage.from('feed').remove([p.image_path]);FD.items=FD.items.filter(x=>x.id!==id);closeSheet();drawFeed();toast('Foto apagada.')};return}
+    if(o==='rep'){const {error}=await sb.from('post_reports').insert({post_id:id,user_id:U.id});closeSheet();
+      if(error&&!/duplicate|already/i.test(error.message||''))return toast(errMsg(error),1);
+      FD.items=FD.items.filter(x=>x.id!==id);drawFeed();toast('Obrigada por avisar! A foto não aparece mais pra você.');return}
+    const {error}=await sb.rpc('admin_set_post_hidden',{p_id:id,p_hidden:o==='hide'});closeSheet();
+    if(error)return toast(errMsg(error),1);p.hidden=o==='hide';redraw(p);toast(p.hidden?'Foto escondida do feed.':'A foto voltou pro feed.');
+  });
+}
+
+// ----- postar foto -----
+async function shrinkPhoto(file){
+  const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('Não consegui abrir essa foto. Tente outra.'));i.src=URL.createObjectURL(file)});
+  const k=Math.min(1,1080/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+  c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));if(!b)throw new Error('Não consegui preparar essa foto. Tente outra.');return b;
+}
+function newPost(){
+  if(needLogin('Entre para postar suas fotos.',newPost))return;
+  if(needProfile())return profileSheet();
+  let blob=null;
+  openSheet(`<h3 class="ah">Nova foto</h3>
+    <label class="fpick"><input type="file" accept="image/*" id="fFile" hidden><span id="fPickT">📷 Toque para escolher a foto</span><img id="fPrev" alt="Prévia da foto" hidden></label>
+    <label class="fl">Legenda<textarea id="fCap" maxlength="500" placeholder="Conte sobre essas unhas..."></textarea></label>
+    <label class="fl">Qual serviço foi feito?<select id="fSvc"><option value="">Não sei / outro</option>${SV.map(s=>`<option value="${esc(s.id)}">${esc(s.n)}</option>`).join('')}</select></label>
+    <p class="aerr" id="aErr" role="alert"></p><button class="cta" id="fPub" style="width:100%;margin:6px 0 0">Publicar</button>`);
+  const err=t=>{$('#aErr').textContent=t};
+  $('#fFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;err('');$('#fPickT').textContent='Preparando a foto...';
+    try{blob=await shrinkPhoto(f);const pv=$('#fPrev');pv.src=URL.createObjectURL(blob);pv.hidden=false;$('#fPickT').textContent='Trocar foto'}
+    catch(x){blob=null;$('#fPickT').textContent='📷 Toque para escolher a foto';err(x.message)}};
+  $('#fPub').onclick=async()=>{
+    if(!blob)return err('Escolha uma foto primeiro.');
+    const btn=$('#fPub');btn.disabled=true;btn.textContent='Publicando...';err('');
+    const path=`${U.id}/${Date.now().toString(36)}${Math.random().toString(36).slice(2,8)}.jpg`;
+    try{
+      const up=await sb.storage.from('feed').upload(path,blob,{contentType:'image/jpeg',upsert:false});if(up.error)throw up.error;
+      const {error}=await sb.from('posts').insert({author_id:U.id,image_path:path,caption:$('#fCap').value.trim().slice(0,500),service_id:$('#fSvc').value||null});
+      if(error){await sb.storage.from('feed').remove([path]);throw error}
+      closeSheet();toast('Foto publicada!');FD.mode='recent';FD.cat='Todos';if(cur()!=='feed')go('feed');else rFeed();loadFeed(true);scrollTo(0,0);
+    }catch(x){err(errMsg(x));btn.disabled=false;btn.textContent='Publicar'}
+  };
+}
+
+$('#fchips').addEventListener('click',e=>{const b=e.target.closest('[data-fc]');if(b&&b.dataset.fc!==FD.cat){FD.cat=b.dataset.fc;rFeed();loadFeed(true)}});
+$('#fMode').addEventListener('click',e=>{const b=e.target.closest('[data-fm]');if(b&&b.dataset.fm!==FD.mode){FD.mode=b.dataset.fm;rFeed();loadFeed(true)}});
+$('#fNew').onclick=newPost;
+let lastTap={id:null,t:0};
+$('#fList').addEventListener('click',e=>{
+  const g=k=>e.target.closest(`[data-${k}]`);let b;
+  if(g('fnew'))return newPost();
+  if(g('freload'))return loadFeed(true);
+  if(b=g('flike'))return toggleLike(b.dataset.flike);
+  if(b=g('fcom'))return openComments(b.dataset.fcom);
+  if(b=g('fmenu'))return postMenu(b.dataset.fmenu);
+  if(b=g('fbook')){B={svc:b.dataset.fbook,day:null,pro:null};return go('agendar')}
+  if(b=g('fdbl')){const id=b.dataset.fdbl,now=Date.now();
+    if(lastTap.id===id&&now-lastTap.t<350){lastTap={id:null,t:0};b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');toggleLike(id,true)}
+    else lastTap={id,t:now}}
+});
+new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)&&cur()==='feed'&&!FD.done&&!FD.loading&&FD.items.length)loadFeed(false)},{rootMargin:'600px'}).observe($('#fMore'));
 
 // ===== menu =====
 const I=p=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${p}</svg>`;
@@ -898,7 +1072,7 @@ async function rAdmHome(){
    <h2 class="row">Últimos 7 dias <span class="meta" style="font-size:15px">${brl(wk)}</span></h2>
    <div class="ovbox">${colChart(B,'Faturamento dos últimos 7 dias')}</div>
    <h2>O que você quer fazer?</h2>
-   <div class="acts">
+   <div class="oacts">
     <button data-newap="1"><span class="ai"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>Agendar uma cliente <svg class="ch" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 5l7 7-7 7"/></svg></button>
     <button data-pay="avulso"><span class="ai"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg></span>Lançar pagamento avulso <svg class="ch" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 5l7 7-7 7"/></svg></button>
     <button data-blk="new"><span class="ai"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>Bloquear horário ou folga <svg class="ch" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -1333,7 +1507,7 @@ let DEMO=false;
 function demoClient(){
   const K='bellaNailsDemo';let D=null;
   try{D=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
-  D=D||{users:[],aps:[],wait:[],sess:null};D.pay=D.pay||[];D.blocks=D.blocks||[];
+  D=D||{users:[],aps:[],wait:[],sess:null};D.pay=D.pay||[];D.blocks=D.blocks||[];D.posts=D.posts||[];D.likes=D.likes||[];D.coms=D.coms||[];D.reps=D.reps||[];D.files=D.files||{};
   const put=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}};
   const rid=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
   const S=(id,name,description,category,tag,price,minutes,art_color,art_style,featured,sort)=>({id,name,description,category,tag,price,minutes,art_color,art_style,featured,active:true,sort});
@@ -1344,6 +1518,7 @@ function demoClient(){
     opening_hours:[[0,null,null],[1,540,1140],[2,540,1140],[3,540,1140],[4,540,1200],[5,540,1200],[6,480,1020]].map(([weekday,open_min,close_min])=>({weekday,open_min,close_min}))
   };
   const me=()=>D.users.find(u=>u.id===D.sess);
+  const pubName=u=>{const w=(u.name||'').trim().split(/\s+/).filter(Boolean);return w.length?w[0]+(w.length>1?' '+w[w.length-1][0].toUpperCase()+'.':''):'Cliente'};
   const prof=id=>{const u=D.users.find(x=>x.id===id);return u?{name:u.name,phone:u.phone}:null};
   const mine=r=>{const u=me();return u&&(r.client_id===u.id||u.admin)};
   const T={
@@ -1353,6 +1528,7 @@ function demoClient(){
     waitlist:()=>D.wait.filter(mine).map(w=>({...w,profiles:prof(w.client_id)})),
     payments:()=>me()?.admin?D.pay.map(x=>{const a=D.aps.find(y=>y.id===x.appointment_id);return {...x,client:prof(x.client_id),appointment:a?{service_name:a.service_name,guest_name:a.guest_name||''}:null}}):[],
     time_blocks:()=>me()?.admin?D.blocks:[],
+    post_comments:()=>D.coms,
   };
   const cmp=(a,b)=>{const x=Date.parse(a),y=Date.parse(b);return isNaN(x)||isNaN(y)?(a<b?-1:a>b?1:0):x-y};
   const ok=data=>({data,error:null}),bad=message=>({data:null,error:{message}});
@@ -1376,6 +1552,13 @@ function demoClient(){
       if(op==='delete'&&t==='time_blocks'){D.blocks=D.blocks.filter(x=>!pass(x));put();return ok(null)}
       if(op==='insert'&&(t==='services'||t==='addons')){[].concat(body).forEach(x=>CAT[t].push({art_color:'nude',art_style:'',tag:null,featured:false,description:'',...x}));return ok(null)}
       if(op==='update'&&(t==='services'||t==='addons')){CAT[t].filter(pass).forEach(x=>Object.assign(x,body));return ok(null)}
+      if(op==='insert'&&t==='posts'){const x={...body};D.posts.push({id:rid(),author_id:u.id,author_name:pubName(u),author_admin:!!u.admin,caption:'',service_id:null,report_count:0,hidden:false,created_at:new Date().toISOString(),...x});put();return ok(null)}
+      if(op==='delete'&&t==='posts'){const del=D.posts.filter(p=>pass(p)&&(p.author_id===u.id||u.admin)).map(p=>p.id);D.posts=D.posts.filter(p=>!del.includes(p.id));D.likes=D.likes.filter(l=>!del.includes(l.post_id));D.coms=D.coms.filter(c=>!del.includes(c.post_id));put();return ok(null)}
+      if(op==='insert'&&t==='post_likes'){if(D.likes.some(l=>l.post_id===body.post_id&&l.user_id===u.id))return bad('duplicate key');D.likes.push({post_id:body.post_id,user_id:u.id});put();return ok(null)}
+      if(op==='delete'&&t==='post_likes'){D.likes=D.likes.filter(l=>!(pass(l)&&l.user_id===u.id));put();return ok(null)}
+      if(op==='insert'&&t==='post_comments'){const b=(body.body||'').trim();if(!b)return bad('Comentário vazio.');D.coms.push({id:rid(),post_id:body.post_id,author_id:u.id,author_name:pubName(u),author_admin:!!u.admin,body:b,created_at:new Date().toISOString()});put();return ok(null)}
+      if(op==='delete'&&t==='post_comments'){D.coms=D.coms.filter(c=>!(pass(c)&&(c.author_id===u.id||u.admin)));put();return ok(null)}
+      if(op==='insert'&&t==='post_reports'){if(D.reps.some(x=>x.post_id===body.post_id&&x.user_id===u.id))return bad('duplicate key');D.reps.push({post_id:body.post_id,user_id:u.id});const p=D.posts.find(x=>x.id===body.post_id);if(p){p.report_count++;if(p.report_count>=3&&!p.author_admin)p.hidden=true}put();return ok(null)}
       if(op==='delete'&&t==='waitlist'){D.wait=D.wait.filter(w=>!(pass(w)&&(w.client_id===u.id||u.admin)));put();return ok(null)}
       return bad('Operação indisponível na demonstração.');
     }
@@ -1387,6 +1570,12 @@ function demoClient(){
     const blocked=(pro,st,en)=>D.blocks.some(b=>(!b.professional_id||b.professional_id===pro)&&Date.parse(b.starts_at)<en&&Date.parse(b.ends_at)>st);
     if(name==='busy_slots'){const s=Date.parse(a.p_day+'T00:00:00'+OFF),e=s+864e5;return ok(D.aps.filter(x=>x.status==='booked'&&Date.parse(x.starts_at)<e&&Date.parse(x.ends_at)>s).map(x=>({professional_id:x.professional_id,starts_at:x.starts_at,ends_at:x.ends_at}))
       .concat(D.blocks.filter(b=>Date.parse(b.starts_at)<e&&Date.parse(b.ends_at)>s).flatMap(b=>CAT.professionals.filter(p=>!b.professional_id||p.id===b.professional_id).map(p=>({professional_id:p.id,starts_at:b.starts_at,ends_at:b.ends_at})))))}
+    if(name==='feed_page'){const adm=u?.admin,svc=id=>CAT.services.find(s=>s.id===id);
+      let r=D.posts.filter(p=>(!p.hidden||adm||p.author_id===u?.id)&&!(u&&D.reps.some(x=>x.post_id===p.id&&x.user_id===u.id&&!adm))).map(p=>{const s=svc(p.service_id);return {...p,service_name:s?.name||null,service_cat:s?.category||null,like_count:D.likes.filter(l=>l.post_id===p.id).length,comment_count:D.coms.filter(c=>c.post_id===p.id).length,liked:!!u&&D.likes.some(l=>l.post_id===p.id&&l.user_id===u.id),mine:p.author_id===u?.id}});
+      if(a.p_cat)r=r.filter(p=>p.service_cat===a.p_cat);
+      const sc=p=>a.p_mode==='recent'?0:(p.like_count+2*p.comment_count+3+(p.author_admin?3:0))/Math.pow((Date.now()-Date.parse(p.created_at))/36e5+2,1.3);
+      r.sort((x,y)=>sc(y)-sc(x)||Date.parse(y.created_at)-Date.parse(x.created_at));return ok(r.slice(a.p_offset,a.p_offset+a.p_limit))}
+    if(name==='admin_set_post_hidden'){if(!u?.admin)return bad('Sem permissão.');const p=D.posts.find(x=>x.id===a.p_id);if(p){p.hidden=a.p_hidden;if(!a.p_hidden){D.reps=D.reps.filter(x=>x.post_id!==p.id);p.report_count=0}}put();return ok(null)}
     if(!u)return bad('Faça login para agendar.');
     if(name==='book_appointment'){
       const s=CAT.services.find(x=>x.id===a.p_service);if(!s)return bad('Serviço indisponível.');
@@ -1432,7 +1621,10 @@ function demoClient(){
     async resetPasswordForEmail(){return {error:null}},
     async updateUser(){return {error:null}},
   };
-  return {from,rpc,auth};
+  const storage={from:()=>({
+    async upload(path,blob){const u=me();if(!u||path.split('/')[0]!==u.id)return bad('Sem permissão.');const url=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob)});D.files[path]=url;put();return ok({path})},
+    async remove(paths){paths.forEach(p=>delete D.files[p]);put();return ok(null)}})};
+  return {from,rpc,auth,storage,demoUrl:p=>D.files[p]||''};
 }
 
 // ===== início do app =====
