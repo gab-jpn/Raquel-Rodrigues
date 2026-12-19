@@ -296,6 +296,51 @@ nav .badge{position:absolute;top:-2px;left:58%;background:var(--pink);color:#171
 .h2acts{display:flex;gap:16px}
 .ap .h .price{white-space:nowrap}
 :root{--viz:#C4923F}
+#mpick{position:fixed;inset:0;z-index:45;background:var(--bg);display:flex;flex-direction:column}
+#mpick[hidden]{display:none}
+.mphead{display:flex;gap:6px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 12px 10px 6px;border-bottom:1px solid var(--line)}
+.mphead input{flex:1;min-width:0;background:var(--card2);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:12px 14px;font:inherit;font-size:16px}
+.mpx{width:44px;height:44px;flex:none;border-radius:50%;background:none;border:0;color:var(--ink);font-size:20px;display:grid;place-items:center}
+.mpbody{flex:1;overflow-y:auto;padding:8px 12px calc(24px + env(safe-area-inset-bottom))}
+.mphint{color:var(--mute);text-align:center;margin:40px 16px;line-height:1.5;font-size:16px}
+.mpit{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;color:var(--ink);text-align:left;padding:8px 4px;border-radius:12px;font:inherit}
+.mpit:active{background:var(--card2)}
+.mpit img,.mpph{width:52px;height:52px;border-radius:8px;object-fit:cover;flex:none;background:var(--card2);display:grid;place-items:center;color:var(--mute);font-size:22px}
+.mpit>span:nth-child(2){flex:1;min-width:0}
+.mpit b,.mpit .meta{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mpit b{font-size:16px}.mpit .meta{font-size:14px}
+.mpgo{color:var(--mute);font-size:22px}
+.mptrim{display:flex;flex-direction:column;align-items:center;text-align:center;padding:18px 6px 0}
+.mpcover{width:190px;height:190px;border-radius:16px;object-fit:cover;background:var(--card2);box-shadow:0 10px 30px #0008;display:grid;place-items:center;font-size:60px;color:var(--mute)}
+.mpt{font-size:20px;margin-top:18px;max-width:100%}
+.mptrim .meta{font-size:15px;margin-top:2px}
+.mplab{color:var(--ink);font-weight:600;margin:26px 0 0;font-size:15px}
+.mpwave{position:relative;width:100%;height:70px;display:flex;align-items:center;gap:2px;margin:10px 0 6px;padding:0 2px;touch-action:none}
+.mpwave i{flex:1;background:#5a5047;border-radius:2px;transition:background .15s}
+.mpwave i.in{background:var(--pink)}
+.mpwin{position:absolute;top:0;bottom:0;border:2px solid var(--pink);border-radius:10px;pointer-events:none;background:#d6c1a114}
+.mpwave input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:grab}
+.mptime{color:var(--mute);font-size:15px;margin:0 0 22px}
+.mptrim .cta{width:100%;margin:0 0 10px}
+.msel{display:flex;align-items:center;gap:10px;width:100%;margin:12px 0 0;padding:12px 14px;border-radius:12px;border:1px dashed var(--line);background:var(--card2);color:var(--ink);font:inherit;font-weight:600;font-size:16px;text-align:left}
+.msel.on{border-style:solid;padding:8px 6px 8px 8px}
+.msel img,.msel .mpph{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none}
+.msel>span{flex:1;min-width:0}
+.msel b,.msel .meta{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msel .meta{font-weight:400;font-size:13px}
+.msel button{background:none;border:0;color:var(--pink);font:inherit;font-weight:600;padding:10px 6px}
+.msel .mx{color:var(--mute);font-size:18px;padding:10px}
+.fmus{display:flex;align-items:center;gap:5px;max-width:100%;background:none;border:0;padding:1px 0 0;color:var(--ink);font:inherit;font-size:13px;text-align:left}
+.fmus svg{flex:none}
+.fmus span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fsnd{position:absolute;right:12px;bottom:12px;width:36px;height:36px;border-radius:50%;border:0;background:#000a;color:#fff;display:grid;place-items:center;z-index:2}
+.fsnd.on{background:var(--pink);color:#171512}
+.svmus{position:absolute;left:50%;bottom:calc(36px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:10px;max-width:88%;padding:8px 14px 8px 8px;background:#000b;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-radius:14px;color:#fff;text-decoration:none}
+.svmus img,.svmus .mpph{width:42px;height:42px;border-radius:8px;object-fit:cover;flex:none}
+.svmus>span{min-width:0;text-align:left}
+.svmus b,.svmus small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.svmus b{font-size:14px}.svmus small{opacity:.85;font-size:12px}
+
 .seg.sm{margin-bottom:8px}.seg.sm button{height:36px;font-size:14px}
 .fatnav{display:flex;align-items:center;gap:10px;padding:0 18px}.fatnav b{flex:1;text-align:center;font-size:17px}
 .fatnav .circ:disabled{opacity:.3}
@@ -380,6 +425,7 @@ nav .badge{position:absolute;top:-2px;left:58%;background:var(--pink);color:#171
   <div id="fMore"></div>
 </section>
 <div id="sview" hidden role="dialog" aria-modal="true" aria-label="Story"></div>
+<div id="mpick" hidden role="dialog" aria-modal="true" aria-label="Escolher música"></div>
 
 <!-- AGENDAMENTOS -->
 <section class="view" id="v-agendamentos">
@@ -852,12 +898,13 @@ function addStory(){
   const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
   inp.onchange=async()=>{const f=inp.files[0];if(!f)return;let blob;
     try{blob=await shrinkPhoto(f)}catch(x){return toast(x.message,1)}
-    openSheet(`<h3 class="ah">Postar no seu story?</h3><img src="${URL.createObjectURL(blob)}" alt="Prévia do story" style="display:block;max-width:100%;max-height:52vh;margin:10px auto 0;border-radius:14px"><p class="meta" style="font-size:13px;margin:10px 0 0">O story some sozinho depois de 15 horas.</p>
+    openSheet(`<h3 class="ah">Postar no seu story?</h3><img src="${URL.createObjectURL(blob)}" alt="Prévia do story" style="display:block;max-width:100%;max-height:52vh;margin:10px auto 0;border-radius:14px"><div id="sMus">${musRow(null)}</div><p class="meta" style="font-size:13px;margin:10px 0 0">O story some sozinho depois de 15 horas.</p>
       <p class="aerr" id="aErr" role="alert"></p><button class="cta" id="sPub" style="width:100%;margin:6px 0 0">Postar story</button>`);
+    let mus=null;wireMusRow($('#sMus'),()=>mus,m=>{mus=m});
     $('#sPub').onclick=async()=>{const b=$('#sPub');b.disabled=true;b.textContent='Postando...';
       const path=`${U.id}/s${Date.now().toString(36)}${Math.random().toString(36).slice(2,7)}.jpg`;
       try{const up=await sb.storage.from('feed').upload(path,blob,{contentType:'image/jpeg',upsert:false});if(up.error)throw up.error;
-        const {error}=await sb.from('stories').insert({author_id:U.id,image_path:path});if(error){await sb.storage.from('feed').remove([path]);throw error}
+        const {error}=await sb.from('stories').insert({author_id:U.id,image_path:path,music:mus});if(error){await sb.storage.from('feed').remove([path]);throw error}
         closeSheet();toast('Story postado!');loadStories(true)}
       catch(x){$('#aErr').textContent=errMsg(x);b.disabled=false;b.textContent='Postar story'}};
   };
@@ -865,28 +912,33 @@ function addStory(){
 }
 
 // visualizador de story (tela cheia)
-const SVW={g:[],gi:0,i:0,t:null,start:0,left:5000,paused:false};
+const SVW={g:[],gi:0,i:0,t:null,start:0,left:5000,dur:5000,paused:false};
 function openStories(groups,gi){SVW.g=groups;SVW.gi=gi;SVW.i=0;const it=SVW.g[gi].items,seen=seenSt();const first=it.findIndex(x=>!seen.has(x.id));SVW.i=first<0?0:first;$('#sview').hidden=false;document.body.style.overflow='hidden';showStory()}
-function closeStories(){clearTimeout(SVW.t);$('#sview').hidden=true;document.body.style.overflow='';drawStories()}
+function closeStories(){clearTimeout(SVW.t);if(MP.key==='story')stopClip();$('#sview').hidden=true;document.body.style.overflow='';drawStories()}
 function showStory(){
   clearTimeout(SVW.t);const g=SVW.g[SVW.gi];if(!g)return closeStories();const s=g.items[SVW.i];if(!s)return closeStories();
   markSeen(s.id);const can=U&&(s.author_id===U.id||PF?.is_admin);
   $('#sview').innerHTML=`<div class="svbars">${g.items.map((x,k)=>`<span><i style="width:${k<SVW.i?100:0}%"></i></span>`).join('')}</div>
     <div class="svhead"><span class="sav sm${g.admin?' own':''}">${ini(g.name)}</span><b>${esc(g.name)}</b>${g.admin?CHECK:''}<span class="meta">${ago(s.created_at)}</span>
       ${can?`<button class="svbtn" data-svdel aria-label="Apagar story"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:''}
+      ${s.music?`<button class="svbtn" data-svmute aria-label="${MP.muted?'Ligar o som':'Tirar o som'}">${MP.muted?SPK_OFF:SPK_ON}</button>`:''}
       <button class="svbtn" data-svx aria-label="Fechar">✕</button></div>
     <img src="${esc(imgUrl(s.image_path))}" alt="Story de ${esc(g.name)}">
+    ${s.music?musSticker(s.music):''}
     <button class="svnav l" data-svp aria-label="Anterior"></button><button class="svnav r" data-svn aria-label="Próximo"></button>`;
-  SVW.left=5000;SVW.paused=false;runBar();
+  SVW.dur=SVW.left=s.music?CLIP*1000:5000;SVW.paused=false;
+  if(s.music)playClip(s.music,'story');else if(MP.key==='story')stopClip();
+  runBar();
 }
 function runBar(){
   const bar=$(`#sview .svbars span:nth-child(${SVW.i+1}) i`);if(!bar)return;
-  SVW.start=Date.now();bar.style.transition='none';const done=100-SVW.left/50;bar.style.width=done+'%';void bar.offsetWidth;
+  SVW.start=Date.now();bar.style.transition='none';const done=100-SVW.left/SVW.dur*100;bar.style.width=done+'%';void bar.offsetWidth;
   bar.style.transition=`width ${SVW.left}ms linear`;bar.style.width='100%';
   SVW.t=setTimeout(nextStory,SVW.left);
 }
 function pauseStory(on){
   const bar=$(`#sview .svbars span:nth-child(${SVW.i+1}) i`);if(!bar||SVW.paused===on)return;SVW.paused=on;
+  if(MP.key==='story'){if(on)MUS.pause();else MUS.play().catch(()=>{})}
   if(on){clearTimeout(SVW.t);SVW.left=Math.max(0,SVW.left-(Date.now()-SVW.start));const w=getComputedStyle(bar).width;bar.style.transition='none';bar.style.width=w}
   else runBar();
 }
@@ -899,10 +951,10 @@ function postCard(p){
   const st=hasStory(p.author_id);
   return `<article class="fp" data-pid="${p.id}">
    <header><button class="fava${st?' ring':''}" ${st?`data-sopen="${p.author_id}" aria-label="Ver story de ${nm}"`:'tabindex="-1" aria-hidden="true"'}><span class="fav${p.author_admin?' own':''}">${ini(p.author_name)}</span></button>
-    <div class="fwho"><b>${nm}</b>${p.author_admin?CHECK:''}${p.service_name?`<span class="meta">${esc(p.service_name)}</span>`:''}</div>
+    <div class="fwho"><b>${nm}</b>${p.author_admin?CHECK:''}${p.service_name?`<span class="meta">${esc(p.service_name)}</span>`:''}${p.music?`<button class="fmus" data-fsnd="${p.id}" aria-label="Tocar a música ${esc(p.music.t)}, de ${esc(p.music.a)}">${NOTE}<span>${esc(p.music.t)} · ${esc(p.music.a)}</span></button>`:''}</div>
     ${U?`<button class="fdots" data-fmenu="${p.id}" aria-label="Opções da foto"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>`:''}</header>
    ${p.hidden?'<p class="fhid">Escondida por denúncias. Só você e a dona do estúdio veem esta foto.</p>':''}
-   <div class="fimg" data-fdbl="${p.id}"><img loading="lazy" decoding="async" src="${esc(imgUrl(p.image_path))}" alt="Unhas postadas por ${nm}${p.service_name?' — '+esc(p.service_name):''}"><span class="fburst">${HEART(true)}</span></div>
+   <div class="fimg" data-fdbl="${p.id}"><img loading="lazy" decoding="async" src="${esc(imgUrl(p.image_path))}" alt="Unhas postadas por ${nm}${p.service_name?' — '+esc(p.service_name):''}"><span class="fburst">${HEART(true)}</span>${p.music?`<button class="fsnd" data-fsnd="${p.id}" aria-pressed="false" aria-label="Ligar ou desligar a música">${SPK_ON}</button>`:''}</div>
    <div class="facts"><button class="flike${p.liked?' on':''}" data-flike="${p.id}" aria-pressed="${!!p.liked}" aria-label="Curtir. ${n} ${n===1?'curtida':'curtidas'}">${HEART(p.liked)}<span>${n}</span></button>
     <button data-fcom="${p.id}" aria-label="Comentários: ${c}">${BUBBLE}<span>${c}</span></button>
     ${p.service_id&&SV.some(s=>s.id===p.service_id)?`<button class="fbook" data-fbook="${esc(p.service_id)}">Quero esse</button>`:''}</div>
@@ -926,6 +978,7 @@ function drawFeed(){
       :FD.err?`<div class="empty"><b>Não deu pra carregar o feed</b>${esc(FD.err)}<br><button class="btn" data-freload>Tentar de novo</button></div>`
       :`<div class="empty"><b>${FD.cat==='Todos'?'Ainda não tem fotos esta semana':'Nenhuma foto de '+esc(FD.cat)+' ainda'}</b>Fez as unhas com a Raquel? Mostra pra todo mundo!<br><button class="btn" data-fnew>Postar uma foto</button></div>`;
   }else L.innerHTML=FD.items.map(postCard).join('');
+  musAfterDraw();
   $('#fMore').innerHTML=FD.items.length&&!FD.done?`<div class="loading" style="padding:24px 0"><div class="spin"></div></div>`:FD.items.length?`<p class="note" style="text-align:center">Você viu todas as fotos da semana 💅</p>`:'';
 }
 async function loadFeed(reset){
@@ -942,7 +995,7 @@ async function loadFeed(reset){
   if(cur()==='feed')drawFeed();
 }
 const fItem=id=>FD.items.find(x=>x.id===id);
-function redraw(p){const el=$(`#fList [data-pid="${p.id}"]`);if(el)el.outerHTML=postCard(p)}
+function redraw(p){const el=$(`#fList [data-pid="${p.id}"]`);if(el)el.outerHTML=postCard(p);musAfterDraw()}
 async function toggleLike(id,only){
   const p=fItem(id);if(!p)return;
   if(needLogin('Entre para curtir as fotos.'))return;
@@ -1021,10 +1074,12 @@ function postMenu(id){
   openSheet(`<h3 class="ah">Opções</h3><div class="oacts" style="margin:12px 0 0">
     ${mine||adm?`<button data-fo="del">Apagar esta foto</button>`:''}
     ${adm&&!mine?(p.hidden?`<button data-fo="show">Mostrar de novo no feed</button>`:`<button data-fo="hide">Esconder do feed</button>`):''}
+    ${p.music?.u?`<button data-fo="mus">Ouvir a música completa</button>`:''}
     ${!mine?`<button data-fo="rep">Denunciar foto</button>`:''}
     <button data-fo="x">Cancelar</button></div>`);
   sheet.querySelectorAll('[data-fo]').forEach(b=>b.onclick=async()=>{
     const o=b.dataset.fo;if(o==='x')return closeSheet();
+    if(o==='mus'){closeSheet();stopClip();return window.open(p.music.u,'_blank','noopener')}
     if(o==='del'){openSheet(`<h3 style="margin:0 0 8px">Apagar esta foto?</h3><p class="meta">Ela sai do feed junto com as curtidas e comentários.</p><button class="cta" id="yes" style="width:100%;margin:16px 0 0;background:#c98a6b">Sim, apagar</button><button class="cta ghost" id="no" style="width:100%;margin:10px 0 0">Cancelar</button>`);
       $('#no').onclick=closeSheet;$('#yes').onclick=async()=>{$('#yes').disabled=true;const {error}=await sb.from('posts').delete().eq('id',id);if(error){closeSheet();return toast(errMsg(error),1)}
         await sb.storage.from('feed').remove([p.image_path]);FD.items=FD.items.filter(x=>x.id!==id);closeSheet();drawFeed();toast('Foto apagada.')};return}
@@ -1051,9 +1106,11 @@ function newPost(){
   openSheet(`<h3 class="ah">Nova foto</h3>
     <label class="fpick"><input type="file" accept="image/*" id="fFile" hidden><span id="fPickT">📷 Toque para escolher a foto</span><img id="fPrev" alt="Prévia da foto" hidden></label>
     <label class="fl">Legenda<textarea id="fCap" maxlength="500" placeholder="Conte sobre essas unhas..."></textarea></label>
+    <div id="fMus">${musRow(null)}</div>
     <label class="fl">Qual serviço foi feito?<select id="fSvc"><option value="">Não sei / outro</option>${SV.map(s=>`<option value="${esc(s.id)}">${esc(s.n)}</option>`).join('')}</select></label>
     <p class="meta" style="font-size:13px;margin:10px 0 0">A foto fica no feed até domingo às 23h59.</p><p class="aerr" id="aErr" role="alert"></p><button class="cta" id="fPub" style="width:100%;margin:6px 0 0">Publicar</button>`);
-  const err=t=>{$('#aErr').textContent=t};
+  const err=t=>{$('#aErr').textContent=t};let mus=null;
+  wireMusRow($('#fMus'),()=>mus,m=>{mus=m});
   $('#fFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;err('');$('#fPickT').textContent='Preparando a foto...';
     try{blob=await shrinkPhoto(f);const pv=$('#fPrev');pv.src=URL.createObjectURL(blob);pv.hidden=false;$('#fPickT').textContent='Trocar foto'}
     catch(x){blob=null;$('#fPickT').textContent='📷 Toque para escolher a foto';err(x.message)}};
@@ -1063,13 +1120,129 @@ function newPost(){
     const path=`${U.id}/${Date.now().toString(36)}${Math.random().toString(36).slice(2,8)}.jpg`;
     try{
       const up=await sb.storage.from('feed').upload(path,blob,{contentType:'image/jpeg',upsert:false});if(up.error)throw up.error;
-      const {error}=await sb.from('posts').insert({author_id:U.id,image_path:path,caption:$('#fCap').value.trim().slice(0,500),service_id:$('#fSvc').value||null});
+      const {error}=await sb.from('posts').insert({author_id:U.id,image_path:path,caption:$('#fCap').value.trim().slice(0,500),service_id:$('#fSvc').value||null,music:mus});
       if(error){await sb.storage.from('feed').remove([path]);throw error}
       closeSheet();toast('Foto publicada!');FD.mode='recent';FD.cat='Todos';if(cur()!=='feed')go('feed');else rFeed();loadFeed(true);scrollTo(0,0);
     }catch(x){err(errMsg(x));btn.disabled=false;btn.textContent='Publicar'}
   };
 }
 
+// ----- música: trechos de 30s da busca pública da Apple (iTunes) -----
+const CLIP=15,MUSRX=/^https:\/\/audio-ssl\.itunes\.apple\.com\/[^\s"'<>\\]+$/,ARTRX=/^https:\/\/is\d+-ssl\.mzstatic\.com\/[^\s"'<>\\]+$/,LNKRX=/^https:\/\/music\.apple\.com\/[^\s"'<>\\]+$/;
+const NOTE='<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 18V5l12-2v13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+const SPK_ON='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>';
+const SPK_OFF='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor"/><path d="m22 9-6 6M16 9l6 6"/></svg>';
+const MUS=new Audio();MUS.preload='auto';
+const MP={key:null,m:null,muted:localStorage.getItem('musMute')==='1',obs:null};
+let TONE=null;
+function demoTone(){if(TONE)return TONE;const sr=8000,n=sr*30,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));
+  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);
+  for(let i=0;i<n;i++)b[44+i]=128+Math.round(5*Math.sin(i*2*Math.PI*330/sr));
+  return TONE=URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+const musSrc=p=>DEMO?demoTone():p;
+const fmtS=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+const bigArt=c=>c?c.replace(/\/\d+x\d+bb\./,'/300x300bb.'):'';
+const musDur=()=>isFinite(MUS.duration)&&MUS.duration>0?MUS.duration:30;
+function playClip(m,key){
+  if(!m||!m.p)return;const src=musSrc(m.p);
+  if(MUS.dataset.src!==src){MUS.dataset.src=src;MUS.src=src}
+  MP.key=key;MP.m=m;MUS.muted=MP.muted&&key==='story';
+  MUS.play().catch(()=>{});
+  if(MUS.readyState>=1){try{MUS.currentTime=m.s||0}catch(e){}}
+  else MUS.addEventListener('loadedmetadata',()=>{if(MP.m===m)try{MUS.currentTime=m.s||0}catch(e){}},{once:true});
+  musUI();
+}
+function stopClip(){MUS.pause();MP.key=null;MP.m=null;MP.obs?.disconnect();musUI()}
+function setMuted(on){MP.muted=on;localStorage.setItem('musMute',on?'1':'0');if(MP.key==='story')MUS.muted=on}
+MUS.addEventListener('timeupdate',()=>{const m=MP.m;if(!m)return;const s=m.s||0,end=Math.min(musDur(),s+CLIP);if(MUS.currentTime>=end-.08||MUS.currentTime<s-.6)MUS.currentTime=s});
+MUS.addEventListener('ended',()=>{if(MP.m){MUS.currentTime=MP.m.s||0;MUS.play().catch(()=>{})}});
+['play','pause'].forEach(ev=>MUS.addEventListener(ev,musUI));
+function musUI(){document.querySelectorAll('.fsnd').forEach(b=>{const on=MP.key==='p:'+b.dataset.fsnd&&!MUS.paused;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
+function musAfterDraw(){
+  musUI();if(!MP.key||!MP.key.startsWith('p:'))return;
+  const el=$(`#fList [data-pid="${MP.key.slice(2)}"]`);if(!el)return stopClip();
+  MP.obs?.disconnect();const k=MP.key;MP.obs=new IntersectionObserver(es=>{const x=es[es.length-1];if(x.target.isConnected&&!x.isIntersecting&&MP.key===k)stopClip()},{threshold:.25});MP.obs.observe(el);
+}
+function togglePostMusic(id){
+  const p=fItem(id);if(!p?.music)return;
+  if(MP.key==='p:'+id&&!MUS.paused)return stopClip();
+  playClip(p.music,'p:'+id);musAfterDraw();
+}
+addEventListener('hashchange',()=>{if(location.hash.slice(1)!=='feed'&&MP.key?.startsWith('p:'))stopClip()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&MP.key&&MP.key!=='story')stopClip()});
+function musArt(c,cls){return c&&ARTRX.test(c)?`<img src="${esc(c)}" alt="" class="${cls||''}" loading="lazy">`:`<span class="mpph ${cls||''}" aria-hidden="true">♫</span>`}
+function musSticker(m){const inner=`${musArt(bigArt(m.c))}<span><b>${esc(m.t)}</b><small>${esc(m.a)}${m.u?' · Ouvir completa ↗':''}</small></span>`;
+  return m.u&&LNKRX.test(m.u)?`<a class="svmus" href="${esc(m.u)}" target="_blank" rel="noopener" aria-label="Música: ${esc(m.t)}, de ${esc(m.a)}. Ouvir completa">${inner}</a>`:`<div class="svmus">${inner}</div>`}
+function musRow(m){return m?`<div class="msel on">${musArt(m.c)}<span><b>${esc(m.t)}</b><span class="meta">${esc(m.a)} · trecho ${fmtS(m.s)}–${fmtS(m.s+CLIP)}</span></span><button type="button" data-mchg>Trocar</button><button type="button" class="mx" data-mrm aria-label="Tirar a música">✕</button></div>`
+  :`<button type="button" class="msel" data-madd>${NOTE} Adicionar música</button>`}
+function wireMusRow(box,get,set){box.onclick=e=>{
+  if(e.target.closest('[data-mrm]')){set(null);box.innerHTML=musRow(null);return}
+  if(e.target.closest('[data-madd],[data-mchg]'))musicPicker(get(),m=>{set(m);box.innerHTML=musRow(m)});
+}}
+function demoSongs(q){
+  const A='https://audio-ssl.itunes.apple.com/itunes-assets/demo/',L=[['Esmalte Vermelho','Banda do Salão'],['Unha de Gel','Duo Brilho'],['Francesinha','Trio da Manicure'],['Sábado no Salão','Banda do Salão'],['Brilho Rosa','Duo Brilho'],['Alongamento','Cantora Nude']];
+  const n=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),k=n(q);
+  return L.map(([t,a],i)=>({id:900+i,t,a,p:A+(i+1)+'.m4a',u:'https://music.apple.com/br/album/demo/'+(900+i)})).filter(x=>n(x.t+' '+x.a).includes(k));
+}
+async function musicSearch(q){
+  if(DEMO)return demoSongs(q);
+  const r=await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=BR&media=music&entity=song&limit=25`);
+  if(!r.ok)throw new Error('busca');const j=await r.json(),seen=new Set();
+  return (j.results||[]).filter(x=>x.previewUrl&&MUSRX.test(x.previewUrl)&&x.trackName&&x.artistName&&!seen.has(x.trackId)&&seen.add(x.trackId))
+    .map(x=>({id:x.trackId,t:String(x.trackName).slice(0,200),a:String(x.artistName).slice(0,200),
+      c:ARTRX.test(x.artworkUrl100||'')?x.artworkUrl100:undefined,p:x.previewUrl,
+      u:LNKRX.test(x.trackViewUrl||'')?x.trackViewUrl.replace(/[?&]uo=\d+$/,''):undefined}));
+}
+const MPK={cb:null,list:[],q:'',t:null,seq:0,msg:''};
+function musicPicker(cur,cb){
+  MPK.cb=cb;const el=$('#mpick');el.hidden=false;
+  el.innerHTML=`<div class="mphead"><button class="mpx" data-mpx aria-label="Fechar">✕</button><input id="mpQ" type="search" placeholder="Buscar música ou artista" autocomplete="off" enterkeyhint="search" aria-label="Buscar música ou artista" value="${esc(MPK.q)}"></div><div id="mpBody" class="mpbody" aria-live="polite"></div>`;
+  const q=$('#mpQ');
+  q.oninput=()=>{clearTimeout(MPK.t);MPK.t=setTimeout(()=>mpSearch(q.value),450)};
+  q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(MPK.t);mpSearch(q.value);q.blur()}};
+  if(cur)mpTrim(cur);else{mpList();setTimeout(()=>q.focus(),50)}
+}
+function closePicker(){clearTimeout(MPK.t);MPK.seq++;const el=$('#mpick');el.hidden=true;el.innerHTML='';if(MP.key==='pick')stopClip()}
+async function mpSearch(v){
+  v=v.trim();MPK.q=v;const seq=++MPK.seq;
+  if(v.length<2){MPK.list=[];MPK.msg='';return mpList()}
+  if(!$('#mpBody'))return;
+  $('#mpBody').innerHTML=`<div class="loading"><div class="spin"></div>Buscando...</div>`;
+  try{const r=await musicSearch(v);if(seq!==MPK.seq)return;MPK.list=r;MPK.msg=r.length?'':'Nenhuma música encontrada com trecho disponível. Tente outro nome.'}
+  catch(e){if(seq!==MPK.seq)return;MPK.list=[];MPK.msg='Não consegui buscar agora. Confira a internet e tente de novo.'}
+  mpList();
+}
+function mpList(){
+  const b=$('#mpBody');if(!b)return;if(MP.key==='pick')stopClip();
+  b.innerHTML=MPK.list.length?MPK.list.map((m,i)=>`<button class="mpit" data-mpi="${i}">${musArt(m.c)}<span><b>${esc(m.t)}</b><span class="meta">${esc(m.a)}</span></span><span class="mpgo" aria-hidden="true">›</span></button>`).join('')
+    :`<p class="mphint">${esc(MPK.msg||'Busque pelo nome da música ou do artista.')}<br><span style="font-size:14px">Você escolhe um trecho de 15 segundos.</span></p>`;
+}
+function mpTrim(m){
+  const b=$('#mpBody');let s=Math.max(0,+m.s||0);
+  let seed=(+m.id||7)%2147483647||7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  const N=48,bars=Array.from({length:N},(_,i)=>`<i style="height:${Math.round(22+60*rnd()*(.55+.45*Math.sin(i/N*Math.PI)))}%"></i>`).join('');
+  b.innerHTML=`<div class="mptrim">${musArt(bigArt(m.c),'mpcover')}<b class="mpt">${esc(m.t)}</b><span class="meta">${esc(m.a)}</span>
+    <p class="mplab">Arraste para escolher o trecho</p>
+    <div class="mpwave">${bars}<div class="mpwin" id="mpWin"></div><input type="range" id="mpR" min="0" max="15" step="0.5" value="${s}" aria-label="Início do trecho, em segundos"></div>
+    <p class="mptime" id="mpTime"></p>
+    <button class="cta" id="mpOk">Usar esta música</button><button class="cta ghost" id="mpBack">Escolher outra</button></div>`;
+  const R=$('#mpR'),win=$('#mpWin'),is=[...b.querySelectorAll('.mpwave i')];
+  const draw=()=>{const D=musDur(),len=Math.min(CLIP,D),max=Math.max(0,D-len);R.max=max;s=Math.min(s,max);R.value=s;
+    win.style.left=s/D*100+'%';win.style.width=len/D*100+'%';
+    is.forEach((x,i)=>{const t=(i+.5)/N*D;x.classList.toggle('in',t>=s&&t<=s+len)});
+    $('#mpTime').textContent=`Trecho ${fmtS(s)} – ${fmtS(s+len)}`;R.setAttribute('aria-valuetext',`${fmtS(s)} até ${fmtS(s+len)}`)};
+  const pm={...m,s};playClip(pm,'pick');draw();
+  MUS.addEventListener('loadedmetadata',draw,{once:true});
+  R.oninput=()=>{s=+R.value;pm.s=s;draw()};
+  R.onchange=()=>{s=+R.value;pm.s=s;if(MP.key!=='pick')playClip(pm,'pick');else{try{MUS.currentTime=s}catch(e){}MUS.play().catch(()=>{})}};
+  $('#mpOk').onclick=()=>{const o={t:m.t,a:m.a,p:m.p,s:Math.round(s*10)/10};if(m.id!=null)o.id=+m.id;if(m.c)o.c=m.c;if(m.u)o.u=m.u;const cb=MPK.cb;closePicker();stopClip();cb&&cb(o)};
+  $('#mpBack').onclick=()=>{stopClip();mpList();setTimeout(()=>$('#mpQ')?.focus(),50)};
+}
+$('#mpick').addEventListener('click',e=>{
+  if(e.target.closest('[data-mpx]'))return closePicker();
+  const it=e.target.closest('[data-mpi]');if(it){const m=MPK.list[+it.dataset.mpi];if(m)mpTrim({...m,s:0})}
+});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#mpick').hidden){e.stopImmediatePropagation();closePicker()}},true);
 
 $('#fNew').onclick=newPost;
 $('#fBrand').onclick=feedFilter;
@@ -1092,6 +1265,7 @@ $('#fList').addEventListener('click',e=>{
   if(b=g('fcom'))return openComments(b.dataset.fcom);
   if(b=g('fmenu'))return postMenu(b.dataset.fmenu);
   if(b=g('fbook')){B={svc:b.dataset.fbook,day:null,pro:null};return go('agendar')}
+  if(b=g('fsnd'))return togglePostMusic(b.dataset.fsnd);
   if(b=g('fdbl')){const id=b.dataset.fdbl,now=Date.now();
     if(lastTap.id===id&&now-lastTap.t<350){lastTap={id:null,t:0};b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');toggleLike(id,true)}
     else lastTap={id,t:now}}
@@ -1102,6 +1276,8 @@ const svEl=$('#sview');
 svEl.addEventListener('click',e=>{
   if(SVW.held)return;
   if(e.target.closest('[data-svx]'))return closeStories();
+  const mb=e.target.closest('[data-svmute]');if(mb){setMuted(!MP.muted);mb.innerHTML=MP.muted?SPK_OFF:SPK_ON;mb.setAttribute('aria-label',MP.muted?'Ligar o som':'Tirar o som');return}
+  if(e.target.closest('.svmus'))return closeStories();
   if(e.target.closest('[data-svdel]'))return delStory();
   if(e.target.closest('[data-svn]'))return nextStory();
   if(e.target.closest('[data-svp]'))return prevStory();
@@ -1737,7 +1913,7 @@ function demoClient(){
       if(op==='update'&&(t==='services'||t==='addons')){CAT[t].filter(pass).forEach(x=>Object.assign(x,body));return ok(null)}
       if(op==='insert'&&t==='posts'){const x={...body};D.posts.push({id:rid(),author_id:u.id,author_name:pubName(u),author_admin:!!u.admin,caption:'',service_id:null,report_count:0,hidden:false,created_at:new Date().toISOString(),...x});put();return ok(null)}
       if(op==='delete'&&t==='posts'){const del=D.posts.filter(p=>pass(p)&&(p.author_id===u.id||u.admin)).map(p=>p.id);D.posts=D.posts.filter(p=>!del.includes(p.id));D.likes=D.likes.filter(l=>!del.includes(l.post_id));D.coms=D.coms.filter(c=>!del.includes(c.post_id));put();return ok(null)}
-      if(op==='insert'&&t==='stories'){if(String(body.image_path).split('/')[0]!==u.id)return bad('Foto inválida.');D.stories.push({id:rid(),author_id:u.id,author_name:pubName(u),author_admin:!!u.admin,image_path:body.image_path,created_at:new Date().toISOString()});put();return ok(null)}
+      if(op==='insert'&&t==='stories'){if(String(body.image_path).split('/')[0]!==u.id)return bad('Foto inválida.');D.stories.push({id:rid(),author_id:u.id,author_name:pubName(u),author_admin:!!u.admin,image_path:body.image_path,music:body.music||null,created_at:new Date().toISOString()});put();return ok(null)}
       if(op==='delete'&&t==='stories'){D.stories=D.stories.filter(x=>!(pass(x)&&(x.author_id===u.id||u.admin)));put();return ok(null)}
       if(op==='insert'&&t==='post_likes'){if(D.likes.some(l=>l.post_id===body.post_id&&l.user_id===u.id))return bad('duplicate key');D.likes.push({post_id:body.post_id,user_id:u.id});put();return ok(null)}
       if(op==='delete'&&t==='post_likes'){D.likes=D.likes.filter(l=>!(pass(l)&&l.user_id===u.id));put();return ok(null)}
