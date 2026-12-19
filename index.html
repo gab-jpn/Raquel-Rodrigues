@@ -6,7 +6,7 @@
 <title>Bella Nails</title>
 <meta name="claude:search" content="Site-aplicativo de um estúdio de unhas com tela inicial em preto, bege e dourado que mostra só a foto das unhas, o botão de agendar e a barra inferior com Início, Feed, Agendamentos e Menu, lista de serviços, feed de fotos e agendamento de horário. A pessoa escolhe o serviço, o dia, a profissional e o horário, confirma e vê seus agendamentos. Parece um app de salão de beleza ou manicure com reservas online.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Grand+Hotel&family=Fraunces:opsz,wght@9..144,700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#171512;--card:#201d19;--card2:#2a2621;--line:#36302a;--ink:#F4F0E8;--mute:#a8998a;--pink:#D6C1A1;--pink2:#D6C1A1;--gold:#B89559;--wine:#78685A}
 *{box-sizing:border-box;min-width:0}
@@ -167,11 +167,34 @@ textarea{width:100%;margin-top:12px;background:var(--card);border:1px solid var(
 .seg{display:flex;margin:10px 18px 16px;background:var(--card);border-radius:14px;padding:4px}
 .seg button{flex:1;height:40px;border-radius:10px;color:var(--mute);font-weight:600}
 .seg button.on{background:var(--pink);color:#171512}
-.fweek{margin:10px 18px 0;font-size:14px;color:var(--mute);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px}.fweek b{color:var(--pink)}
+.igbar{display:flex;align-items:center;justify-content:space-between;padding:8px 6px 4px;position:sticky;top:0;background:var(--bg);z-index:5}
+.igic{width:48px;height:48px;display:grid;place-items:center;color:var(--ink);position:relative}
+.igbrand{font:400 36px/1 'Grand Hotel',cursive;color:var(--ink);display:flex;align-items:center;gap:6px;padding:2px 8px 6px}.igbrand svg{margin-top:10px;color:var(--ink)}
+.igdot{position:absolute;top:9px;right:9px;width:10px;height:10px;border-radius:50%;background:#e0566b;border:2px solid var(--bg)}
+.stories{display:flex;gap:14px;overflow-x:auto;padding:6px 12px 12px;scrollbar-width:none}.stories::-webkit-scrollbar{display:none}
+.st{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;width:80px;flex:none}
+.sring{width:80px;height:80px;border-radius:50%;padding:3px;display:grid;place-items:center;background:#4a423a}
+.sring.new,.fava.ring{background:conic-gradient(from 200deg,#f6d38b,#e9a477,#d8668f,#b363a8,#f6d38b)}.sring.none{background:transparent;padding:0}
+.sav{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;background:#3a3127;color:var(--pink);font-weight:700;font-size:26px;border:3px solid var(--bg)}.sring.none .sav{border:0}
+.sav.own{background:linear-gradient(135deg,#B89559,#78685A);color:#fff}.sav.sm{width:34px;height:34px;font-size:14px;border:0;flex:none}
+.splus{position:absolute;top:54px;right:0;width:28px;height:28px;border-radius:50%;background:var(--pink);color:#171512;font-weight:800;font-size:20px;line-height:1;display:grid;place-items:center;border:3px solid var(--bg)}
+.sn{font-size:13px;max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ffilt{margin:4px 14px 0;padding:6px 14px;border-radius:20px;border:1px solid var(--pink);color:var(--pink2);font-size:14px;font-weight:600}
+#sview{position:fixed;inset:0;z-index:35;background:#000;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}#sview[hidden]{display:none}
+#sview::before{content:'';position:absolute;top:0;left:0;right:0;height:120px;background:linear-gradient(#000b,#0000);z-index:2;pointer-events:none}
+#sview>img{max-width:100%;max-height:100%;object-fit:contain;pointer-events:none}
+.svbars{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:4px;z-index:3}.svbars span{flex:1;height:3px;background:#ffffff55;border-radius:2px;overflow:hidden}.svbars i{display:block;height:100%;width:0;background:#fff}
+.svhead{position:absolute;top:20px;left:10px;right:4px;display:flex;align-items:center;gap:8px;z-index:3;color:#fff;text-shadow:0 1px 4px #000}.svhead .meta{flex:1;color:#ddd;font-size:14px}
+.svbtn{width:44px;height:44px;display:grid;place-items:center;color:#fff;font-size:22px}
+.svnav{position:absolute;top:76px;bottom:0;z-index:2;-webkit-tap-highlight-color:transparent}.svnav.l{left:0;width:34%}.svnav.r{right:0;width:66%}
+.actgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}.actp{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#211e1a}.actp img{width:100%;height:100%;object-fit:cover}
+.actp span{position:absolute;left:0;right:0;bottom:0;background:#000b;color:#fff;font-size:12px;display:flex;align-items:center;gap:3px;padding:3px 6px}.actp span svg{width:13px;height:13px}
+.actth{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none}
+.fweek{margin:2px 14px 4px;font-size:13px;color:var(--mute);text-align:center}.fweek b{color:var(--pink)}
 .fseg{display:flex;margin:0 18px 6px;background:var(--card);border-radius:14px;padding:4px}.fseg button{flex:1;height:42px;border-radius:10px;color:var(--mute);font-weight:600;font-size:15px}.fseg button.on{background:var(--pink);color:#171512}
 .fp{margin:0 0 22px;border-bottom:1px solid var(--line);padding-bottom:12px}
 .fp header{display:flex;align-items:center;gap:10px;padding:0 14px 10px}
-.fav{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#3a3127;color:var(--pink);flex:none}.fav.pro{background:linear-gradient(135deg,#B89559,#78685A);color:#fff}.fav.sm{width:32px;height:32px;font-size:14px}
+.fav{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#3a3127;color:var(--pink);flex:none}.fav.own{background:linear-gradient(135deg,#B89559,#78685A);color:#fff}.fav.sm{width:32px;height:32px;font-size:14px}
 .fwho{flex:1;min-width:0;line-height:1.25}.fwho b{font-size:15px}.fwho .meta{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vbadge{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;padding:1px 7px;border-radius:10px;background:var(--pink);color:#171512;vertical-align:1px}
 .fdots{color:var(--mute);font-size:16px;letter-spacing:1px;padding:8px 6px;min-width:40px}
@@ -184,6 +207,12 @@ textarea{width:100%;margin-top:12px;background:var(--card);border:1px solid var(
 .flike.on{color:#e0566b}
 .fbook{margin-left:auto;background:var(--pink)!important;color:#171512!important;font-weight:700;border-radius:22px;padding:0 18px;display:flex!important;align-items:center}
 .fcnt{margin:2px 14px 0;font-size:15px}.fcap{margin:6px 14px 0;font-size:15px;line-height:1.4;white-space:pre-line;overflow-wrap:anywhere}
+.fp{margin:0;padding:10px 0 16px;border:0}.fp header{padding:0 8px 8px 12px;gap:10px}
+.fava{padding:0;border-radius:50%;flex:none;display:grid}.fava.ring{padding:2px}.fava.ring .fav{border:2px solid var(--bg)}.fava .fav{width:36px;height:36px}
+.fwho b{font-size:15px}.vchk{display:inline-block;vertical-align:-3px;margin-left:4px}.fbook{margin-right:6px}.fwho .meta{font-size:13px}
+.facts{gap:0;padding:4px 6px 0}.facts>button{display:flex;align-items:center;gap:6px;padding:0 8px;min-height:44px;font-weight:600;font-size:15px;color:var(--ink)}
+.fcap{margin:4px 14px 0}.fcap.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.fmore{margin:0 14px;color:var(--mute);font-size:15px;padding:2px 0}
+.fdate{margin:6px 14px 0;font-size:13px;color:var(--mute)}
 .fviewc{margin:6px 14px 0;color:var(--mute);font-size:15px;padding:4px 0}
 .clist{max-height:52vh;overflow:auto;margin:8px 0 0}.cm{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.cm:last-child{border:0}.cb{flex:1;min-width:0;font-size:15px;line-height:1.4;overflow-wrap:anywhere}.cb .meta{font-size:13px;margin-top:2px}
 .cform{display:flex;gap:8px;margin-top:12px}.cform input{flex:1;min-width:0;height:48px;background:var(--card);border:1px solid var(--line);border-radius:24px;color:var(--ink);font:inherit;font-size:16px;padding:0 16px}.cform .btn{height:48px;border-radius:24px}
@@ -341,13 +370,16 @@ nav .badge{position:absolute;top:-2px;left:58%;background:var(--pink);color:#171
 
 <!-- FEED -->
 <section class="view" id="v-feed">
-  <div class="bar" style="padding:18px"><h3 style="font-size:22px">Feed</h3><button class="btn" id="fNew">+ Postar foto</button></div>
-  <div class="fseg" id="fMode"><button class="on" data-fm="foryou">Para você</button><button data-fm="recent">Recentes</button></div>
-  <div class="chips" id="fchips" style="padding-top:4px"></div>
+  <header class="igbar"><button class="igic" id="fNew" aria-label="Postar foto"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg></button>
+   <button class="igbrand" id="fBrand" aria-label="Instanails. Escolher o que mostrar no feed">Instanails<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
+   <button class="igic" id="fAct" aria-label="Atividade nas suas fotos"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg><span class="igdot" id="fActDot" hidden></span></button></header>
+  <div class="stories" id="stRow" aria-label="Stories"></div>
+  <div id="fFilt"></div>
   <p class="fweek" id="fWeek"></p>
-  <div id="fList" style="margin-top:12px"></div>
+  <div id="fList"></div>
   <div id="fMore"></div>
 </section>
+<div id="sview" hidden role="dialog" aria-modal="true" aria-label="Story"></div>
 
 <!-- AGENDAMENTOS -->
 <section class="view" id="v-agendamentos">
@@ -778,34 +810,112 @@ $('#apList').addEventListener('click',async e=>{
     $('#yes').onclick=async()=>{const {error}=await sb.rpc('cancel_appointment',{p_id:id});closeSheet();if(error)return toast(errMsg(error),1);for(const k in BUSY)delete BUSY[k];await loadMine();badge();rAps();toast('Agendamento cancelado')};$('#no').onclick=closeSheet}
 });
 
-// ===== feed (fotos das clientes e da Raquel, com curtidas e comentários) =====
+// ===== feed "Instanails" (fotos e stories das clientes e da Raquel) =====
 const FD={mode:'foryou',cat:'Todos',items:[],off:0,done:false,loading:false,uid:undefined,at:0,err:''};
-const HEART=on=>`<svg width="28" height="28" viewBox="0 0 24 24" fill="${on?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>`;
-const BUBBLE=`<svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3.5 20l1.2-4.1A8.5 8.5 0 1 1 20.5 11.5z"/></svg>`;
+const HEART=on=>`<svg width="26" height="26" viewBox="0 0 24 24" fill="${on?'currentColor':'none'}" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>`;
+const BUBBLE=`<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3.5 20l1.2-4.1A8.5 8.5 0 1 1 20.5 11.5z"/></svg>`;
+const CHECK=`<svg class="vchk" width="16" height="16" viewBox="0 0 24 24" aria-label="Profissional do estúdio" role="img"><path fill="var(--gold)" d="M12 1.5l2.4 1.8 3-.2.9 2.8 2.5 1.7-.9 2.9.9 2.9-2.5 1.7-.9 2.8-3-.2L12 22.5l-2.4-1.8-3 .2-.9-2.8-2.5-1.7.9-2.9-.9-2.9 2.5-1.7.9-2.8 3 .2z"/><path d="M8 12.2l2.7 2.7L16.3 9" fill="none" stroke="#171512" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const imgUrl=p=>DEMO&&sb.demoUrl?sb.demoUrl(p):`${SB_URL}/storage/v1/object/public/feed/${p}`;
 function ago(t){const s=(Date.now()-Date.parse(t))/1e3;if(s<60)return 'agora';if(s<3600)return Math.floor(s/60)+' min';if(s<86400)return Math.floor(s/3600)+' h';if(s<604800)return Math.floor(s/86400)+' d';const d=new Date(t);return d.getDate()+' '+MS[d.getMonth()]}
+function agoLong(t){const s=(Date.now()-Date.parse(t))/1e3;if(s<60)return 'agora mesmo';if(s<3600){const m=Math.floor(s/60);return m+(m===1?' minuto atrás':' minutos atrás')}if(s<86400){const h=Math.floor(s/3600);return h+(h===1?' hora atrás':' horas atrás')}const d=new Date(t);return d.getDate()+' de '+MO[d.getMonth()].toLowerCase()}
 function needLogin(msg,after){if(U)return false;authSheet('login',msg,after);return true}
+const ini=n=>esc(((n||'?').trim()[0]||'?').toUpperCase());
 
+// ----- stories -----
+const STY={list:[],at:0,uid:undefined};
+const seenSt=()=>{try{return new Set(JSON.parse(localStorage.getItem('stSeen')||'[]'))}catch(e){return new Set()}};
+function markSeen(id){const s=seenSt();s.add(id);try{localStorage.setItem('stSeen',JSON.stringify([...s].slice(-300)))}catch(e){}}
+function stGroups(){
+  const by=new Map();for(const s of STY.list){if(!by.has(s.author_id))by.set(s.author_id,{id:s.author_id,name:s.author_name,admin:s.author_admin,items:[]});by.get(s.author_id).items.push(s)}
+  const seen=seenSt(),gs=[...by.values()];gs.forEach(g=>{g.items.sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at));g.unseen=g.items.some(x=>!seen.has(x.id))});
+  return gs.filter(g=>g.id!==U?.id).sort((a,b)=>(b.unseen-a.unseen)||(b.admin-a.admin)||(Date.parse(b.items.at(-1).created_at)-Date.parse(a.items.at(-1).created_at)));
+}
+const myStories=()=>STY.list.filter(s=>s.author_id===U?.id).sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at));
+const hasStory=id=>STY.list.some(s=>s.author_id===id);
+async function loadStories(force){
+  if(!sb)return;
+  if(!force&&STY.uid===(U?.id||null)&&Date.now()-STY.at<60000)return drawStories();
+  STY.uid=U?.id||null;STY.at=Date.now();
+  const {data,error}=await sb.from('stories').select('*').gte('created_at',new Date(Date.now()-864e5).toISOString()).order('created_at');
+  if(!error)STY.list=data||[];
+  drawStories();if(cur()==='feed')drawFeed();
+}
+function drawStories(){
+  const mine=myStories(),seen=seenSt(),myName=PF?.name||'';
+  const meB=`<div class="st"><button class="sring${mine.length?(mine.some(x=>!seen.has(x.id))?' new':' seen'):' none'}" data-smine aria-label="${mine.length?'Ver seu story':'Postar story'}"><span class="sav">${U?ini(myName||U.email):'+'}</span></button>
+    <button class="splus" data-sadd aria-label="Adicionar story">+</button><span class="sn">Seu story</span></div>`;
+  $('#stRow').innerHTML=meB+stGroups().map(g=>`<div class="st"><button class="sring ${g.unseen?'new':'seen'}" data-sopen="${g.id}" aria-label="Ver story de ${esc(g.name)}"><span class="sav${g.admin?' own':''}">${ini(g.name)}</span></button><span class="sn">${esc(g.admin?'Raquel':g.name)}</span></div>`).join('');
+}
+function addStory(){
+  if(needLogin('Entre para postar no story.',addStory))return;
+  if(needProfile())return profileSheet();
+  const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
+  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;let blob;
+    try{blob=await shrinkPhoto(f)}catch(x){return toast(x.message,1)}
+    openSheet(`<h3 class="ah">Postar no seu story?</h3><img src="${URL.createObjectURL(blob)}" alt="Prévia do story" style="display:block;max-width:100%;max-height:52vh;margin:10px auto 0;border-radius:14px"><p class="meta" style="font-size:13px;margin:10px 0 0">O story some sozinho depois de 24 horas.</p>
+      <p class="aerr" id="aErr" role="alert"></p><button class="cta" id="sPub" style="width:100%;margin:6px 0 0">Postar story</button>`);
+    $('#sPub').onclick=async()=>{const b=$('#sPub');b.disabled=true;b.textContent='Postando...';
+      const path=`${U.id}/s${Date.now().toString(36)}${Math.random().toString(36).slice(2,7)}.jpg`;
+      try{const up=await sb.storage.from('feed').upload(path,blob,{contentType:'image/jpeg',upsert:false});if(up.error)throw up.error;
+        const {error}=await sb.from('stories').insert({author_id:U.id,image_path:path});if(error){await sb.storage.from('feed').remove([path]);throw error}
+        closeSheet();toast('Story postado!');loadStories(true)}
+      catch(x){$('#aErr').textContent=errMsg(x);b.disabled=false;b.textContent='Postar story'}};
+  };
+  inp.click();
+}
+
+// visualizador de story (tela cheia)
+const SVW={g:[],gi:0,i:0,t:null,start:0,left:5000,paused:false};
+function openStories(groups,gi){SVW.g=groups;SVW.gi=gi;SVW.i=0;const it=SVW.g[gi].items,seen=seenSt();const first=it.findIndex(x=>!seen.has(x.id));SVW.i=first<0?0:first;$('#sview').hidden=false;document.body.style.overflow='hidden';showStory()}
+function closeStories(){clearTimeout(SVW.t);$('#sview').hidden=true;document.body.style.overflow='';drawStories()}
+function showStory(){
+  clearTimeout(SVW.t);const g=SVW.g[SVW.gi];if(!g)return closeStories();const s=g.items[SVW.i];if(!s)return closeStories();
+  markSeen(s.id);const can=U&&(s.author_id===U.id||PF?.is_admin);
+  $('#sview').innerHTML=`<div class="svbars">${g.items.map((x,k)=>`<span><i style="width:${k<SVW.i?100:0}%"></i></span>`).join('')}</div>
+    <div class="svhead"><span class="sav sm${g.admin?' own':''}">${ini(g.name)}</span><b>${esc(g.name)}</b>${g.admin?CHECK:''}<span class="meta">${ago(s.created_at)}</span>
+      ${can?`<button class="svbtn" data-svdel aria-label="Apagar story"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:''}
+      <button class="svbtn" data-svx aria-label="Fechar">✕</button></div>
+    <img src="${esc(imgUrl(s.image_path))}" alt="Story de ${esc(g.name)}">
+    <button class="svnav l" data-svp aria-label="Anterior"></button><button class="svnav r" data-svn aria-label="Próximo"></button>`;
+  SVW.left=5000;SVW.paused=false;runBar();
+}
+function runBar(){
+  const bar=$(`#sview .svbars span:nth-child(${SVW.i+1}) i`);if(!bar)return;
+  SVW.start=Date.now();bar.style.transition='none';const done=100-SVW.left/50;bar.style.width=done+'%';void bar.offsetWidth;
+  bar.style.transition=`width ${SVW.left}ms linear`;bar.style.width='100%';
+  SVW.t=setTimeout(nextStory,SVW.left);
+}
+function pauseStory(on){
+  const bar=$(`#sview .svbars span:nth-child(${SVW.i+1}) i`);if(!bar||SVW.paused===on)return;SVW.paused=on;
+  if(on){clearTimeout(SVW.t);SVW.left=Math.max(0,SVW.left-(Date.now()-SVW.start));const w=getComputedStyle(bar).width;bar.style.transition='none';bar.style.width=w}
+  else runBar();
+}
+function nextStory(){const g=SVW.g[SVW.gi];if(SVW.i<g.items.length-1)SVW.i++;else{SVW.gi++;SVW.i=0}showStory()}
+function prevStory(){if(SVW.i>0)SVW.i--;else if(SVW.gi>0){SVW.gi--;SVW.i=0}showStory()}
+
+// ----- posts -----
 function postCard(p){
-  const n=p.like_count,c=p.comment_count,nm=esc(p.author_name||'Cliente');
+  const n=p.like_count,c=p.comment_count,nm=esc(p.author_name||'Cliente'),cap=p.caption||'',long=cap.length>90||cap.split('\n').length>2;
+  const st=hasStory(p.author_id);
   return `<article class="fp" data-pid="${p.id}">
-   <header><span class="fav${p.author_admin?' pro':''}">${esc((p.author_name||'?')[0].toUpperCase())}</span><div class="fwho"><b>${nm}</b>${p.author_admin?'<span class="vbadge">Profissional</span>':''}<span class="meta">${ago(p.created_at)}${p.service_name?' · '+esc(p.service_name):''}</span></div>
-   ${U?`<button class="fdots" data-fmenu="${p.id}" aria-label="Opções da foto">•••</button>`:''}</header>
+   <header><button class="fava${st?' ring':''}" ${st?`data-sopen="${p.author_id}" aria-label="Ver story de ${nm}"`:'tabindex="-1" aria-hidden="true"'}><span class="fav${p.author_admin?' own':''}">${ini(p.author_name)}</span></button>
+    <div class="fwho"><b>${nm}</b>${p.author_admin?CHECK:''}${p.service_name?`<span class="meta">${esc(p.service_name)}</span>`:''}</div>
+    ${U?`<button class="fdots" data-fmenu="${p.id}" aria-label="Opções da foto"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>`:''}</header>
    ${p.hidden?'<p class="fhid">Escondida por denúncias. Só você e a dona do estúdio veem esta foto.</p>':''}
    <div class="fimg" data-fdbl="${p.id}"><img loading="lazy" decoding="async" src="${esc(imgUrl(p.image_path))}" alt="Unhas postadas por ${nm}${p.service_name?' — '+esc(p.service_name):''}"><span class="fburst">${HEART(true)}</span></div>
-   <div class="facts"><button class="flike${p.liked?' on':''}" data-flike="${p.id}" aria-pressed="${!!p.liked}" aria-label="Curtir">${HEART(p.liked)}</button><button data-fcom="${p.id}" aria-label="Comentar">${BUBBLE}</button>
+   <div class="facts"><button class="flike${p.liked?' on':''}" data-flike="${p.id}" aria-pressed="${!!p.liked}" aria-label="Curtir. ${n} ${n===1?'curtida':'curtidas'}">${HEART(p.liked)}<span>${n}</span></button>
+    <button data-fcom="${p.id}" aria-label="Comentários: ${c}">${BUBBLE}<span>${c}</span></button>
     ${p.service_id&&SV.some(s=>s.id===p.service_id)?`<button class="fbook" data-fbook="${esc(p.service_id)}">Quero esse</button>`:''}</div>
-   <p class="fcnt">${n?`<b>${n} ${n===1?'curtida':'curtidas'}</b>`:'<span class="meta">Seja a primeira a curtir</span>'}</p>
-   ${p.caption?`<p class="fcap"><b>${nm}</b> ${esc(p.caption)}</p>`:''}
-   ${c?`<button class="fviewc" data-fcom="${p.id}">Ver ${c===1?'1 comentário':`os ${c} comentários`}</button>`:''}
+   ${cap?`<p class="fcap${long?' clamp':''}"><b>${nm}</b> ${esc(cap)}</p>${long?`<button class="fmore" data-fmore>mais</button>`:''}`:''}
+   <p class="fdate">${agoLong(p.created_at)}</p>
   </article>`;
 }
-function weekLeft(){const d=new Date().getDay();return d===0?'<b>hoje às 23h59</b>':d===6?'<b>amanhã (domingo) às 23h59</b>':`<b>em ${7-d} dias</b> (domingo às 23h59)`}
+function weekLeft(){const d=new Date().getDay();return d===0?'hoje às 23h59':d===6?'amanhã às 23h59':`domingo às 23h59`}
 function rFeed(){
-  $('#fWeek').innerHTML=`📅 <b>Feed da semana.</b> As fotos somem ${weekLeft()} e na segunda começa um feed novo.`;
-  const cats=['Todos',...new Set(SV.map(s=>s.c).filter(Boolean))];
-  $('#fchips').innerHTML=cats.map(c=>`<button class="${c===FD.cat?'on':''}" data-fc="${esc(c)}">${esc(c)}</button>`).join('');
-  $$('#fMode button').forEach(b=>b.classList.toggle('on',b.dataset.fm===FD.mode));
+  const lab=(FD.mode==='recent'?'Recentes':'Para você')+(FD.cat!=='Todos'?' · '+FD.cat:'');
+  $('#fFilt').innerHTML=FD.mode==='foryou'&&FD.cat==='Todos'?'':`<button class="ffilt" data-fclear>${esc(lab)} <span aria-hidden="true">✕</span><span class="sr">Limpar filtro</span></button>`;
+  $('#fWeek').textContent=`Feed da semana · renova ${weekLeft()}`;
+  loadStories(false);actDot();
   if(FD.uid!==(U?.id||null)||Date.now()-FD.at>120000)return loadFeed(true);
   drawFeed();
 }
@@ -814,9 +924,9 @@ function drawFeed(){
   if(!FD.items.length){
     L.innerHTML=FD.loading?`<div class="loading"><div class="spin"></div>Carregando fotos...</div>`
       :FD.err?`<div class="empty"><b>Não deu pra carregar o feed</b>${esc(FD.err)}<br><button class="btn" data-freload>Tentar de novo</button></div>`
-      :`<div class="empty"><b>${FD.cat==='Todos'?'Ainda não tem fotos aqui':'Nenhuma foto de '+esc(FD.cat)+' ainda'}</b>Fez as unhas com a Raquel? Mostra pra todo mundo!<br><button class="btn" data-fnew>Postar uma foto</button></div>`;
+      :`<div class="empty"><b>${FD.cat==='Todos'?'Ainda não tem fotos esta semana':'Nenhuma foto de '+esc(FD.cat)+' ainda'}</b>Fez as unhas com a Raquel? Mostra pra todo mundo!<br><button class="btn" data-fnew>Postar uma foto</button></div>`;
   }else L.innerHTML=FD.items.map(postCard).join('');
-  $('#fMore').innerHTML=FD.items.length&&!FD.done?`<div class="loading" style="padding:24px 0"><div class="spin"></div></div>`:FD.items.length?`<p class="note" style="text-align:center">Você viu todas as fotos 💅</p>`:'';
+  $('#fMore').innerHTML=FD.items.length&&!FD.done?`<div class="loading" style="padding:24px 0"><div class="spin"></div></div>`:FD.items.length?`<p class="note" style="text-align:center">Você viu todas as fotos da semana 💅</p>`:'';
 }
 async function loadFeed(reset){
   if(!sb||(FD.loading&&!reset))return;
@@ -842,6 +952,41 @@ async function toggleLike(id,only){
   if(error&&!/duplicate|already/i.test(error.message||'')){p.liked=!on;p.like_count+=on?-1:1;redraw(p);toast(errMsg(error),1)}
 }
 
+// ----- menu do nome "Instanails": tipo de feed e categoria -----
+function feedFilter(){
+  const cats=['Todos',...new Set(SV.map(s=>s.c).filter(Boolean))];
+  openSheet(`<h3 class="ah">Mostrar no feed</h3><div class="oacts" style="margin:12px 0 0">
+    <button data-ffm="foryou">Para você${FD.mode==='foryou'?' ✓':''}</button><button data-ffm="recent">Mais recentes${FD.mode==='recent'?' ✓':''}</button></div>
+    <p class="meta" style="margin:16px 0 0">Tipo de serviço</p><div class="chips" style="padding:8px 0 4px;flex-wrap:wrap">${cats.map(c=>`<button class="${c===FD.cat?'on':''}" data-ffc="${esc(c)}">${esc(c)}</button>`).join('')}</div>`);
+  sheet.querySelectorAll('[data-ffm]').forEach(b=>b.onclick=()=>{closeSheet();if(b.dataset.ffm!==FD.mode){FD.mode=b.dataset.ffm;rFeed();loadFeed(true)}});
+  sheet.querySelectorAll('[data-ffc]').forEach(b=>b.onclick=()=>{closeSheet();if(b.dataset.ffc!==FD.cat){FD.cat=b.dataset.ffc;rFeed();loadFeed(true)}});
+}
+
+// ----- coração do topo: atividade nas suas fotos -----
+async function myActivity(){
+  const wk=new Date();wk.setHours(0,0,0,0);wk.setDate(wk.getDate()-((wk.getDay()+6)%7));
+  const ps=await sb.from('posts').select('*').eq('author_id',U.id).gte('created_at',wk.toISOString());
+  const posts=ps.data||[],ids=posts.map(p=>p.id);
+  const cs=ids.length?await sb.from('post_comments').select('*').in('post_id',ids).order('created_at'):{data:[]};
+  return {posts,coms:(cs.data||[]).filter(c=>c.author_id!==U.id).reverse().slice(0,30)};
+}
+async function actDot(){
+  if(!U||!sb){$('#fActDot').hidden=true;return}
+  try{const {coms}=await myActivity();const seen=+localStorage.getItem('actSeen')||0;$('#fActDot').hidden=!coms.some(c=>Date.parse(c.created_at)>seen)}catch(e){}
+}
+async function openActivity(){
+  if(needLogin('Entre para ver quem curtiu e comentou suas fotos.',openActivity))return;
+  openSheet(`<h3 class="ah">Atividade</h3><div id="actBox"><div class="loading" style="padding:20px 0"><div class="spin"></div></div></div>`);
+  const {posts,coms}=await myActivity();try{localStorage.setItem('actSeen',Date.now())}catch(e){}$('#fActDot').hidden=true;
+  const box=$('#actBox');if(!box)return;
+  if(!posts.length){box.innerHTML=`<p class="meta" style="padding:10px 0">Você ainda não postou fotos esta semana. Quando postar, as curtidas e os comentários aparecem aqui.</p>`;return}
+  const pm=new Map(posts.map(p=>[p.id,p]));
+  box.innerHTML=`<div class="actgrid">${posts.map(p=>`<div class="actp"><img src="${esc(imgUrl(p.image_path))}" alt=""><span>${HEART(true)}${p.like_count} · ${BUBBLE}${p.comment_count}</span></div>`).join('')}</div>
+    <p class="meta" style="margin:14px 0 4px">Comentários nas suas fotos</p>`+
+    (coms.length?`<div class="clist" style="max-height:40vh">${coms.map(c=>`<div class="cm"><span class="fav sm${c.author_admin?' own':''}">${ini(c.author_name)}</span><div class="cb"><b>${esc(c.author_name||'Cliente')}</b>${c.author_admin?CHECK:''} ${esc(c.body)}<div class="meta">${ago(c.created_at)}</div></div>${pm.get(c.post_id)?`<img class="actth" src="${esc(imgUrl(pm.get(c.post_id).image_path))}" alt="">`:''}</div>`).join('')}</div>`
+      :`<p class="meta">Ninguém comentou ainda.</p>`);
+}
+
 // ----- comentários -----
 async function openComments(id){
   const p=fItem(id);if(!p)return;
@@ -853,7 +998,7 @@ async function openComments(id){
     const box=$('#cList');if(!box)return;
     if(error){box.innerHTML=`<p class="meta">${esc(errMsg(error))}</p>`;return}
     p.comment_count=data.length;redraw(p);
-    box.innerHTML=data.length?data.map(c=>`<div class="cm"><span class="fav sm${c.author_admin?' pro':''}">${esc((c.author_name||'?')[0].toUpperCase())}</span><div class="cb"><b>${esc(c.author_name||'Cliente')}</b>${c.author_admin?'<span class="vbadge">Profissional</span>':''} ${esc(c.body)}<div class="meta">${ago(c.created_at)}${U&&(c.author_id===U.id||PF?.is_admin)?` · <button class="link" data-cdel="${c.id}">Apagar</button>`:''}</div></div></div>`).join('')
+    box.innerHTML=data.length?data.map(c=>`<div class="cm"><span class="fav sm${c.author_admin?' own':''}">${esc((c.author_name||'?')[0].toUpperCase())}</span><div class="cb"><b>${esc(c.author_name||'Cliente')}</b>${c.author_admin?CHECK:''} ${esc(c.body)}<div class="meta">${ago(c.created_at)}${U&&(c.author_id===U.id||PF?.is_admin)?` · <button class="link" data-cdel="${c.id}">Apagar</button>`:''}</div></div></div>`).join('')
       :`<p class="meta" style="text-align:center;padding:16px 0">Nenhum comentário ainda. Seja a primeira!</p>`;
     box.scrollTop=box.scrollHeight;
     box.querySelectorAll('[data-cdel]').forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await sb.from('post_comments').delete().eq('id',b.dataset.cdel);if(error)return toast(errMsg(error),1);list()});
@@ -925,14 +1070,24 @@ function newPost(){
   };
 }
 
-$('#fchips').addEventListener('click',e=>{const b=e.target.closest('[data-fc]');if(b&&b.dataset.fc!==FD.cat){FD.cat=b.dataset.fc;rFeed();loadFeed(true)}});
-$('#fMode').addEventListener('click',e=>{const b=e.target.closest('[data-fm]');if(b&&b.dataset.fm!==FD.mode){FD.mode=b.dataset.fm;rFeed();loadFeed(true)}});
+
 $('#fNew').onclick=newPost;
+$('#fBrand').onclick=feedFilter;
+$('#fAct').onclick=openActivity;
+$('#fFilt').addEventListener('click',e=>{if(e.target.closest('[data-fclear]')){FD.mode='foryou';FD.cat='Todos';rFeed();loadFeed(true)}});
+function openAuthor(id){const gs=stGroups(),i=gs.findIndex(g=>g.id===id);if(i>=0)openStories(gs,i);else if(id===U?.id&&myStories().length)openStories([{id,name:'Você',admin:!!PF?.is_admin,items:myStories()}],0)}
+$('#stRow').addEventListener('click',e=>{
+  if(e.target.closest('[data-sadd]'))return addStory();
+  if(e.target.closest('[data-smine]')){if(!U||!myStories().length)return addStory();return openAuthor(U.id)}
+  const b=e.target.closest('[data-sopen]');if(b)openAuthor(b.dataset.sopen);
+});
 let lastTap={id:null,t:0};
 $('#fList').addEventListener('click',e=>{
   const g=k=>e.target.closest(`[data-${k}]`);let b;
   if(g('fnew'))return newPost();
   if(g('freload'))return loadFeed(true);
+  if(b=g('sopen'))return openAuthor(b.dataset.sopen);
+  if(b=g('fmore')){b.previousElementSibling.classList.remove('clamp');return b.remove()}
   if(b=g('flike'))return toggleLike(b.dataset.flike);
   if(b=g('fcom'))return openComments(b.dataset.fcom);
   if(b=g('fmenu'))return postMenu(b.dataset.fmenu);
@@ -942,6 +1097,28 @@ $('#fList').addEventListener('click',e=>{
     else lastTap={id,t:now}}
 });
 new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)&&cur()==='feed'&&!FD.done&&!FD.loading&&FD.items.length)loadFeed(false)},{rootMargin:'600px'}).observe($('#fMore'));
+// story: tocar à direita avança, à esquerda volta, segurar pausa
+const svEl=$('#sview');
+svEl.addEventListener('click',e=>{
+  if(SVW.held)return;
+  if(e.target.closest('[data-svx]'))return closeStories();
+  if(e.target.closest('[data-svdel]'))return delStory();
+  if(e.target.closest('[data-svn]'))return nextStory();
+  if(e.target.closest('[data-svp]'))return prevStory();
+});
+svEl.addEventListener('pointerdown',e=>{if(e.target.closest('.svnav')){clearTimeout(SVW.hold);SVW.hold=setTimeout(()=>{SVW.held=true;pauseStory(true)},220)}});
+const svUp=()=>{clearTimeout(SVW.hold);if(SVW.held){pauseStory(false);setTimeout(()=>{SVW.held=false},0)}};
+svEl.addEventListener('pointerup',svUp);svEl.addEventListener('pointercancel',svUp);
+addEventListener('keydown',e=>{if(svEl.hidden||sheet.classList.contains('on'))return;if(e.key==='Escape')closeStories();else if(e.key==='ArrowRight')nextStory();else if(e.key==='ArrowLeft')prevStory()});
+function delStory(){
+  const g=SVW.g[SVW.gi],st=g&&g.items[SVW.i];if(!st)return;pauseStory(true);
+  openSheet(`<h3 style="margin:0 0 8px">Apagar este story?</h3><button class="cta" id="yes" style="width:100%;margin:16px 0 0;background:#c98a6b">Sim, apagar</button><button class="cta ghost" id="no" style="width:100%;margin:10px 0 0">Cancelar</button>`);
+  $('#no').onclick=()=>{closeSheet();pauseStory(false)};
+  $('#yes').onclick=async()=>{$('#yes').disabled=true;const {error}=await sb.from('stories').delete().eq('id',st.id);closeSheet();if(error){toast(errMsg(error),1);return pauseStory(false)}
+    await sb.storage.from('feed').remove([st.image_path]);STY.list=STY.list.filter(x=>x.id!==st.id);g.items.splice(SVW.i,1);toast('Story apagado.');
+    if(!g.items.length){SVW.g.splice(SVW.gi,1);SVW.i=0}else if(SVW.i>=g.items.length)SVW.i=g.items.length-1;
+    if(!SVW.g.length)return closeStories();showStory()};
+}
 
 // ===== menu =====
 const I=p=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${p}</svg>`;
@@ -1511,7 +1688,7 @@ let DEMO=false;
 function demoClient(){
   const K='bellaNailsDemo';let D=null;
   try{D=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
-  D=D||{users:[],aps:[],wait:[],sess:null};D.pay=D.pay||[];D.blocks=D.blocks||[];D.posts=D.posts||[];D.likes=D.likes||[];D.coms=D.coms||[];D.reps=D.reps||[];D.files=D.files||{};
+  D=D||{users:[],aps:[],wait:[],sess:null};D.pay=D.pay||[];D.blocks=D.blocks||[];D.posts=D.posts||[];D.likes=D.likes||[];D.coms=D.coms||[];D.reps=D.reps||[];D.files=D.files||{};D.stories=D.stories||[];
   const put=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}};
   const rid=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
   const S=(id,name,description,category,tag,price,minutes,art_color,art_style,featured,sort)=>({id,name,description,category,tag,price,minutes,art_color,art_style,featured,active:true,sort});
@@ -1533,6 +1710,8 @@ function demoClient(){
     payments:()=>me()?.admin?D.pay.map(x=>{const a=D.aps.find(y=>y.id===x.appointment_id);return {...x,client:prof(x.client_id),appointment:a?{service_name:a.service_name,guest_name:a.guest_name||''}:null}}):[],
     time_blocks:()=>me()?.admin?D.blocks:[],
     post_comments:()=>D.coms,
+    posts:()=>D.posts,
+    stories:()=>D.stories.filter(x=>Date.now()-Date.parse(x.created_at)<864e5),
   };
   const cmp=(a,b)=>{const x=Date.parse(a),y=Date.parse(b);return isNaN(x)||isNaN(y)?(a<b?-1:a>b?1:0):x-y};
   const ok=data=>({data,error:null}),bad=message=>({data:null,error:{message}});
@@ -1558,6 +1737,8 @@ function demoClient(){
       if(op==='update'&&(t==='services'||t==='addons')){CAT[t].filter(pass).forEach(x=>Object.assign(x,body));return ok(null)}
       if(op==='insert'&&t==='posts'){const x={...body};D.posts.push({id:rid(),author_id:u.id,author_name:pubName(u),author_admin:!!u.admin,caption:'',service_id:null,report_count:0,hidden:false,created_at:new Date().toISOString(),...x});put();return ok(null)}
       if(op==='delete'&&t==='posts'){const del=D.posts.filter(p=>pass(p)&&(p.author_id===u.id||u.admin)).map(p=>p.id);D.posts=D.posts.filter(p=>!del.includes(p.id));D.likes=D.likes.filter(l=>!del.includes(l.post_id));D.coms=D.coms.filter(c=>!del.includes(c.post_id));put();return ok(null)}
+      if(op==='insert'&&t==='stories'){if(String(body.image_path).split('/')[0]!==u.id)return bad('Foto inválida.');D.stories.push({id:rid(),author_id:u.id,author_name:pubName(u),author_admin:!!u.admin,image_path:body.image_path,created_at:new Date().toISOString()});put();return ok(null)}
+      if(op==='delete'&&t==='stories'){D.stories=D.stories.filter(x=>!(pass(x)&&(x.author_id===u.id||u.admin)));put();return ok(null)}
       if(op==='insert'&&t==='post_likes'){if(D.likes.some(l=>l.post_id===body.post_id&&l.user_id===u.id))return bad('duplicate key');D.likes.push({post_id:body.post_id,user_id:u.id});put();return ok(null)}
       if(op==='delete'&&t==='post_likes'){D.likes=D.likes.filter(l=>!(pass(l)&&l.user_id===u.id));put();return ok(null)}
       if(op==='insert'&&t==='post_comments'){const b=(body.body||'').trim();if(!b)return bad('Comentário vazio.');D.coms.push({id:rid(),post_id:body.post_id,author_id:u.id,author_name:pubName(u),author_admin:!!u.admin,body:b,created_at:new Date().toISOString()});put();return ok(null)}
