@@ -441,6 +441,10 @@ nav .badge{position:absolute;top:2px;left:58%;background:var(--pink);color:#1715
 .msug button:last-child{border:0}.msug b{display:block;font-size:15px}.msug .meta{font-size:13px}
 .phead{display:flex;gap:12px;align-items:center;margin-bottom:6px}.phead .fav{width:52px;height:52px;font-size:20px}
 .pbig{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:14px;background:#211e1a;margin-top:8px}
+.hin{display:flex;align-items:center;margin-top:12px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:0 14px;height:56px}
+.hin:focus-within{border-color:var(--gold)}.hin span{color:var(--pink);font-size:22px;font-weight:700}
+.hin input{flex:1;min-width:0;background:none;border:0;outline:none;color:var(--ink);font:inherit;font-size:19px;font-weight:600;padding:0 4px}
+.hst{min-height:22px;margin:8px 2px 0;font-size:14px}.hst.ok{color:#8fd19e}.hst.bad{color:#e09a7a}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -977,6 +981,7 @@ function drawStories(){
 function addStory(){
   if(needLogin('Entre para postar no story.',addStory))return;
   if(needProfile())return profileSheet();
+  if(!DEMO&&!PF?.username_set)return handleSheet();
   const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
   inp.onchange=async()=>{const f=inp.files[0];if(!f)return;let blob;
     try{blob=await shrinkPhoto(f)}catch(x){return toast(x.message,1)}
@@ -1050,6 +1055,7 @@ function rFeed(){
   const lab=(FD.mode==='recent'?'Recentes':'Para você')+(FD.cat!=='Todos'?' · '+FD.cat:'');
   $('#fFilt').innerHTML=FD.mode==='foryou'&&FD.cat==='Todos'?'':`<button class="ffilt" data-fclear>${esc(lab)} <span aria-hidden="true">✕</span><span class="sr">Limpar filtro</span></button>`;
   $('#fWeek').textContent=`Feed da semana · renova ${weekLeft()}`;
+  if(U&&PF&&!DEMO&&!PF.username_set&&!needProfile())setTimeout(()=>{if(cur()==='feed'&&!sheet.classList.contains('on'))handleSheet()},0);
   loadStories(false);actDot();
   if(FD.uid!==(U?.id||null)||Date.now()-FD.at>120000)return loadFeed(true);
   drawFeed();
@@ -1086,6 +1092,33 @@ async function toggleLike(id,only){
   const on=!p.liked;p.liked=on;p.like_count+=on?1:-1;redraw(p);
   const {error}=on?await sb.from('post_likes').insert({post_id:id,user_id:U.id}):await sb.from('post_likes').delete().eq('post_id',id).eq('user_id',U.id);
   if(error&&!/duplicate|already/i.test(error.message||'')){p.liked=!on;p.like_count+=on?-1:1;redraw(p);toast(errMsg(error),1)}
+}
+
+// ----- "Crie seu @": a cliente escolhe o próprio @ na primeira vez que abre o Instanails -----
+const cleanH=v=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/^@+/,'').replace(/[^a-z0-9._]/g,'').slice(0,30);
+const badH=h=>h.length<3?'Use pelo menos 3 letras.':/^\.|\.$|\.\./.test(h)?'O @ não pode começar nem terminar com ponto, nem ter dois pontos seguidos.':'';
+function handleSheet(){
+  if(SHLOCK)return;
+  openSheet(`<h3 class="ah">Crie seu @</h3><p class="meta" style="font-size:15px">É assim que as pessoas te marcam nas fotos do Instanails, igual no Instagram. Cada @ é único, então ninguém fica com o mesmo que você.</p>
+   <form id="hf" novalidate><label class="hin"><span>@</span><input id="hIn" maxlength="31" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" aria-label="Seu @" value="${esc(PF?.username||'')}"></label>
+   <p class="hst" id="hSt" aria-live="polite"></p>
+   <button class="cta" id="hOk" style="width:100%;margin:6px 0 0">Criar meu @</button></form>
+   <button class="cta ghost" id="hNo" style="width:100%;margin:10px 0 0">Agora não</button>
+   <p class="meta" style="font-size:13px;margin:10px 0 0;text-align:center">Para ver e postar no Instanails você precisa do seu @. Dá para trocar depois no Menu.</p>`);
+  SHLOCK=true;
+  const inp=$('#hIn'),st=$('#hSt'),ok=$('#hOk');let t=null,seq=0,free=false;
+  const show=(cls,msg)=>{st.className='hst '+cls;st.textContent=msg};
+  const check=()=>{clearTimeout(t);free=false;const h=cleanH(inp.value);if(inp.value!==h)inp.value=h;
+    const b=badH(h);if(b){show('bad',b);return}
+    show('','Conferindo...');t=setTimeout(async()=>{const my=++seq;const {data,error}=await sb.rpc('username_available',{p_username:h});if(my!==seq)return;
+      if(error)return show('bad',errMsg(error));free=!!data;show(free?'ok':'bad',free?`✓ @${h} está livre`:`@${h} já está em uso. Tente outro, como @${h}.${(PF?.name||'').trim().split(/\s+/).pop().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'')||'nails'}`)},300)};
+  inp.oninput=check;check();
+  $('#hNo').onclick=()=>{SHLOCK=false;closeSheet();go('inicio')};
+  $('#hf').onsubmit=async e=>{e.preventDefault();const h=cleanH(inp.value),b=badH(h);if(b)return show('bad',b);
+    ok.disabled=true;ok.textContent='Criando...';
+    const {error}=await sb.rpc('set_my_username',{p_username:h});
+    if(error){ok.disabled=false;ok.textContent='Criar meu @';return show('bad',errMsg(error))}
+    await loadMine();SHLOCK=false;closeSheet();toast(`Pronto! Agora você é @${h} no Instanails.`);rFeed()};
 }
 
 // ----- marcações com @ (igual Instagram) -----
@@ -1180,6 +1213,7 @@ async function openComments(id){
   if($('#cLogin'))$('#cLogin').onclick=()=>authSheet('login','Entre para comentar.',()=>openComments(id));
   const f=$('#cForm');if(f)f.onsubmit=async e=>{
     e.preventDefault();const inp=$('#cBody'),body=inp.value.trim();if(!body)return;
+    if(!DEMO&&!PF?.username_set){closeSheet();return handleSheet()}
     const btn=f.querySelector('button');btn.disabled=true;
     const {error}=await sb.from('post_comments').insert({post_id:id,author_id:U.id,body});
     btn.disabled=false;if(error)return toast(errMsg(error),1);
@@ -1222,6 +1256,7 @@ async function shrinkPhoto(file){
 function newPost(){
   if(needLogin('Entre para postar suas fotos.',newPost))return;
   if(needProfile())return profileSheet();
+  if(!DEMO&&!PF?.username_set)return handleSheet();
   let blob=null;if(MP.key?.startsWith('p:'))stopClip();
   openSheet(`<h3 class="ah">Nova foto</h3>
     <label class="fpick"><input type="file" accept="image/*" id="fFile" hidden><span id="fPickT">📷 Toque para escolher a foto</span><img id="fPrev" alt="Prévia da foto" hidden></label>
@@ -1589,12 +1624,12 @@ ckBanner();
 const I=p=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${p}</svg>`;
 function rMenu(){
   const pts=points(),g=RW.map(r=>r[1]).find(v=>v>pts)||500;
-  $('#meBox').innerHTML=(DEMO?'<p class="demo" style="margin:0 18px 12px">Modo demonstração: os dados ficam só neste aparelho. No site publicado, tudo fica salvo no Supabase.</p>':'')+(U?`<div class="me"><div class="av" style="background:linear-gradient(135deg,#B89559,#78685A)">${esc((PF?.name||U.email||'?')[0].toUpperCase())}</div><div style="flex:1"><b style="font-size:18px">${esc(PF?.name||'Olá!')}</b>${PF?.username?`<div class="meta" style="color:var(--pink)">@${esc(PF.username)}</div>`:''}<div class="meta">${esc(U.email||'')}</div></div></div>
-    <form class="pf" id="pf"><label>Nome<input id="pfName" maxlength="60" autocomplete="name" value="${esc(PF?.name||'')}"></label><label>WhatsApp<input id="pfPhone" type="tel" maxlength="20" autocomplete="tel" value="${esc(PF?.phone||'')}"></label>${DEMO?'':`<label style="grid-column:1/-1">Seu @ no Instanails<input id="pfUser" maxlength="31" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(PF?.username?'@'+PF.username:'')}"></label>`}<button class="btn">Salvar</button></form>
+  $('#meBox').innerHTML=(DEMO?'<p class="demo" style="margin:0 18px 12px">Modo demonstração: os dados ficam só neste aparelho. No site publicado, tudo fica salvo no Supabase.</p>':'')+(U?`<div class="me"><div class="av" style="background:linear-gradient(135deg,#B89559,#78685A)">${esc((PF?.name||U.email||'?')[0].toUpperCase())}</div><div style="flex:1"><b style="font-size:18px">${esc(PF?.name||'Olá!')}</b>${PF?.username_set?`<div class="meta" style="color:var(--pink)">@${esc(PF.username)}</div>`:''}<div class="meta">${esc(U.email||'')}</div></div></div>
+    <form class="pf" id="pf"><label>Nome<input id="pfName" maxlength="60" autocomplete="name" value="${esc(PF?.name||'')}"></label><label>WhatsApp<input id="pfPhone" type="tel" maxlength="20" autocomplete="tel" value="${esc(PF?.phone||'')}"></label>${DEMO?'':`<label style="grid-column:1/-1">Seu @ no Instanails<input id="pfUser" maxlength="31" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@seunome" value="${esc(PF?.username_set?'@'+PF.username:'')}"></label>`}<button class="btn">Salvar</button></form>
     <div class="pts"><span>Seus pontos de fidelidade</span><b>${pts}</b><div class="prog"><i style="width:${Math.min(100,pts/g*100)}%"></i></div><span>${pts>=500?'Todas as recompensas liberadas':`Faltam ${g-pts} pontos para a próxima recompensa`}</span></div>`
    :`<div class="empty" style="padding-top:10px"><b>Bem-vinda!</b>Entre ou crie sua conta para agendar, ver seus horários e juntar pontos.<br><button class="btn" data-login>Entrar ou criar conta</button></div>`);
   const pf=$('#pf');if(pf)pf.onsubmit=async e=>{e.preventDefault();const {error}=await sb.from('profiles').update({name:$('#pfName').value.trim().slice(0,60),phone:$('#pfPhone').value.trim().slice(0,20)}).eq('id',U.id);if(error)return toast(errMsg(error),1);
-    const nu=($('#pfUser')?.value||'').trim().replace(/^@/,'').toLowerCase();if($('#pfUser')&&nu&&nu!==PF?.username){const r=await sb.rpc('set_my_username',{p_username:nu});if(r.error)return toast(errMsg(r.error),1)}
+    const nu=($('#pfUser')?.value||'').trim().replace(/^@/,'').toLowerCase();if($('#pfUser')&&nu&&(nu!==PF?.username||!PF?.username_set)){const r=await sb.rpc('set_my_username',{p_username:nu});if(r.error)return toast(errMsg(r.error),1)}
     await loadMine();rMenu();toast('Dados salvos!')};
   const items=[
     ...(PF?.is_admin?[['Painel do estúdio',I('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h3M8 16h6"/>'),'painel']]:[]),
