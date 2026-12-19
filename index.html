@@ -1184,10 +1184,19 @@ function demoSongs(q){
   const n=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),k=n(q);
   return L.map(([t,a],i)=>({id:900+i,t,a,p:A+(i+1)+'.m4a',u:'https://music.apple.com/br/album/demo/'+(900+i)})).filter(x=>n(x.t+' '+x.a).includes(k));
 }
+async function getJSON(url,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error('status '+r.status);return await r.json()}finally{clearTimeout(t)}}
 async function musicSearch(q){
   if(DEMO)return demoSongs(q);
-  const r=await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=BR&media=music&entity=song&limit=25`);
-  if(!r.ok)throw new Error('busca');const j=await r.json(),seen=new Set();
+  // no iPhone o Safari às vezes bloqueia a Apple direto: aí a busca passa pelo Supabase
+  if(sessionStorage.getItem('musVia')!=='sb'){
+    try{return musFromApple(await getJSON(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=BR&media=music&entity=song&limit=25`,5000))}
+    catch(e){sessionStorage.setItem('musVia','sb')}
+  }
+  const j=await getJSON(`${SB_URL}/functions/v1/music-search?q=${encodeURIComponent(q)}`,10000);
+  return (j.results||[]).filter(x=>x&&MUSRX.test(x.p||'')&&x.t&&x.a).map(x=>({id:x.id,t:String(x.t).slice(0,200),a:String(x.a).slice(0,200),c:ARTRX.test(x.c||'')?x.c:undefined,p:x.p,u:LNKRX.test(x.u||'')?x.u:undefined}));
+}
+function musFromApple(j){
+  const seen=new Set();
   return (j.results||[]).filter(x=>x.previewUrl&&MUSRX.test(x.previewUrl)&&x.trackName&&x.artistName&&!seen.has(x.trackId)&&seen.add(x.trackId))
     .map(x=>({id:x.trackId,t:String(x.trackName).slice(0,200),a:String(x.artistName).slice(0,200),
       c:ARTRX.test(x.artworkUrl100||'')?x.artworkUrl100:undefined,p:x.previewUrl,
