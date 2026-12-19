@@ -234,6 +234,14 @@ nav .badge{position:absolute;top:-2px;left:58%;background:var(--pink);color:#171
 .pmchips button.on{background:var(--pink);border-color:var(--pink);color:#171512}
 .fl{display:block;font-size:14px;color:var(--mute);margin-top:14px}
 .fl input{display:block;width:100%;margin-top:6px;height:50px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--ink);font:inherit;font-size:16px;padding:0 14px}
+.fl select{display:block;width:100%;margin-top:6px;height:50px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--ink);font:inherit;font-size:16px;padding:0 10px}
+.fl textarea{margin-top:6px}
+.fl input,.fl select{color-scheme:dark}
+.fl input:disabled{opacity:.6}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips.wrap{flex-wrap:wrap;overflow:visible;padding:8px 0 0}
+.h2acts{display:flex;gap:16px}
+.ap .h .price{white-space:nowrap}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -302,7 +310,7 @@ nav .badge{position:absolute;top:-2px;left:58%;background:var(--pink);color:#171
 <!-- PAINEL DO ESTÚDIO -->
 <section class="view" id="v-painel">
   <div class="bar" style="padding:14px 10px"><button class="circ" data-go="menu" aria-label="Voltar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></button><h3>Painel do estúdio</h3></div>
-  <div class="seg" id="admSeg" style="margin-top:4px"><button class="on" data-as="dia">Dia</button><button data-as="mes">Mês</button></div>
+  <div class="seg" id="admSeg" style="margin-top:4px"><button class="on" data-as="dia">Dia</button><button data-as="mes">Mês</button><button data-as="cli">Clientes</button><button data-as="aj">Ajustes</button></div>
   <div class="admbar"><button class="circ" id="admPrev" aria-label="Dia anterior"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></button><input type="date" id="admDay" aria-label="Dia"><input type="month" id="admMonth" aria-label="Mês" hidden><button class="circ" id="admNext" aria-label="Próximo dia"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <div id="admBody"></div>
 </section>
@@ -417,7 +425,7 @@ async function loadMine(){
   APS=(a.data||[]).map(x=>({...mapAp(x),paid:paid[x.id]||0}));
   WAIT=w.data||[];
 }
-function mapAp(x){const s=sp(x.starts_at),e=sp(x.ends_at);return {id:x.id,svc:x.service_name,add:x.addon_names||[],price:+x.price,day:s.day,start:s.min,end:e.min,startsAt:x.starts_at,endsAt:x.ends_at,proId:x.professional_id,pro:(PRO.find(p=>p.id===x.professional_id)||{}).n||x.professional_id,quiet:x.quiet,obs:x.notes,rem:x.reminder_min,conf:x.confirmed,status:x.status,client:x.profiles,clientId:x.client_id}}
+function mapAp(x){const s=sp(x.starts_at),e=sp(x.ends_at);return {id:x.id,svc:x.service_name,add:x.addon_names||[],price:+x.price,day:s.day,start:s.min,end:e.min,startsAt:x.starts_at,endsAt:x.ends_at,proId:x.professional_id,pro:(PRO.find(p=>p.id===x.professional_id)||{}).n||x.professional_id,quiet:x.quiet,obs:x.notes,rem:x.reminder_min,conf:x.confirmed,status:x.status,client:x.profiles||(x.guest_name?{name:x.guest_name,phone:x.guest_phone,guest:true}:null),clientId:x.client_id}}
 const points=()=>Math.round(APS.filter(a=>a.status==='done').reduce((s,a)=>s+a.price,0));
 
 // ===== rotas =====
@@ -766,6 +774,7 @@ function methodBars(pays){
 }
 function syncAdmBar(){
   $$('#admSeg button').forEach(b=>b.classList.toggle('on',b.dataset.as===admMode));
+  $('.admbar').hidden=admMode!=='dia'&&admMode!=='mes';
   $('#admDay').hidden=admMode!=='dia';$('#admMonth').hidden=admMode!=='mes';
   $('#admDay').value=admDay;$('#admMonth').value=admMonth;
   $('#admPrev').setAttribute('aria-label',admMode==='dia'?'Dia anterior':'Mês anterior');
@@ -776,20 +785,22 @@ async function rAdmin(){
   if(!admMonth)admMonth=admDay.slice(0,7);
   syncAdmBar();
   $('#admBody').innerHTML=`<div class="loading"><div class="spin"></div>Carregando...</div>`;
-  try{admMode==='dia'?await rAdmDay():await rAdmMonth()}
+  try{await ({dia:rAdmDay,mes:rAdmMonth,cli:rAdmClients,aj:rAdmSettings})[admMode]()}
   catch(e){$('#admBody').innerHTML=`<div class="empty"><b>Ops!</b>${esc(errMsg(e))}<br><button class="btn" id="admRetry">Tentar de novo</button></div>`}
 }
 
 // ----- dia -----
 async function rAdmDay(){
   const day=admDay,start=iso(day,0),end=iso(nextDay(day),0);
-  const [a,w,p]=await Promise.all([
+  const [a,w,p,bl]=await Promise.all([
     sb.from('appointments').select('*, profiles(name, phone)').gte('starts_at',start).lt('starts_at',end).order('starts_at'),
     sb.from('waitlist').select('*, profiles(name, phone)').eq('day',day),
-    sb.from('payments').select(PAYSEL).gte('paid_at',start).lt('paid_at',end).order('paid_at')]);
-  for(const r of [a,w,p])if(r.error)throw r.error;
+    sb.from('payments').select(PAYSEL).gte('paid_at',start).lt('paid_at',end).order('paid_at'),
+    sb.from('time_blocks').select('*').lt('starts_at',end).gte('ends_at',start).order('starts_at')]);
+  for(const r of [a,w,p,bl])if(r.error)throw r.error;
   if(day!==admDay||admMode!=='dia')return;
   ADM=a.data.map(mapAp);ADW=w.data||[];ADP=p.data||[];
+  const blks=(bl.data||[]).filter(x=>Date.parse(x.ends_at)>Date.parse(start));
   const paidOf=id=>ADP.filter(x=>x.appointment_id===id).reduce((s,x)=>s+ +x.amount,0);
   const act=ADM.filter(x=>x.status==='booked'||x.status==='done');
   const clients=new Set(act.map(x=>x.client?.name+'|'+x.client?.phone)).size;
@@ -799,11 +810,12 @@ async function rAdmDay(){
   $('#admBody').innerHTML=`<h2 class="admh">${WDL[d.getDay()]}, ${d.getDate()} de ${MO[d.getMonth()].toLowerCase()}</h2>
    <div class="kpis k3"><div><b>${clients}</b><span>${clients===1?'cliente':'clientes'}</span></div><div><b>${brl(rec)}</b><span>recebido</span></div><div><b>${brl(pend)}</b><span>a receber</span></div></div>
    <h2>Recebido no dia</h2>${methodBars(ADP)}
-   <h2 class="row">Clientes do dia <span class="meta">${act.length} ${act.length===1?'atendimento':'atendimentos'}</span></h2>`+
+   <h2 class="row">Clientes do dia <span class="h2acts"><button class="link" data-blk="new">Bloquear</button><button class="link" data-newap="1">+ Agendar</button></span></h2>`+
+   blks.map(x=>`<div class="ap dim"><b>Bloqueado · ${esc(blkHours(x,day))}</b><div class="meta">${esc(proName(x.professional_id))}${x.reason?' · '+esc(x.reason):''}</div></div>`).join('')+
    (ADM.length?ADM.map(x=>{
      const paid=paidOf(x.id),pays=ADP.filter(y=>y.appointment_id===x.id),st=x.status==='booked'?['Agendado','#D6C1A1','#78685A']:ST[x.status];
      const wa=waLink(x.client?.phone);
-     return `<div class="ap${x.status==='cancelled'?' dim':''}"><div class="h"><div><b style="font-size:17px">${hm(x.start)} · ${esc(x.client?.name||'Sem nome')}</b>
+     return `<div class="ap${x.status==='cancelled'?' dim':''}"><div class="h"><div><b style="font-size:17px">${hm(x.start)} · ${esc(x.client?.name||'Sem nome')}</b>${x.client?.guest?' <span class="meta">· sem cadastro</span>':''}
        <div style="margin-top:2px">${esc(x.svc)}${x.add.length?` <span class="meta">+ ${x.add.map(esc).join(', ')}</span>`:''}</div>
        <div class="meta">com ${esc(x.pro)} · até ${hm(x.end)}${x.client?.phone?` · ${wa?`<a class="link" href="${wa}" target="_blank" rel="noopener">${esc(x.client.phone)}</a>`:esc(x.client.phone)}`:''}</div>
        ${x.obs?`<div class="meta">Obs.: ${esc(x.obs)}</div>`:''}${x.quiet?'<div class="meta">Prefere não conversar</div>':''}</div><span class="price">${brl(x.price)}</span></div>
@@ -821,12 +833,12 @@ async function rAdmMonth(){
   const ym=admMonth,start=iso(monthStart(ym),0),end=iso(monthStart(nextMonth(ym)),0);
   const [p,a]=await Promise.all([
     sb.from('payments').select('amount, method, paid_at, appointment_id').gte('paid_at',start).lt('paid_at',end).order('paid_at'),
-    sb.from('appointments').select('client_id, status').gte('starts_at',start).lt('starts_at',end)]);
+    sb.from('appointments').select('client_id, status, guest_name, guest_phone').gte('starts_at',start).lt('starts_at',end)]);
   for(const r of [p,a])if(r.error)throw r.error;
   if(ym!==admMonth||admMode!=='mes')return;
   const pays=p.data||[],aps=a.data||[];
   const tot=pays.reduce((s,x)=>s+ +x.amount,0);
-  const done=aps.filter(x=>x.status==='done'),clients=new Set(done.map(x=>x.client_id)).size;
+  const done=aps.filter(x=>x.status==='done'),clients=new Set(done.map(x=>x.client_id||'g:'+(digits(x.guest_phone)||(x.guest_name||'').toLowerCase()))).size;
   const byDay={};pays.forEach(x=>{const k=sp(x.paid_at).day;(byDay[k]=byDay[k]||[]).push(x)});
   const days=Object.keys(byDay).sort(),max=Math.max(1,...days.map(k=>byDay[k].reduce((s,x)=>s+ +x.amount,0)));
   const [y,m]=ym.split('-').map(Number);
@@ -871,14 +883,251 @@ function openPay(id){
   };
 }
 
+// ----- utilidades do painel -----
+const t2m=v=>{const [h,m]=String(v||'').split(':').map(Number);return isFinite(h)&&isFinite(m)?h*60+m:null};
+const digits=p=>String(p||'').replace(/\D/g,'');
+const prevDay=k=>{const d=parse(k);d.setDate(d.getDate()-1);return key(d)};
+const fmtDay=k=>{const d=parse(k);return `${WD[d.getDay()]}, ${d.getDate()} ${MS[d.getMonth()]}`};
+const fmtDate=t=>{const d=parse(sp(t).day);return `${d.getDate()} ${MS[d.getMonth()]}`+(d.getFullYear()!==today().getFullYear()?' '+d.getFullYear():'')};
+const proName=id=>id?(PRO.find(p=>p.id===id)?.n||id):'Todas as profissionais';
+const mark=(sel,attr,vals)=>$$(sel+' button').forEach(b=>b.classList.toggle('on',vals.includes(b.dataset[attr])));
+const slug=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30)||'item';
+const APST={booked:'Agendado',done:'Concluído',cancelled:'Cancelado',no_show:'Faltou'};
+function blkHours(x,day){const s=sp(x.starts_at),e=sp(x.ends_at),a=s.day===day?s.min:0,b=e.day===day?e.min:1440;return a===0&&b===1440?'dia inteiro':`${hm(a)} às ${hm(b)}`}
+function blkText(x){
+  const s=sp(x.starts_at),e=sp(x.ends_at);
+  if(s.min===0&&e.min===0){const last=prevDay(e.day);return s.day===last?fmtDay(s.day)+' · dia inteiro':`${fmtDay(s.day)} até ${fmtDay(last)}`}
+  return s.day===e.day?`${fmtDay(s.day)} · ${hm(s.min)} às ${hm(e.min)}`:`${fmtDay(s.day)} ${hm(s.min)} até ${fmtDay(e.day)} ${hm(e.min)}`;
+}
+let CLI=null;
+async function loadProfiles(){if(CLI)return CLI;const {data,error}=await sb.from('profiles').select('*');if(error)throw error;CLI=(data||[]).filter(p=>!p.is_admin);return CLI}
+
+// ----- agendar pela dona (cliente com ou sem cadastro) -----
+function openNewAp(pre={}){
+  CLI=null;
+  const N={client:pre.client||null,svc:SV[0]?.id,add:[],pro:PRO[0]?.id,day:pre.day||admDay||key(today()),t:null};
+  openSheet(`<h3 class="ah">Agendar cliente</h3>
+   <label class="fl">Cliente<input id="nbName" maxlength="60" autocomplete="off" placeholder="Nome da cliente" value="${esc(pre.name||'')}"></label>
+   <div id="nbSug"></div>
+   <label class="fl">WhatsApp<input id="nbPhone" type="tel" maxlength="20" placeholder="(11) 99999-9999" value="${esc(pre.phone||'')}"></label>
+   <p class="meta" id="nbWho" style="margin:6px 0 0"></p>
+   <label class="fl">Serviço<select id="nbSvc">${SV.map(s=>`<option value="${esc(s.id)}">${esc(s.n)} · ${brl(s.p)} · ${s.m} min</option>`).join('')}</select></label>
+   ${ADD.length?`<p class="lbl">Adicionais</p><div class="chips wrap" id="nbAdd">${ADD.map(a=>`<button type="button" data-a="${esc(a.id)}">${esc(a.n)} +${brl(a.p)}</button>`).join('')}</div>`:''}
+   <p class="lbl">Profissional</p><div class="chips wrap" id="nbPro">${PRO.map(p=>`<button type="button" data-p="${esc(p.id)}">${esc(p.n)}</button>`).join('')}</div>
+   <label class="fl">Dia<input type="date" id="nbDay" value="${N.day}"></label>
+   <p class="lbl">Horários livres</p><div id="nbSlots" class="chips wrap"></div>
+   <label class="fl">Ou digite o horário<input type="time" id="nbTime" step="300"></label>
+   <label class="fl">Observação<textarea id="nbObs" maxlength="500" placeholder="Opcional"></textarea></label>
+   <p class="aerr" id="nbErr" role="alert"></p>
+   <button class="cta" id="nbOk" style="width:100%;margin:6px 0 0">Agendar</button>`);
+  const dur=()=>(SV.find(x=>x.id===N.svc)?.m||30)+ADD.filter(a=>N.add.includes(a.id)).reduce((m,a)=>m+a.m,0);
+  const sync=()=>{
+    mark('#nbPro','p',[N.pro]);if($('#nbAdd'))mark('#nbAdd','a',N.add);
+    $('#nbWho').innerHTML=N.client?'Cliente com cadastro · <button class="link" id="nbClr" type="button">trocar</button>':'Sem cadastro: fica salvo só o nome e o WhatsApp.';
+    $('#nbPhone').disabled=!!N.client;
+  };
+  const slots=async()=>{
+    const el=$('#nbSlots'),day=N.day;el.innerHTML='<span class="meta">Buscando horários...</span>';
+    try{await loadBusy(day,true)}catch(e){el.innerHTML=`<span class="meta">${esc(errMsg(e))}</span>`;return}
+    if(day!==N.day||!$('#nbSlots'))return;
+    const h=HRS[parse(day).getDay()];
+    if(!h){el.innerHTML='<span class="meta">O estúdio não abre neste dia. Se quiser mesmo assim, digite o horário abaixo.</span>';return}
+    const busy=BUSY[day].filter(b=>b.pro===N.pro),m=dur(),now=sp(Date.now()),out=[];
+    for(let t=h[0];t+m<=h[1];t+=30){if(day===now.day&&t<now.min-30)continue;if(!busy.some(b=>t<b.e&&t+m>b.s))out.push(t)}
+    if(!out.includes(N.t)&&!$('#nbTime').value)N.t=null;
+    el.innerHTML=out.length?out.map(t=>`<button type="button" data-t="${t}" class="${t===N.t?'on':''}">${hm(t)}</button>`).join(''):'<span class="meta">Sem horário livre com essa profissional. Digite o horário abaixo se quiser encaixar.</span>';
+  };
+  sync();slots();
+  $('#nbName').oninput=async e=>{
+    if(N.client){N.client=null;$('#nbPhone').value='';sync()}
+    const q=e.target.value.trim().toLowerCase(),box=$('#nbSug');
+    if(q.length<2){box.innerHTML='';return}
+    let list=[];try{list=await loadProfiles()}catch(_){}
+    if($('#nbName')?.value.trim().toLowerCase()!==q)return;
+    const qd=digits(q);
+    box.innerHTML=list.filter(p=>(p.name||'').toLowerCase().includes(q)||(qd&&digits(p.phone).includes(qd))).slice(0,5)
+      .map(p=>`<button type="button" class="opt" data-cli="${esc(p.id)}">${esc(p.name||'Sem nome')} <span class="meta">${esc(p.phone||'')}</span></button>`).join('');
+  };
+  $('#nbSug').onclick=e=>{const b=e.target.closest('[data-cli]');const p=b&&CLI?.find(x=>x.id===b.dataset.cli);if(!p)return;
+    N.client=p.id;$('#nbName').value=p.name||'';$('#nbPhone').value=p.phone||'';$('#nbSug').innerHTML='';sync()};
+  $('#nbWho').onclick=e=>{if(e.target.id!=='nbClr')return;N.client=null;$('#nbName').value='';$('#nbPhone').value='';sync();$('#nbName').focus()};
+  $('#nbSvc').onchange=e=>{N.svc=e.target.value;slots()};
+  if($('#nbAdd'))$('#nbAdd').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const id=b.dataset.a;N.add=N.add.includes(id)?N.add.filter(x=>x!==id):[...N.add,id];sync();slots()};
+  $('#nbPro').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;N.pro=b.dataset.p;sync();slots()};
+  $('#nbDay').onchange=e=>{if(e.target.value){N.day=e.target.value;slots()}};
+  $('#nbSlots').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;N.t=+b.dataset.t;$('#nbTime').value='';mark('#nbSlots','t',[b.dataset.t])};
+  $('#nbTime').oninput=e=>{N.t=t2m(e.target.value);mark('#nbSlots','t',[])};
+  $('#nbOk').onclick=async()=>{
+    const err=m=>{$('#nbErr').textContent=m},name=$('#nbName').value.trim(),phone=$('#nbPhone').value.trim();
+    if(!N.client&&!name)return err('Digite o nome da cliente.');
+    if(!N.svc||!N.pro)return err('Escolha o serviço e a profissional.');
+    if(N.t==null)return err('Escolha o horário.');
+    const btn=$('#nbOk');btn.disabled=true;btn.textContent='Agendando...';
+    const {error}=await sb.rpc('admin_book_appointment',{p_client:N.client,p_guest_name:N.client?'':name,p_guest_phone:N.client?'':phone,
+      p_service:N.svc,p_professional:N.pro,p_starts_at:iso(N.day,N.t),p_addons:N.add,p_notes:$('#nbObs').value.trim()});
+    if(error){btn.disabled=false;btn.textContent='Agendar';return err(errMsg(error))}
+    for(const k in BUSY)delete BUSY[k];
+    closeSheet();admDay=N.day;admMode='dia';toast('Cliente agendada!');rAdmin();
+  };
+}
+
+// ----- clientes -----
+let CLQ='',CLS='az',CLD=[];
+async function rAdmClients(){
+  const [p,a,y]=await Promise.all([
+    sb.from('profiles').select('*'),
+    sb.from('appointments').select('*').order('starts_at'),
+    sb.from('payments').select('client_id, appointment_id, amount')]);
+  for(const r of [p,a,y])if(r.error)throw r.error;
+  if(admMode!=='cli')return;
+  CLI=(p.data||[]).filter(x=>!x.is_admin);
+  const M=new Map(),byAp={},now=Date.now();
+  const get=(k,name,phone,id)=>{if(!M.has(k))M.set(k,{k,id,name,phone,aps:[],spent:0});return M.get(k)};
+  CLI.forEach(x=>get('u:'+x.id,x.name,x.phone,x.id));
+  for(const x of a.data||[]){
+    const c=x.client_id?M.get('u:'+x.client_id):get('g:'+(digits(x.guest_phone)||(x.guest_name||'').trim().toLowerCase()),x.guest_name,x.guest_phone,null);
+    if(!c)continue; // agendamentos da própria dona
+    c.aps.push(x);byAp[x.id]=c;
+  }
+  for(const x of y.data||[]){const c=byAp[x.appointment_id]||(x.client_id&&M.get('u:'+x.client_id));if(c)c.spent+=+x.amount}
+  for(const c of M.values()){
+    const past=c.aps.filter(x=>x.status==='done'||(x.status==='booked'&&Date.parse(x.ends_at)<now));
+    c.visits=c.aps.filter(x=>x.status==='done').length;
+    c.faltas=c.aps.filter(x=>x.status==='no_show').length;
+    c.last=past.length?past[past.length-1].starts_at:null;
+    c.next=c.aps.find(x=>x.status==='booked'&&Date.parse(x.starts_at)>now)?.starts_at||null;
+  }
+  CLD=[...M.values()];
+  $('#admBody').innerHTML=`<div class="kpis k3" style="margin-top:4px"><div><b>${CLD.length}</b><span>${CLD.length===1?'cliente':'clientes'}</span></div><div><b>${CLD.filter(c=>c.next).length}</b><span>com horário marcado</span></div><div><b>${brl(CLD.reduce((s,c)=>s+c.spent,0))}</b><span>já pagaram</span></div></div>
+   <label class="fl" style="margin:14px 18px 0"><span class="sr">Buscar cliente</span><input id="clQ" type="search" placeholder="Buscar por nome ou telefone" value="${esc(CLQ)}"></label>
+   <div class="chips" id="clSort">${[['az','A–Z'],['gasto','Quem mais gasta'],['sumidas','Sumidas há +30 dias']].map(([k,t])=>`<button data-cs="${k}" class="${k===CLS?'on':''}">${t}</button>`).join('')}</div>
+   <div id="clList" style="margin-top:10px"></div>`;
+  listClients();
+}
+function listClients(){
+  const q=CLQ.trim().toLowerCase(),qd=digits(q),now=Date.now();
+  let l=CLD.filter(c=>!q||(c.name||'').toLowerCase().includes(q)||(qd&&digits(c.phone).includes(qd)));
+  if(CLS==='az')l.sort((a,b)=>(a.name||'').localeCompare(b.name||'','pt'));
+  if(CLS==='gasto')l.sort((a,b)=>b.spent-a.spent);
+  if(CLS==='sumidas')l=l.filter(c=>c.last&&!c.next&&now-Date.parse(c.last)>30*864e5).sort((a,b)=>Date.parse(a.last)-Date.parse(b.last));
+  $('#clList').innerHTML=l.length?`<div class="info">${l.map(c=>`<button class="dayrow" data-ck="${esc(c.k)}"><span style="flex:1;text-align:left;min-width:0"><b>${esc(c.name||'Sem nome')}</b>${c.id?'':' <span class="meta">· sem cadastro</span>'}<span class="meta" style="display:block">${c.visits} ${c.visits===1?'atendimento':'atendimentos'}${c.last?' · última vez '+fmtDate(c.last):''}${c.next?' · volta '+fmtDate(c.next):''}</span></span><b class="price">${brl(c.spent)}</b></button>`).join('')}</div>`
+    :`<div class="empty" style="padding:16px 24px"><b>${CLS==='sumidas'&&!q?'Ninguém sumido':'Nenhuma cliente encontrada'}</b>${CLS==='sumidas'&&!q?'Todas as clientes vieram no último mês ou já têm horário marcado.':'Confira o nome ou o telefone.'}</div>`;
+}
+function openClient(k){
+  const c=CLD.find(x=>x.k===k);if(!c)return;
+  const wa=waLink(c.phone),hist=[...c.aps].reverse().slice(0,20);
+  openSheet(`<h3 class="ah">${esc(c.name||'Sem nome')}</h3>
+   <p class="meta" style="margin:0">${c.phone?esc(c.phone):'Sem telefone'}${c.id?'':' · sem cadastro'}</p>
+   <div class="kpis k3" style="margin:14px 0 0"><div><b>${c.visits}</b><span>${c.visits===1?'atendimento':'atendimentos'}</span></div><div><b>${brl(c.spent)}</b><span>já pagou</span></div><div><b>${c.faltas}</b><span>${c.faltas===1?'falta':'faltas'}</span></div></div>
+   <div style="display:flex;gap:10px;margin-top:14px">${wa?`<a class="cta ghost" href="${wa}" target="_blank" rel="noopener" style="margin:0;flex:1;width:auto;display:flex;align-items:center;justify-content:center;font-size:16px;height:50px;text-decoration:none">WhatsApp</a>`:''}<button class="cta" id="clBook" style="margin:0;flex:1;width:auto;font-size:16px;height:50px">Agendar</button></div>
+   <p class="lbl">Histórico</p>
+   ${hist.length?hist.map(x=>{const s=sp(x.starts_at);return `<div class="reward" style="padding:12px 0"><span>${esc(x.service_name)}<br><span class="meta">${fmtDay(s.day)} · ${hm(s.min)} · ${APST[x.status]||x.status}</span></span><b class="price">${brl(+x.price)}</b></div>`}).join(''):'<p class="meta">Nenhum atendimento ainda.</p>'}`);
+  $('#clBook').onclick=()=>openNewAp({client:c.id,name:c.name,phone:c.phone,day:key(today())});
+}
+
+// ----- ajustes: bloqueios, serviços e adicionais -----
+let ADB=[],ADS=[],ADA=[];
+async function rAdmSettings(){
+  const [b,s,a]=await Promise.all([
+    sb.from('time_blocks').select('*').gte('ends_at',new Date().toISOString()).order('starts_at'),
+    sb.from('services').select('*').order('sort'),
+    sb.from('addons').select('*').order('sort')]);
+  for(const r of [b,s,a])if(r.error)throw r.error;
+  if(admMode!=='aj')return;
+  ADB=b.data||[];ADS=s.data||[];ADA=a.data||[];
+  const row=(k,x)=>`<button class="dayrow" data-edit="${k}:${esc(x.id)}"${x.active?'':' style="opacity:.55"'}><span style="flex:1;text-align:left;min-width:0"><b>${esc(x.name)}</b>${x.active?'':' <span class="meta">· oculto</span>'}<span class="meta" style="display:block">${k==='svc'?esc(x.category)+' · ':''}${x.minutes} min</span></span><b class="price">${brl(+x.price)}</b></button>`;
+  $('#admBody').innerHTML=`<h2 class="row" style="margin-top:8px">Bloqueios e folgas <button class="link" data-blk="new">+ Bloquear</button></h2>
+   <p class="meta" style="margin:-4px 18px 12px">Horário bloqueado some da agenda das clientes.</p>
+   ${ADB.length?`<div class="info">${ADB.map(x=>`<div class="dayrow"><span style="flex:1;min-width:0"><b>${esc(blkText(x))}</b><span class="meta" style="display:block">${esc(proName(x.professional_id))}${x.reason?' · '+esc(x.reason):''}</span></span><button class="xbtn" data-bdel="${esc(x.id)}" aria-label="Remover bloqueio">✕</button></div>`).join('')}</div>`:`<p class="note" style="margin-top:0">Nenhum bloqueio marcado.</p>`}
+   <h2 class="row">Serviços <button class="link" data-edit="svc:new">+ Novo</button></h2>
+   <p class="meta" style="margin:-4px 18px 12px">Toque para mudar preço, duração ou esconder do site.</p>
+   <div class="info">${ADS.map(x=>row('svc',x)).join('')}</div>
+   <h2 class="row">Adicionais <button class="link" data-edit="add:new">+ Novo</button></h2>
+   ${ADA.length?`<div class="info">${ADA.map(x=>row('add',x)).join('')}</div>`:'<p class="note" style="margin-top:0">Nenhum adicional.</p>'}`;
+}
+function openBlock(){
+  const S={pro:null,full:true},d0=admDay||key(today());
+  openSheet(`<h3 class="ah">Bloquear horário</h3><p class="meta" style="margin:0">Folga, férias, médico ou qualquer horário em que não vai atender.</p>
+   <p class="lbl">Quem não vai atender</p><div class="chips wrap" id="bkPro"><button type="button" data-p="" class="on">Todas</button>${PRO.map(p=>`<button type="button" data-p="${esc(p.id)}">${esc(p.n)}</button>`).join('')}</div>
+   <div class="f2"><label class="fl">De<input type="date" id="bkFrom" value="${d0}"></label><label class="fl">Até<input type="date" id="bkTo" value="${d0}"></label></div>
+   <button class="tog" id="bkFull" type="button" style="width:100%"><span>Dia inteiro</span><span class="sw on"></span></button>
+   <div class="f2" id="bkHours" hidden><label class="fl">Das<input type="time" id="bkS" value="12:00" step="300"></label><label class="fl">Até as<input type="time" id="bkE" value="14:00" step="300"></label></div>
+   <label class="fl">Motivo (opcional)<input id="bkWhy" maxlength="120" placeholder="Ex.: férias, curso, médico"></label>
+   <p class="aerr" id="bkErr" role="alert"></p>
+   <button class="cta" id="bkOk" style="width:100%;margin:6px 0 0">Bloquear</button>`);
+  $('#bkPro').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;S.pro=b.dataset.p||null;mark('#bkPro','p',[b.dataset.p])};
+  $('#bkFull').onclick=()=>{S.full=!S.full;$('#bkFull .sw').classList.toggle('on',S.full);$('#bkHours').hidden=S.full};
+  $('#bkFrom').onchange=e=>{if($('#bkTo').value<e.target.value)$('#bkTo').value=e.target.value};
+  $('#bkOk').onclick=async()=>{
+    const err=m=>{$('#bkErr').textContent=m},from=$('#bkFrom').value,to=$('#bkTo').value;
+    if(!from||!to)return err('Escolha as datas.');
+    if(to<from)return err('A data final é antes da inicial.');
+    const days=[];for(let d=from;d<=to;d=nextDay(d)){days.push(d);if(days.length>92)return err('Bloqueie no máximo 3 meses de uma vez.')}
+    let rows;
+    if(S.full)rows=[{starts_at:iso(from,0),ends_at:iso(nextDay(to),0)}];
+    else{const s=t2m($('#bkS').value),e=t2m($('#bkE').value);if(s==null||e==null||e<=s)return err('O horário final precisa ser depois do inicial.');rows=days.map(d=>({starts_at:iso(d,s),ends_at:iso(d,e)}))}
+    rows=rows.map(r=>({...r,professional_id:S.pro,reason:$('#bkWhy').value.trim()}));
+    const btn=$('#bkOk');btn.disabled=true;btn.textContent='Salvando...';
+    const {error}=await sb.from('time_blocks').insert(rows);
+    if(error){btn.disabled=false;btn.textContent='Bloquear';return err(errMsg(error))}
+    for(const k in BUSY)delete BUSY[k];
+    const {data:aps}=await sb.from('appointments').select('*').eq('status','booked').lt('starts_at',rows[rows.length-1].ends_at).gte('ends_at',rows[0].starts_at);
+    const hit=(aps||[]).filter(a=>(!S.pro||a.professional_id===S.pro)&&rows.some(r=>Date.parse(a.starts_at)<Date.parse(r.ends_at)&&Date.parse(a.ends_at)>Date.parse(r.starts_at)));
+    closeSheet();rAdmin();
+    if(!hit.length)return toast('Horário bloqueado!');
+    openSheet(`<h3 class="ah">Horário bloqueado</h3><p class="meta">Atenção: ${hit.length===1?'1 cliente já estava agendada':hit.length+' clientes já estavam agendadas'} nesse período. O agendamento continua valendo: avise e remarque se precisar.</p><button class="cta" id="no" style="width:100%;margin:16px 0 0">Entendi</button>`);
+    $('#no').onclick=closeSheet;
+  };
+}
+function openItem(spec){
+  const i=spec.indexOf(':'),k=spec.slice(0,i),id=spec.slice(i+1),list=k==='svc'?ADS:ADA,x=id==='new'?null:list.find(v=>v.id===id);
+  if(id!=='new'&&!x)return;
+  const st={active:x?x.active:true,featured:x?!!x.featured:false},cats=CATS.slice(1);
+  openSheet(`<h3 class="ah">${x?'Editar':'Novo'} ${k==='svc'?'serviço':'adicional'}</h3>
+   <label class="fl">Nome<input id="itName" maxlength="60" value="${esc(x?.name||'')}"></label>
+   ${k==='svc'?`<label class="fl">Descrição<textarea id="itDesc" maxlength="200">${esc(x?.description||'')}</textarea></label>
+   <label class="fl">Categoria<select id="itCat">${cats.map(c=>`<option${(x?.category||cats[0])===c?' selected':''}>${esc(c)}</option>`).join('')}</select></label>`:''}
+   <div class="f2"><label class="fl">Preço (R$)<input id="itPrice" inputmode="decimal" placeholder="0,00" value="${x?(+x.price).toFixed(2).replace('.',','):''}"></label><label class="fl">Duração (min)<input id="itMin" inputmode="numeric" placeholder="${k==='svc'?40:15}" value="${x?x.minutes:''}"></label></div>
+   <button class="tog" id="itAct" type="button" style="width:100%"><span>Aparece no site</span><span class="sw${st.active?' on':''}"></span></button>
+   ${k==='svc'?`<button class="tog" id="itFeat" type="button" style="width:100%"><span>Marcar como destaque</span><span class="sw${st.featured?' on':''}"></span></button>`:''}
+   <p class="aerr" id="itErr" role="alert"></p>
+   <button class="cta" id="itOk" style="width:100%;margin:6px 0 0">Salvar</button>`);
+  $('#itAct').onclick=()=>{st.active=!st.active;$('#itAct .sw').classList.toggle('on',st.active)};
+  if($('#itFeat'))$('#itFeat').onclick=()=>{st.featured=!st.featured;$('#itFeat .sw').classList.toggle('on',st.featured)};
+  $('#itOk').onclick=async()=>{
+    const err=m=>{$('#itErr').textContent=m},name=$('#itName').value.trim(),rawP=$('#itPrice').value.trim(),price=num(rawP),min=Number($('#itMin').value);
+    const [lo,hi]=k==='svc'?[5,480]:[0,240];
+    if(!name)return err('Digite o nome.');
+    if(!rawP||price<0)return err('Digite o preço.');
+    if(!Number.isInteger(min)||min<lo||min>hi)return err(`A duração precisa ser entre ${lo} e ${hi} minutos.`);
+    const row={name,price,minutes:min,active:st.active};
+    if(k==='svc')Object.assign(row,{description:$('#itDesc').value.trim(),category:$('#itCat').value,featured:st.featured});
+    if(!x)Object.assign(row,{id:slug(name)+'-'+Math.random().toString(36).slice(2,6),sort:Math.max(0,...list.map(v=>v.sort||0))+1});
+    const btn=$('#itOk');btn.disabled=true;btn.textContent='Salvando...';
+    const t=k==='svc'?'services':'addons';
+    const {error}=x?await sb.from(t).update(row).eq('id',x.id):await sb.from(t).insert(row);
+    if(error){btn.disabled=false;btn.textContent='Salvar';return err(errMsg(error))}
+    closeSheet();await loadCatalog();toast(x?'Salvo!':'Criado!');rAdmin();
+  };
+}
+
 // ----- eventos -----
 $('#admSeg').addEventListener('click',e=>{const b=e.target.closest('[data-as]');if(b&&b.dataset.as!==admMode){admMode=b.dataset.as;if(admMode==='mes')admMonth=admDay.slice(0,7);rAdmin()}});
 $('#admDay').addEventListener('change',e=>{if(e.target.value){admDay=e.target.value;rAdmin()}});
 $('#admMonth').addEventListener('change',e=>{if(/^\d{4}-\d{2}$/.test(e.target.value)){admMonth=e.target.value;rAdmin()}});
 $('#admPrev').onclick=()=>{if(admMode==='dia'){const d=parse(admDay);d.setDate(d.getDate()-1);admDay=key(d)}else admMonth=prevMonth(admMonth);rAdmin()};
 $('#admNext').onclick=()=>{if(admMode==='dia')admDay=nextDay(admDay);else admMonth=nextMonth(admMonth);rAdmin()};
+$('#admBody').addEventListener('input',e=>{if(e.target.id==='clQ'){CLQ=e.target.value;listClients()}});
 $('#admBody').addEventListener('click',async e=>{
   if(e.target.id==='admRetry')return rAdmin();
+  if(e.target.closest('[data-newap]'))return openNewAp({day:admDay});
+  if(e.target.closest('[data-blk]'))return openBlock();
+  const ed=e.target.closest('[data-edit]');if(ed)return openItem(ed.dataset.edit);
+  const ck=e.target.closest('[data-ck]');if(ck)return openClient(ck.dataset.ck);
+  const cs=e.target.closest('[data-cs]');if(cs){CLS=cs.dataset.cs;mark('#clSort','cs',[CLS]);return listClients()}
+  const bd=e.target.closest('[data-bdel]');
+  if(bd){openSheet(`<h3 style="margin:0 0 8px">Remover este bloqueio?</h3><p class="meta">O horário volta a aparecer para as clientes.</p><button class="cta" id="yes" style="width:100%;margin:16px 0 0">Sim, remover</button><button class="cta ghost" id="no" style="width:100%;margin:10px 0 0">Manter</button>`);
+    $('#no').onclick=closeSheet;$('#yes').onclick=async()=>{const {error}=await sb.from('time_blocks').delete().eq('id',bd.dataset.bdel);closeSheet();if(error)return toast(errMsg(error),1);for(const k in BUSY)delete BUSY[k];toast('Bloqueio removido.');rAdmin()};return}
   const gd=e.target.closest('[data-goday]');if(gd){admDay=gd.dataset.goday;admMode='dia';return rAdmin()}
   const pb=e.target.closest('[data-pay]');if(pb)return openPay(pb.dataset.pay);
   const pd=e.target.closest('[data-pdel]');
@@ -896,7 +1145,7 @@ let DEMO=false;
 function demoClient(){
   const K='bellaNailsDemo';let D=null;
   try{D=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
-  D=D||{users:[],aps:[],wait:[],sess:null};D.pay=D.pay||[];
+  D=D||{users:[],aps:[],wait:[],sess:null};D.pay=D.pay||[];D.blocks=D.blocks||[];
   const put=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}};
   const rid=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
   const S=(id,name,description,category,tag,price,minutes,art_color,art_style,featured,sort)=>({id,name,description,category,tag,price,minutes,art_color,art_style,featured,active:true,sort});
@@ -915,6 +1164,7 @@ function demoClient(){
     appointments:()=>D.aps.filter(mine).map(a=>({...a,profiles:prof(a.client_id)})),
     waitlist:()=>D.wait.filter(mine).map(w=>({...w,profiles:prof(w.client_id)})),
     payments:()=>me()?.admin?D.pay.map(x=>({...x,client:prof(x.client_id)})):[],
+    time_blocks:()=>me()?.admin?D.blocks:[],
   };
   const cmp=(a,b)=>{const x=Date.parse(a),y=Date.parse(b);return isNaN(x)||isNaN(y)?(a<b?-1:a>b?1:0):x-y};
   const ok=data=>({data,error:null}),bad=message=>({data:null,error:{message}});
@@ -933,6 +1183,11 @@ function demoClient(){
       if(op==='delete'&&t==='payments'){if(!u.admin)return bad('Sem permissão.');D.pay=D.pay.filter(x=>!pass(x));put();return ok(null)}
       if(op==='update'&&t==='profiles'){Object.assign(u,{name:body.name??u.name,phone:body.phone??u.phone});put();return ok(null)}
       if(op==='update'&&t==='appointments'){if(!u.admin)return bad('Sem permissão.');D.aps.filter(pass).forEach(a=>a.status=body.status);put();return ok(null)}
+      if((t==='time_blocks'||t==='services'||t==='addons')&&!u.admin)return bad('Sem permissão.');
+      if(op==='insert'&&t==='time_blocks'){[].concat(body).forEach(x=>D.blocks.push({id:rid(),created_at:new Date().toISOString(),reason:'',professional_id:null,...x}));put();return ok(null)}
+      if(op==='delete'&&t==='time_blocks'){D.blocks=D.blocks.filter(x=>!pass(x));put();return ok(null)}
+      if(op==='insert'&&(t==='services'||t==='addons')){[].concat(body).forEach(x=>CAT[t].push({art_color:'nude',art_style:'',tag:null,featured:false,description:'',...x}));return ok(null)}
+      if(op==='update'&&(t==='services'||t==='addons')){CAT[t].filter(pass).forEach(x=>Object.assign(x,body));return ok(null)}
       if(op==='delete'&&t==='waitlist'){D.wait=D.wait.filter(w=>!(pass(w)&&(w.client_id===u.id||u.admin)));put();return ok(null)}
       return bad('Operação indisponível na demonstração.');
     }
@@ -941,7 +1196,9 @@ function demoClient(){
   async function rpc(name,a){
     await new Promise(r=>setTimeout(r,250));
     const u=me();
-    if(name==='busy_slots'){const s=Date.parse(a.p_day+'T00:00:00'+OFF),e=s+864e5;return ok(D.aps.filter(x=>x.status==='booked'&&Date.parse(x.starts_at)<e&&Date.parse(x.ends_at)>s).map(x=>({professional_id:x.professional_id,starts_at:x.starts_at,ends_at:x.ends_at})))}
+    const blocked=(pro,st,en)=>D.blocks.some(b=>(!b.professional_id||b.professional_id===pro)&&Date.parse(b.starts_at)<en&&Date.parse(b.ends_at)>st);
+    if(name==='busy_slots'){const s=Date.parse(a.p_day+'T00:00:00'+OFF),e=s+864e5;return ok(D.aps.filter(x=>x.status==='booked'&&Date.parse(x.starts_at)<e&&Date.parse(x.ends_at)>s).map(x=>({professional_id:x.professional_id,starts_at:x.starts_at,ends_at:x.ends_at}))
+      .concat(D.blocks.filter(b=>Date.parse(b.starts_at)<e&&Date.parse(b.ends_at)>s).flatMap(b=>CAT.professionals.filter(p=>!b.professional_id||p.id===b.professional_id).map(p=>({professional_id:p.id,starts_at:b.starts_at,ends_at:b.ends_at})))))}
     if(!u)return bad('Faça login para agendar.');
     if(name==='book_appointment'){
       const s=CAT.services.find(x=>x.id===a.p_service);if(!s)return bad('Serviço indisponível.');
@@ -950,8 +1207,19 @@ function demoClient(){
       if(st<Date.now()+9e5)return bad('Escolha um horário futuro.');
       const loc=sp(st),h=CAT.opening_hours[parse(loc.day).getDay()];
       if(h.open_min==null||loc.min<h.open_min||loc.min+(en-st)/6e4>h.close_min)return bad('Fora do horário de atendimento.');
+      if(blocked(a.p_professional,st,en))return bad('Esse horário não está disponível. Escolha outro.');
       if(D.aps.some(x=>x.status==='booked'&&x.professional_id===a.p_professional&&Date.parse(x.starts_at)<en&&Date.parse(x.ends_at)>st))return bad('Esse horário acabou de ser reservado. Escolha outro.');
       const row={id:rid(),client_id:u.id,service_id:s.id,professional_id:a.p_professional,addon_ids:ad.map(x=>x.id),addon_names:ad.map(x=>x.name),service_name:s.name,price:s.price+ad.reduce((m,x)=>m+x.price,0),starts_at:new Date(st).toISOString(),ends_at:new Date(en).toISOString(),quiet:!!a.p_quiet,notes:(a.p_notes||'').slice(0,500),reminder_min:null,confirmed:false,status:'booked',created_at:new Date().toISOString()};
+      D.aps.push(row);put();return ok(row);
+    }
+    if(name==='admin_book_appointment'){
+      if(!u.admin)return bad('Sem permissão.');
+      if(!a.p_client&&!(a.p_guest_name||'').trim())return bad('Informe o nome da cliente.');
+      const s=CAT.services.find(x=>x.id===a.p_service);if(!s)return bad('Serviço não encontrado.');
+      const ad=CAT.addons.filter(x=>(a.p_addons||[]).includes(x.id)&&x.id!==s.id);
+      const st=Date.parse(a.p_starts_at),en=st+(s.minutes+ad.reduce((m,x)=>m+x.minutes,0))*6e4;
+      if(D.aps.some(x=>x.status==='booked'&&x.professional_id===a.p_professional&&Date.parse(x.starts_at)<en&&Date.parse(x.ends_at)>st))return bad('Essa profissional já tem cliente nesse horário.');
+      const row={id:rid(),client_id:a.p_client||null,guest_name:a.p_client?'':a.p_guest_name.trim(),guest_phone:a.p_client?'':(a.p_guest_phone||'').trim(),service_id:s.id,professional_id:a.p_professional,addon_ids:ad.map(x=>x.id),addon_names:ad.map(x=>x.name),service_name:s.name,price:s.price+ad.reduce((m,x)=>m+x.price,0),starts_at:new Date(st).toISOString(),ends_at:new Date(en).toISOString(),quiet:false,notes:(a.p_notes||'').slice(0,500),reminder_min:null,confirmed:false,status:'booked',created_at:new Date().toISOString()};
       D.aps.push(row);put();return ok(row);
     }
     const ap=D.aps.find(x=>x.id===a.p_id);
