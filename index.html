@@ -195,6 +195,9 @@ nav .badge{position:absolute;top:-2px;left:58%;background:var(--pink);color:#171
 #af input:focus,.pf input:focus{border-color:var(--gold);outline:none}
 .aerr{color:#e09a7a;font-size:14px;min-height:20px;margin:10px 0 0}
 .al{display:block;margin:16px auto 0;min-height:40px}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;height:56px;margin:8px 0 0;border-radius:30px;background:#fff;color:#1f1f1f;font-weight:700;font-size:17px}
+.gbtn:disabled{opacity:.6}
+.gor{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:14px;margin:16px 0 4px}.gor::before,.gor::after{content:'';flex:1;border-top:1px solid var(--line)}
 .aswitch{text-align:center;color:var(--mute);font-size:15px;margin:10px 0 0}
 .pf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px;margin:0 18px 6px;align-items:end}
 .pf .btn{grid-column:1/-1;height:44px;margin-top:12px}
@@ -469,6 +472,7 @@ function go(v){
   const nv={servicos:'inicio',agendar:'inicio',painel:'menu'}[v]||v;$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===nv));
   if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
   scrollTo(0,0);
+  if(needProfile())profileSheet();
 }
 const cur=()=>($('.view.on')||{id:'v-inicio'}).id.slice(2);
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){closeSheet();go(g.dataset.go)}});
@@ -575,7 +579,8 @@ $('#slots').addEventListener('click',async e=>{
 // ===== janela de baixo =====
 const sheet=$('#sheet'),scrim=$('#scrim');
 function openSheet(h){sheet.innerHTML='<div class="grab"></div>'+h;sheet.classList.add('on');scrim.classList.add('on')}
-function closeSheet(){sheet.classList.remove('on');scrim.classList.remove('on')}
+let SHLOCK=false;
+function closeSheet(){if(SHLOCK)return;sheet.classList.remove('on');scrim.classList.remove('on')}
 scrim.addEventListener('click',closeSheet);
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 
@@ -622,13 +627,13 @@ let AFTER=null;
 function authSheet(mode,msg,after){
   if(after!==undefined)AFTER=after;
   const F={
-    login:`<h3 class="ah">Entrar</h3>${msg?`<p class="meta">${esc(msg)}</p>`:''}
+    login:`<h3 class="ah">Entrar</h3>${msg?`<p class="meta">${esc(msg)}</p>`:''}<button type="button" class="gbtn" data-google><svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continuar com Google</button><div class="gor"><span>ou com e-mail</span></div>
       <form id="af" novalidate><label>E-mail<input id="aEmail" type="email" autocomplete="email" inputmode="email" required></label>
       <label>Senha<input id="aPass" type="password" autocomplete="current-password" required minlength="6"></label>
       <p class="aerr" id="aErr" role="alert"></p><button class="cta" style="width:100%;margin:6px 0 0">Entrar</button></form>
       <button class="link al" data-am="forgot">Esqueci minha senha</button>
       <p class="aswitch">Ainda não tem conta? <button class="link" data-am="signup">Criar conta</button></p>`,
-    signup:`<h3 class="ah">Criar conta</h3>${msg?`<p class="meta">${esc(msg)}</p>`:''}
+    signup:`<h3 class="ah">Criar conta</h3>${msg?`<p class="meta">${esc(msg)}</p>`:''}<button type="button" class="gbtn" data-google><svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continuar com Google</button><div class="gor"><span>ou com e-mail</span></div>
       <form id="af" novalidate><label>Seu nome<input id="aName" autocomplete="name" required maxlength="60"></label>
       <label>WhatsApp<input id="aPhone" type="tel" autocomplete="tel" inputmode="tel" placeholder="(11) 90000-0000" maxlength="20"></label>
       <label>E-mail<input id="aEmail" type="email" autocomplete="email" inputmode="email" required></label>
@@ -645,6 +650,7 @@ function authSheet(mode,msg,after){
   };
   openSheet((DEMO?'<p class="demo">Modo demonstração: use qualquer e-mail e senha. A primeira conta criada vira a dona do estúdio.</p>':'')+F[mode]);
   sheet.querySelectorAll('[data-am]').forEach(b=>b.onclick=()=>authSheet(b.dataset.am));
+  const gb=sheet.querySelector('[data-google]');if(gb)gb.onclick=()=>googleLogin(gb);
   const f=$('#af'),err=t=>{$('#aErr').textContent=t};
   f.onsubmit=async e=>{
     e.preventDefault();err('');
@@ -674,9 +680,51 @@ function authSheet(mode,msg,after){
     finally{if(btn.isConnected){btn.disabled=false;btn.textContent=old}}
   };
 }
+// ----- entrar com Google -----
+async function googleLogin(btn){
+  btn.disabled=true;
+  try{sessionStorage.setItem('authBack',JSON.stringify({v:cur(),B}))}catch(e){}
+  const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:'select_account'}}});
+  if(error){btn.disabled=false;$('#aErr').textContent=/provider is not enabled|Unsupported provider/i.test(error.message)?'O login com Google ainda não foi ativado. Use o e-mail por enquanto.':errMsg(error)}
+  else if(DEMO){btn.disabled=false;closeSheet();toast('Que bom te ver!')}
+}
+function backAfterGoogle(){
+  let st=null;try{st=JSON.parse(sessionStorage.getItem('authBack')||'null');sessionStorage.removeItem('authBack')}catch(e){}
+  if(!st)return null;if(st.B&&st.B.svc)B=st.B;return st.v||null;
+}
+
+// ----- completar cadastro (quem entrou pelo Google ou criou conta sem WhatsApp) -----
+const needProfile=()=>!!(U&&PF&&!PF.is_admin&&(digits(PF.phone).length<10||!(PF.name||'').trim()));
+function fmtPhone(v){const d=digits(v).slice(0,11);if(d.length<3)return d;if(d.length<7)return `(${d.slice(0,2)}) ${d.slice(2)}`;return `(${d.slice(0,2)}) ${d.slice(2,d.length-4)}-${d.slice(-4)}`}
+function profileSheet(){
+  if(SHLOCK)return;
+  const nm=(PF?.name||U?.user_metadata?.full_name||U?.user_metadata?.name||'').trim();
+  SHLOCK=false;
+  openSheet(`<h3 class="ah">Complete seu cadastro</h3><p class="meta">Falta pouco! Confirme seu nome e coloque seu WhatsApp. A Raquel usa ele para confirmar seus horários.</p>
+    <form id="af" novalidate><label>Seu nome<input id="cName" autocomplete="name" required maxlength="60" value="${esc(nm)}"></label>
+    <label>WhatsApp<input id="cPhone" type="tel" autocomplete="tel" inputmode="tel" placeholder="(11) 90000-0000" maxlength="16" value="${esc(fmtPhone(PF?.phone||''))}"></label>
+    <p class="aerr" id="aErr" role="alert"></p><button class="cta" style="width:100%;margin:6px 0 0">Salvar e continuar</button></form>
+    <p class="aswitch"><button class="link" id="cOut">Sair da conta</button></p>`);
+  SHLOCK=true;
+  const ph=$('#cPhone');ph.oninput=()=>{ph.value=fmtPhone(ph.value)};
+  if(!nm)$('#cName').focus();
+  $('#cOut').onclick=async()=>{SHLOCK=false;closeSheet();await sb.auth.signOut();toast('Você saiu da conta.');go('inicio')};
+  $('#af').onsubmit=async e=>{
+    e.preventDefault();const err=t=>{$('#aErr').textContent=t};err('');
+    const name=$('#cName').value.trim().slice(0,60),phone=ph.value.trim();
+    if(!name)return err('Digite seu nome.');
+    if(digits(phone).length<10)return err('Digite seu WhatsApp com DDD. Ex.: (11) 91234-5678');
+    const btn=e.target.querySelector('.cta');btn.disabled=true;btn.textContent='Salvando...';
+    const {error}=await sb.from('profiles').update({name,phone}).eq('id',U.id);
+    if(error){btn.disabled=false;btn.textContent='Salvar e continuar';return err(errMsg(error))}
+    await loadMine();SHLOCK=false;closeSheet();toast(`Tudo certo, ${name.split(/\s+/)[0]}! Bem-vinda.`);go(cur());runAfter();
+  };
+}
 function runAfter(){const f=AFTER;AFTER=null;if(f)setTimeout(f,50)}
 async function onAuth(ev,session){
   const was=U?.id;U=session?.user||null;
+  if(!U&&SHLOCK){SHLOCK=false;closeSheet()}
+  if(U&&(ev==='SIGNED_IN'||ev==='INITIAL_SESSION')){const v=backAfterGoogle();if(v){await loadMine();go(v);return}}
   if(ev==='PASSWORD_RECOVERY'){authSheet('newpass');}
   if(U?.id!==was||ev==='INITIAL_SESSION'){await loadMine();go(cur())}
 }
@@ -1378,6 +1426,8 @@ function demoClient(){
       D.users.push(u);D.sess=u.id;put();setTimeout(()=>emit('SIGNED_IN'),0);return ok({user:{id:u.id,email,identities:[{}]},session:{}})},
     async signInWithPassword({email}){await new Promise(r=>setTimeout(r,300));const u=D.users.find(x=>x.email===email.toLowerCase());
       if(!u)return bad('Invalid login credentials');D.sess=u.id;put();setTimeout(()=>emit('SIGNED_IN'),0);return ok({})},
+    async signInWithOAuth(){await new Promise(r=>setTimeout(r,300));const u={id:rid(),email:'google'+D.users.length+'@gmail.com',name:'Ana Google',phone:'',admin:!D.users.length,google:true};
+      D.users.push(u);D.sess=u.id;put();setTimeout(()=>emit('SIGNED_IN'),0);return ok({})},
     async signOut(){D.sess=null;put();setTimeout(()=>emit('SIGNED_OUT'),0);return {error:null}},
     async resetPasswordForEmail(){return {error:null}},
     async updateUser(){return {error:null}},
@@ -1389,6 +1439,11 @@ function demoClient(){
 (async()=>{
   if(/claude|anthropic/i.test(location.hostname)){sb=demoClient();DEMO=true} // dentro do Claude o servidor é bloqueado
   handleMpReturn();
+  if(sb&&!DEMO&&/(access_token|error_description)=/.test(location.hash)){
+    const er=new URLSearchParams(location.hash.slice(1)).get('error_description');
+    if(er){history.replaceState(null,'',location.pathname+'#inicio');sessionStorage.removeItem('authBack');setTimeout(()=>toast('Não foi possível entrar com o Google.',1),500)}
+    else{try{await sb.auth.getSession()}catch(e){}if(/access_token=/.test(location.hash))history.replaceState(null,'',location.pathname+'#inicio')}
+  }
   go(location.hash.slice(1)||'inicio');
   await loadCatalog();
   if(DEMO)toast('Modo demonstração: os dados ficam só neste aparelho.');
