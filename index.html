@@ -236,8 +236,8 @@ nav button{display:flex;flex-direction:column;align-items:center;gap:2px;color:v
 nav button.on{color:var(--pink)}
 nav button.on::after{content:"";position:absolute;bottom:0;width:56%;height:3px;border-radius:2px;background:var(--gold)}
 nav .badge{position:absolute;top:-2px;left:58%;background:var(--pink);color:#171512;font-size:11px;font-weight:700;border-radius:9px;padding:0 6px}
-.toast{position:fixed;top:16px;left:50%;transform:translate(-50%,-150%);background:#D6C1A1;color:#171512;padding:10px 18px;border-radius:12px;font-weight:600;z-index:60;transition:.3s;max-width:90vw;text-align:center}
-.toast.on{transform:translate(-50%,0)}
+.toast{position:fixed;top:calc(16px + env(safe-area-inset-top));left:50%;transform:translate(-50%,calc(-100% - 40px - env(safe-area-inset-top)));opacity:0;visibility:hidden;pointer-events:none;background:#D6C1A1;color:#171512;padding:10px 18px;border-radius:12px;font-weight:600;z-index:60;transition:.3s;max-width:90vw;text-align:center}
+.toast.on{transform:translate(-50%,0);opacity:1;visibility:visible}
 /* login e painel */
 .ah{margin:0 0 6px;font-size:22px}
 #af label,.pf label{display:block;font-size:14px;color:var(--mute);margin-top:14px}
