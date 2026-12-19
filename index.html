@@ -568,9 +568,11 @@ async function confirmBk(){
   reminderSheet(data.id);
 }
 function reminderSheet(id){
-  openSheet(`<h3 style="text-align:center;margin:0 0 4px;font-size:22px">Lembrete de agendamento</h3><p class="meta" style="text-align:center;margin:0 0 8px">Quanto tempo antes?</p>${[15,30,60,120,1440].map(m=>`<button class="opt" data-rem="${m}">${m<60?m+' min':m<1440?m/60+(m===60?' hora':' horas'):'1 dia'}</button>`).join('')}<button class="cta ghost" id="skip" style="width:100%;margin:18px 0 0">Agora não</button>`);
+  openSheet(`<h3 style="text-align:center;margin:0 0 4px;font-size:22px">Lembrete de agendamento</h3><p class="meta" style="text-align:center;margin:0 0 8px">Quanto tempo antes?</p>${[15,30,60,120,1440].map(m=>`<button class="opt" data-rem="${m}">${m<60?m+' min':m<1440?m/60+(m===60?' hora':' horas'):'1 dia'}</button>`).join('')}<button class="cta ghost" id="skip" style="width:100%;margin:18px 0 0">Agora não</button>
+  ${DEMO?'':`<hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><h3 style="text-align:center;margin:0 0 4px;font-size:18px">Pagar agora?</h3><p class="meta" style="text-align:center;margin:0 0 12px">Pague online pelo Mercado Pago e garanta seu horário.</p><button class="cta" id="mpPay" style="width:100%;background:#00b1ea;margin:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" style="display:inline;vertical-align:-3px;margin-right:6px"><rect x="1" y="4" width="22" height="16" rx="2"/><path d="M1 10h22"/></svg>Pagar com Mercado Pago</button>`}`);
   sheet.querySelectorAll('[data-rem]').forEach(b=>b.onclick=async()=>{const {error}=await sb.rpc('update_my_appointment',{p_id:id,p_reminder:+b.dataset.rem,p_confirmed:null});closeSheet();if(error)toast(errMsg(error),1);else{await loadMine();toast('Lembrete salvo!')}B={svc:null};go('agendamentos')});
   $('#skip').onclick=()=>{closeSheet();B={svc:null};go('agendamentos')};
+  if($('#mpPay'))$('#mpPay').onclick=()=>{closeSheet();B={svc:null};mpCheckout(id)};
 }
 
 // ===== login / cadastro =====
@@ -648,14 +650,15 @@ function rAps(){
   $('#apList').innerHTML=list.length?list.map(a=>{const d=parse(a.day),st=ST[a.status];return `<div class="ap"><div class="h"><div><b style="font-size:17px">${esc(a.svc)}</b>${a.add.length?`<div class="meta">+ ${a.add.map(esc).join(', ')}</div>`:''}<div class="meta">${WDL[d.getDay()]}, ${d.getDate()} ${MS[d.getMonth()]} · ${hm(a.start)} – ${hm(a.end)}</div><div class="meta">Profissional: ${esc(a.pro)}</div></div><div style="text-align:right"><span class="price">${brl(a.price)}</span></div></div>
     ${seg==='prox'?`<div class="ok">✓ ${a.conf?'Presença confirmada':'Seu horário está agendado'}</div>`:`<div class="ok" style="color:${st[1]};border-color:${st[2]}">${st[0]}</div>`}
     ${a.obs?`<div class="meta">Obs.: ${esc(a.obs)}</div>`:''}${a.quiet?'<div class="meta">Atendimento silencioso</div>':''}
-    ${seg==='prox'?`<div class="acts"><button data-remset="${a.id}">${a.rem?'Lembrete '+remTxt(a.rem):'Adicionar lembrete'}</button>${a.conf?'':`<button data-confirm="${a.id}">Confirmar presença</button>`}<button class="red" data-cancel="${a.id}">Cancelar</button></div>`:''}</div>`}).join('')
-   +(seg==='prox'?`<p class="note">O pagamento é feito no estúdio.</p>`:'')
+    ${seg==='prox'?`<div class="acts">${!DEMO?`<button data-mpay="${a.id}" style="background:#00b1ea;color:#fff;border-radius:8px;padding:6px 14px">Pagar com Mercado Pago</button>`:''}<button data-remset="${a.id}">${a.rem?'Lembrete '+remTxt(a.rem):'Adicionar lembrete'}</button>${a.conf?'':`<button data-confirm="${a.id}">Confirmar presença</button>`}<button class="red" data-cancel="${a.id}">Cancelar</button></div>`:''}</div>`}).join('')
+   +(seg==='prox'?`<p class="note">Pague online pelo Mercado Pago ou no estúdio.</p>`:'')
    :`<div class="empty"><b>${seg==='prox'?'Nenhum agendamento':'Nada por aqui ainda'}</b>${seg==='prox'?'Que tal cuidar das suas unhas essa semana?':'Seus atendimentos anteriores aparecem aqui.'}<br><button class="btn" data-go="servicos">Agendar horário</button></div>`;
 }
 $$('.seg button').forEach(b=>b.onclick=()=>{seg=b.dataset.seg;rAps()});
 $('#apList').addEventListener('click',async e=>{
   const g=n=>e.target.closest('[data-'+n+']')?.dataset[n];
   let id;
+  if(id=g('mpay')){mpCheckout(id);return}
   if(id=g('remset'))reminderSheet(id);
   if(id=g('confirm')){const {error}=await sb.rpc('update_my_appointment',{p_id:id,p_reminder:null,p_confirmed:true});if(error)return toast(errMsg(error),1);await loadMine();rAps();toast('Presença confirmada!')}
   if(id=g('cancel')){openSheet(`<h3 style="margin:0 0 8px">Cancelar agendamento?</h3><p class="meta">O horário ficará livre para outra cliente.</p><button class="cta" id="yes" style="width:100%;margin:16px 0 0;background:#c98a6b">Sim, cancelar</button><button class="cta ghost" id="no" style="width:100%;margin:10px 0 0">Manter</button>`);
@@ -702,14 +705,39 @@ $('#menuList').addEventListener('click',async e=>{
 });
 
 // ===== painel do estúdio (só para a dona) =====
-const PM={pix:['Pix','#B89559'],credito:['Crédito','#D6C1A1'],debito:['Débito','#8f7d6b'],dinheiro:['Dinheiro','#e9e1d4']};
+const PM={pix:['Pix','#B89559'],credito:['Crédito','#D6C1A1'],debito:['Débito','#8f7d6b'],dinheiro:['Dinheiro','#e9e1d4'],mercadopago:['Mercado Pago','#00b1ea']};
 const PMK=Object.keys(PM);
+
+// ===== Mercado Pago checkout =====
+async function mpCheckout(appointmentId){
+  openSheet(`<div class="loading"><div class="spin"></div>Gerando link de pagamento...</div>`);
+  try{
+    const {data:{session}}=await sb.auth.getSession();
+    const res=await fetch(SB_URL+'/functions/v1/create-mp-preference',{
+      method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':SB_KEY},
+      body:JSON.stringify({appointment_id:appointmentId})
+    });
+    const json=await res.json();
+    if(!res.ok||!json.checkout_url){closeSheet();toast(json.error||'Erro ao gerar pagamento',1);return}
+    closeSheet();
+    window.open(json.checkout_url,'_blank');
+  }catch(e){closeSheet();toast('Erro ao conectar com Mercado Pago',1)}
+}
+function handleMpReturn(){
+  const p=new URLSearchParams(location.search);
+  const mp=p.get('mp');
+  if(!mp)return;
+  history.replaceState(null,'',location.pathname+location.hash);
+  if(mp==='ok')setTimeout(()=>toast('Pagamento aprovado! Obrigada.'),500);
+  else if(mp==='pending')setTimeout(()=>toast('Pagamento pendente. Assim que for aprovado, vai aparecer aqui.'),500);
+  else if(mp==='fail')setTimeout(()=>toast('Pagamento não aprovado. Tente novamente ou pague no estúdio.',1),500);
+}
 let admMode='dia',admMonth=null,ADM=[],ADW=[],ADP=[];
 const nextDay=k=>{const d=parse(k);d.setDate(d.getDate()+1);return key(d)};
 const monthStart=ym=>ym+'-01';
 const nextMonth=ym=>{const [y,m]=ym.split('-').map(Number);return m===12?`${y+1}-01`:`${y}-${String(m+1).padStart(2,'0')}`};
 const prevMonth=ym=>{const [y,m]=ym.split('-').map(Number);return m===1?`${y-1}-12`:`${y}-${String(m-1).padStart(2,'0')}`};
-const PAYSEL='*, client:profiles!payments_client_id_fkey(name)';
+const PAYSEL='*, client:profiles!payments_client_id_fkey(name)'; // source e mp_status vêm do *
 function num(v){v=String(v||'').replace(/[R$\s]/g,'');if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');const n=Math.round(parseFloat(v)*100)/100;return isFinite(n)?n:0}
 function waLink(p){const d=String(p||'').replace(/\D/g,'');if(d.length<10)return '';return `https://wa.me/${d.length<=11?'55'+d:d}`}
 
@@ -765,7 +793,7 @@ async function rAdmDay(){
        <div class="acts">${(x.status==='booked'||x.status==='done')&&paid<x.price?`<button data-pay="${x.id}">${paid?'Receber o resto':'Receber'}</button>`:''}${x.status==='booked'?`<button data-ast="no_show" data-id="${x.id}">Faltou</button><button class="red" data-ast="cancelled" data-id="${x.id}">Cancelar</button>`:`<button data-ast="booked" data-id="${x.id}">Voltar para agendado</button>`}</div></div>`}).join('')
    :`<div class="empty" style="padding:16px 24px"><b>Nenhuma cliente agendada</b>Não há atendimentos marcados para este dia.</div>`)+
    `<h2 class="row">Pagamentos do dia <button class="link" data-pay="avulso">+ Lançar avulso</button></h2>`+
-   (ADP.length?`<div class="info">${ADP.map(y=>`<div class="payrow"><span class="dotm" style="background:${PM[y.method][1]}"></span><div style="flex:1"><b>${brl(+y.amount)}</b> <span class="meta">${PM[y.method][0]} · ${hm(sp(y.paid_at).min)}</span><div class="meta">${esc(y.client?.name||y.description||'Avulso')}${y.client?.name&&y.description?' · '+esc(y.description):''}</div></div><button class="xbtn" data-pdel="${y.id}" aria-label="Excluir pagamento">✕</button></div>`).join('')}</div>`
+   (ADP.length?`<div class="info">${ADP.map(y=>{const isMP=y.source==='mercadopago';const mpBadge=isMP?`<span style="background:#00b1ea;color:#fff;font-size:11px;padding:1px 6px;border-radius:4px;margin-left:6px;font-weight:600">${y.mp_status==='pending'?'MP Pendente':'MP'}</span>`:'';return `<div class="payrow"><span class="dotm" style="background:${PM[y.method]?PM[y.method][1]:'#00b1ea'}"></span><div style="flex:1"><b>${brl(+y.amount)}</b>${mpBadge} <span class="meta">${(PM[y.method]||['Mercado Pago'])[0]} · ${hm(sp(y.paid_at).min)}</span><div class="meta">${esc(y.client?.name||y.description||'Avulso')}${y.client?.name&&y.description?' · '+esc(y.description):''}</div></div>${isMP?'':`<button class="xbtn" data-pdel="${y.id}" aria-label="Excluir pagamento">✕</button>`}</div>`}).join('')}</div>`
    :`<p class="note" style="margin-top:0">Nenhum pagamento lançado neste dia.</p>`)+
    (ADW.length?`<h2>Lista de espera</h2>`+ADW.map(w=>`<div class="reward"><span>${esc(w.profiles?.name||'Cliente')}${w.profiles?.phone?' · '+esc(w.profiles.phone):''}<br><span class="meta">${esc(SV.find(s=>s.id===w.service_id)?.n||'')} · ${w.professional_id?esc(PRO.find(p=>p.id===w.professional_id)?.n||''):'Qualquer profissional'}</span></span></div>`).join(''):'');
 }
@@ -934,6 +962,7 @@ function demoClient(){
 // ===== início do app =====
 (async()=>{
   if(/claude|anthropic/i.test(location.hostname)){sb=demoClient();DEMO=true} // dentro do Claude o servidor é bloqueado
+  handleMpReturn();
   go(location.hash.slice(1)||'inicio');
   await loadCatalog();
   if(DEMO)toast('Modo demonstração: os dados ficam só neste aparelho.');
