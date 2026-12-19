@@ -422,6 +422,17 @@ nav .badge{position:absolute;top:2px;left:58%;background:var(--pink);color:#1715
 .info>.rk{display:block;padding:10px 0;border-bottom:1px solid var(--line)}.info>.rk:last-child{border:0}
 .rkh{display:flex;justify-content:space-between;gap:12px;font-size:15px;margin-bottom:6px}.rkh b{flex:none;white-space:nowrap}.rkh>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.hsl>img{object-position:30% 100%}
+@container (max-aspect-ratio:1/1){.hsl>img{object-fit:contain;object-position:50% 100%;-webkit-mask-image:linear-gradient(#0000 calc(100% - 100cqw*1.03),#000 calc(100% - 100cqw*1.03 + 60px));mask-image:linear-gradient(#0000 calc(100% - 100cqw*1.03),#000 calc(100% - 100cqw*1.03 + 60px))}}
+.hsl:has(>img){background:#14110e}
+/* aviso de cookies */
+.ck{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));width:calc(100% - 28px);max-width:452px;z-index:50;background:#1d1a16;border:1px solid var(--gold);border-radius:18px;padding:16px;box-shadow:0 14px 34px #000a}
+.ck p{margin:0 0 12px;font-size:14px;line-height:1.45;color:#d9cfc2}
+.ck .link{font-size:14px}
+.ck .ckb{display:flex;gap:8px}
+.ck .ckb button{flex:1;height:44px;border-radius:22px;font-weight:700;font-size:15px}
+.ck .ckb .y{background:var(--pink);color:#171512}
+.ck .ckb .n{border:1.5px solid var(--pink);color:var(--pink)}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -516,6 +527,10 @@ nav .badge{position:absolute;top:2px;left:58%;background:var(--pink);color:#1715
 </nav>
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+<div class="ck" id="ck" role="dialog" aria-label="Aviso de cookies" hidden>
+  <p>Usamos cookies e o armazenamento do seu navegador para manter você conectada, lembrar suas preferências e fazer o agendamento funcionar. <button class="link" id="ckMore">Saiba mais</button></p>
+  <div class="ckb"><button class="n" id="ckNo">Só essenciais</button><button class="y" id="ckYes">Aceitar</button></div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
@@ -1462,6 +1477,29 @@ function delStory(){
     if(!SVW.g.length)return closeStories();showStory()};
 }
 
+// ===== cookies (LGPD) =====
+const CK='rr_cookies';
+function ckGet(){const m=document.cookie.match(/(?:^|;\s*)rr_cookies=([^;]+)/);if(m)return decodeURIComponent(m[1]);try{return localStorage.getItem(CK)}catch(e){return null}}
+function ckSet(v){try{document.cookie=`${CK}=${encodeURIComponent(v)}; Max-Age=${60*60*24*365}; Path=/; SameSite=Lax${location.protocol==='https:'?'; Secure':''}`}catch(e){}try{localStorage.setItem(CK,v)}catch(e){}}
+const ckOk=()=>ckGet()==='todos'; // use isso antes de ligar qualquer ferramenta opcional (ex.: estatísticas)
+function ckBanner(){$('#ck').hidden=!!ckGet()}
+function ckChoose(v){ckSet(v);$('#ck').hidden=true;toast(v==='todos'?'Preferência salva. Obrigada!':'Pronto, só os cookies essenciais.')}
+function cookieSheet(){
+  const v=ckGet();
+  openSheet(`<h3 class="ah">Privacidade e cookies</h3>
+   <p class="meta" style="font-size:15px">Cookies são pequenos arquivos que o site guarda no seu celular.</p>
+   <div class="block" style="padding:14px 0"><h4>Essenciais (sempre ligados)</h4><p>Mantêm você conectada na sua conta, guardam o agendamento em andamento, suas curtidas, o som do feed e esta escolha de cookies. Sem eles o site não funciona.</p></div>
+   <div class="block" style="padding:14px 0"><h4>Opcionais</h4><p>Servem para entender como o site é usado e melhorar o atendimento. Hoje o site não usa nenhum; se um dia usar, só liga para quem aceitar.</p></div>
+   <p class="meta" style="margin:12px 0 0">Sua escolha atual: <b>${v==='todos'?'aceitou todos':v==='essenciais'?'só essenciais':'ainda não escolheu'}</b>. Seus dados de cadastro e agendamento ficam guardados com segurança e não são vendidos nem passados para outras empresas. Para apagar sua conta, fale com o estúdio.</p>
+   <div class="ckb" style="display:flex;gap:8px;margin-top:16px"><button class="cta ghost" id="ck2No" style="margin:0;flex:1;width:auto;font-size:16px;height:50px">Só essenciais</button><button class="cta" id="ck2Yes" style="margin:0;flex:1;width:auto;font-size:16px;height:50px">Aceitar todos</button></div>`);
+  $('#ck2No').onclick=()=>{closeSheet();ckChoose('essenciais')};
+  $('#ck2Yes').onclick=()=>{closeSheet();ckChoose('todos')};
+}
+$('#ckYes').onclick=()=>ckChoose('todos');
+$('#ckNo').onclick=()=>ckChoose('essenciais');
+$('#ckMore').onclick=cookieSheet;
+ckBanner();
+
 // ===== menu =====
 const I=p=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${p}</svg>`;
 function rMenu(){
@@ -1477,6 +1515,7 @@ function rMenu(){
     ['Programa de fidelidade',I('<path d="M12 3l2.6 5.6 6 .6-4.5 4 1.3 6L12 16l-5.4 3.2 1.3-6-4.5-4 6-.6z"/>'),'servicos','Fidelidade'],
     [PRO.length===1?'Conheça a profissional':'Nossas profissionais',I('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>'),'servicos','Profissionais'],
     ['Horários e endereço',I('<path d="M12 21s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>'),'servicos','Detalhes'],
+    ['Privacidade e cookies',I('<circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.2" fill="currentColor"/><circle cx="14.5" cy="14.5" r="1.2" fill="currentColor"/><circle cx="14" cy="8.5" r=".9" fill="currentColor"/>'),'cookies'],
     ...(isApp()?[]:[['Instalar o app no celular',I('<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7M9 11l3 3 3-3M10 18h4"/>'),'install']]),
     ...(U?[['Lista de espera ('+WAIT.length+')',I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),'wait'],['Sair da conta',I('<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>'),'logout']]:[]),
   ];
@@ -1486,6 +1525,7 @@ $('#menuList').addEventListener('click',async e=>{
   const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
   if(m==='logout'){await sb.auth.signOut();toast('Você saiu da conta.');go('inicio');return}
   if(m==='install')return installApp();
+  if(m==='cookies')return cookieSheet();
   if(m==='wait'){
     openSheet(`<h3 style="margin:0 0 10px">Lista de espera</h3>${WAIT.length?WAIT.map(w=>{const d=parse(w.day);return `<div class="reward" style="padding-inline:0"><span>${esc(SV.find(s=>s.id===w.service_id)?.n||'')}<br><span class="meta">${d.getDate()} ${MS[d.getMonth()]} · ${w.professional_id?esc(PRO.find(p=>p.id===w.professional_id)?.n||''):'Qualquer profissional'}</span></span><button class="link" data-wdel="${w.id}">Sair</button></div>`}).join(''):'<p class="meta">Você não está em nenhuma lista de espera.</p>'}`);
     sheet.querySelectorAll('[data-wdel]').forEach(x=>x.onclick=async()=>{await sb.from('waitlist').delete().eq('id',x.dataset.wdel);await loadMine();closeSheet();rMenu()});
