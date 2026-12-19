@@ -280,7 +280,7 @@ nav .badge{position:absolute;top:-2px;left:58%;background:var(--pink);color:#171
   <div class="month"><button class="circ" data-go="servicos" aria-label="Voltar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></button><b id="monthName"></b><span class="circ" style="color:var(--pink)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span></div>
   <div class="days" id="days"></div>
   <div class="hint" style="margin-top:4px" id="svcHint"></div>
-  <div class="sel">Selecione a profissional</div>
+  <div class="sel" id="proSel">Selecione a profissional</div>
   <div class="pros" id="pros"></div>
   <div id="slots"></div>
 </section>
@@ -456,7 +456,7 @@ function svcRow(s){return `<div class="svc"><div class="ic">${art(...s.a)}</div>
 const TABS=['Serviços','Profissionais','Detalhes','Fidelidade'];
 function rStudio(){
   $('#fav').style.fill=L.fav?'#B89559':'none';
-  $('#tabs').innerHTML=TABS.map(t=>`<button class="${t===tab?'on':''}" data-tab="${t}">${t}</button>`).join('');
+  $('#tabs').innerHTML=TABS.map(t=>`<button class="${t===tab?'on':''}" data-tab="${t}">${t==='Profissionais'&&PRO.length===1?'Profissional':t}</button>`).join('');
   let h='';
   if(!READY&&tab!=='Fidelidade')h=loadingBox();
   else if(tab==='Serviços'){
@@ -514,6 +514,8 @@ async function rBook(){
   $('#monthName').textContent=MO[sd.getMonth()]+' '+sd.getFullYear();
   $('#days').innerHTML=Array.from({length:30},(_,i)=>{const d=new Date(t);d.setDate(t.getDate()+i);const k=key(d),open=!!HRS[d.getDay()];return `<button class="${k===B.day?'on ':''}${i===0?'today ':''}${open?'':'off'}" data-day="${k}" ${open?'':'disabled'}><small>${WD[d.getDay()]}</small><b>${d.getDate()}</b></button>`}).join('');
   $('#svcHint').innerHTML=`<div class="ic" style="width:44px;height:44px;border-radius:50%;overflow:hidden;flex:none">${art(...s.a)}</div><div style="flex:1"><b style="color:var(--ink)">${esc(s.n)}</b><br>${brl(s.p)} · ${dur(s.m)}</div><button class="link" data-go="servicos">Trocar</button>`;
+  const solo=PRO.length===1;if(solo)B.pro=PRO[0].id;
+  $('#proSel').hidden=solo;$('#pros').hidden=solo;
   $('#pros').innerHTML=PRO.map(p=>`<button class="${B.pro===p.id?'on':''}" data-pro="${esc(p.id)}"><div class="av" style="background:${p.g}">${esc(p.n[0])}</div>${esc(p.n)}</button>`).join('')+`<button class="${B.pro==='any'?'on':''}" data-pro="any"><div class="av" style="background:#36302a">✦</div>Qualquer</button>`;
   const on=$('#days .on');on&&on.scrollIntoView({inline:'center',block:'nearest'});
   const el=$('#slots');
@@ -524,7 +526,7 @@ async function rBook(){
     if(want!==B.day+B.pro)return;}
   const list=B.pro==='any'?[...new Set(PRO.flatMap(p=>freeSlots(B.day,p.id,s.m)))].sort((a,b)=>a-b):freeSlots(B.day,B.pro,s.m);
   el.innerHTML=list.length?`<div class="sel" style="font-size:17px;margin-bottom:0">Horários disponíveis</div><div class="slots">${list.map(t=>`<button data-slot="${t}">${hm(t)}</button>`).join('')}</div>`
-   :`<div class="empty"><b>Nenhum horário disponível</b>Não encontramos horários neste dia com esta profissional. Tente outra data ou entre na lista de espera.<br><button class="btn" id="waitBtn">Lista de espera</button></div>`;
+   :`<div class="empty"><b>Nenhum horário disponível</b>Não encontramos horários livres neste dia. Tente outra data ou entre na lista de espera.<br><button class="btn" id="waitBtn">Lista de espera</button></div>`;
 }
 $('#days').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(b){B.day=b.dataset.day;rBook()}});
 $('#pros').addEventListener('click',e=>{const b=e.target.closest('[data-pro]');if(b){B.pro=b.dataset.pro;rBook()}});
@@ -698,7 +700,7 @@ function rMenu(){
     ...(PF?.is_admin?[['Painel do estúdio',I('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h3M8 16h6"/>'),'painel']]:[]),
     ['Serviços e preços',I('<path d="M4 6h16M4 12h16M4 18h10"/>'),'servicos','Serviços'],
     ['Programa de fidelidade',I('<path d="M12 3l2.6 5.6 6 .6-4.5 4 1.3 6L12 16l-5.4 3.2 1.3-6-4.5-4 6-.6z"/>'),'servicos','Fidelidade'],
-    ['Nossas profissionais',I('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>'),'servicos','Profissionais'],
+    [PRO.length===1?'Conheça a profissional':'Nossas profissionais',I('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>'),'servicos','Profissionais'],
     ['Horários e endereço',I('<path d="M12 21s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>'),'servicos','Detalhes'],
     ...(U?[['Lista de espera ('+WAIT.length+')',I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),'wait'],['Sair da conta',I('<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>'),'logout']]:[]),
   ];
@@ -889,7 +891,7 @@ const digits=p=>String(p||'').replace(/\D/g,'');
 const prevDay=k=>{const d=parse(k);d.setDate(d.getDate()-1);return key(d)};
 const fmtDay=k=>{const d=parse(k);return `${WD[d.getDay()]}, ${d.getDate()} ${MS[d.getMonth()]}`};
 const fmtDate=t=>{const d=parse(sp(t).day);return `${d.getDate()} ${MS[d.getMonth()]}`+(d.getFullYear()!==today().getFullYear()?' '+d.getFullYear():'')};
-const proName=id=>id?(PRO.find(p=>p.id===id)?.n||id):'Todas as profissionais';
+const proName=id=>id?(PRO.find(p=>p.id===id)?.n||id):PRO.length===1?'Agenda fechada':'Todas as profissionais';
 const mark=(sel,attr,vals)=>$$(sel+' button').forEach(b=>b.classList.toggle('on',vals.includes(b.dataset[attr])));
 const slug=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30)||'item';
 const APST={booked:'Agendado',done:'Concluído',cancelled:'Cancelado',no_show:'Faltou'};
@@ -913,7 +915,7 @@ function openNewAp(pre={}){
    <p class="meta" id="nbWho" style="margin:6px 0 0"></p>
    <label class="fl">Serviço<select id="nbSvc">${SV.map(s=>`<option value="${esc(s.id)}">${esc(s.n)} · ${brl(s.p)} · ${s.m} min</option>`).join('')}</select></label>
    ${ADD.length?`<p class="lbl">Adicionais</p><div class="chips wrap" id="nbAdd">${ADD.map(a=>`<button type="button" data-a="${esc(a.id)}">${esc(a.n)} +${brl(a.p)}</button>`).join('')}</div>`:''}
-   <p class="lbl">Profissional</p><div class="chips wrap" id="nbPro">${PRO.map(p=>`<button type="button" data-p="${esc(p.id)}">${esc(p.n)}</button>`).join('')}</div>
+   <p class="lbl"${PRO.length===1?' hidden':''}>Profissional</p><div class="chips wrap" id="nbPro"${PRO.length===1?' hidden':''}>${PRO.map(p=>`<button type="button" data-p="${esc(p.id)}">${esc(p.n)}</button>`).join('')}</div>
    <label class="fl">Dia<input type="date" id="nbDay" value="${N.day}"></label>
    <p class="lbl">Horários livres</p><div id="nbSlots" class="chips wrap"></div>
    <label class="fl">Ou digite o horário<input type="time" id="nbTime" step="300"></label>
@@ -935,7 +937,7 @@ function openNewAp(pre={}){
     const busy=BUSY[day].filter(b=>b.pro===N.pro),m=dur(),now=sp(Date.now()),out=[];
     for(let t=h[0];t+m<=h[1];t+=30){if(day===now.day&&t<now.min-30)continue;if(!busy.some(b=>t<b.e&&t+m>b.s))out.push(t)}
     if(!out.includes(N.t)&&!$('#nbTime').value)N.t=null;
-    el.innerHTML=out.length?out.map(t=>`<button type="button" data-t="${t}" class="${t===N.t?'on':''}">${hm(t)}</button>`).join(''):'<span class="meta">Sem horário livre com essa profissional. Digite o horário abaixo se quiser encaixar.</span>';
+    el.innerHTML=out.length?out.map(t=>`<button type="button" data-t="${t}" class="${t===N.t?'on':''}">${hm(t)}</button>`).join(''):'<span class="meta">Sem horário livre neste dia. Digite o horário abaixo se quiser encaixar.</span>';
   };
   sync();slots();
   $('#nbName').oninput=async e=>{
@@ -1048,7 +1050,7 @@ async function rAdmSettings(){
 function openBlock(){
   const S={pro:null,full:true},d0=admDay||key(today());
   openSheet(`<h3 class="ah">Bloquear horário</h3><p class="meta" style="margin:0">Folga, férias, médico ou qualquer horário em que não vai atender.</p>
-   <p class="lbl">Quem não vai atender</p><div class="chips wrap" id="bkPro"><button type="button" data-p="" class="on">Todas</button>${PRO.map(p=>`<button type="button" data-p="${esc(p.id)}">${esc(p.n)}</button>`).join('')}</div>
+   <p class="lbl"${PRO.length===1?' hidden':''}>Quem não vai atender</p><div class="chips wrap" id="bkPro"${PRO.length===1?' hidden':''}><button type="button" data-p="" class="on">Todas</button>${PRO.map(p=>`<button type="button" data-p="${esc(p.id)}">${esc(p.n)}</button>`).join('')}</div>
    <div class="f2"><label class="fl">De<input type="date" id="bkFrom" value="${d0}"></label><label class="fl">Até<input type="date" id="bkTo" value="${d0}"></label></div>
    <button class="tog" id="bkFull" type="button" style="width:100%"><span>Dia inteiro</span><span class="sw on"></span></button>
    <div class="f2" id="bkHours" hidden><label class="fl">Das<input type="time" id="bkS" value="12:00" step="300"></label><label class="fl">Até as<input type="time" id="bkE" value="14:00" step="300"></label></div>
@@ -1152,7 +1154,7 @@ function demoClient(){
   const CAT={
     services:[S('man','Manicure','Cutilagem, lixamento e esmaltação tradicional','Mãos',null,30,40,'rosa','',false,1),S('ped','Pedicure','Cutilagem, lixamento e esmaltação dos pés','Pés',null,35,45,'vermelho','',false,2),S('pm','Pé + Mão','Combo manicure e pedicure','Mãos','Combo 2 serviços',60,80,'vinho','',false,3),S('gel','Esmaltação em gel','Brilho e duração de até 3 semanas','Mãos',null,70,60,'rosa','glit',true,4),S('bli','Blindagem','Camada de proteção para unhas naturais fracas','Mãos',null,60,50,'nude','',false,5),S('fib','Alongamento em fibra de vidro','Unhas longas, finas e resistentes','Alongamento',null,150,120,'nude','fr',true,6),S('f1','Alongamento molde F1','Gel no molde, formato quadrado ou amendoado','Alongamento',null,140,110,'lilas','dots',true,7),S('man2','Manutenção de alongamento','Preenchimento do crescimento e nova esmaltação','Alongamento',null,90,90,'nude','fr',false,8),S('bg','Banho de gel','Gel sobre a unha natural para fortalecer','Mãos',null,80,60,'dourado','',false,9),S('spa','Spa dos pés','Esfoliação, hidratação e massagem','Spa',null,55,40,'azul','dots',true,10),S('par','Parafina nas mãos','Hidratação profunda com parafina morna','Spa',null,30,20,'rosa','heart',false,11),S('rem','Remoção de gel','Retirada segura sem danificar a unha','Mãos',null,25,20,'preto','line',false,12)],
     addons:[{id:'fr',name:'Francesinha',price:15,minutes:15,active:true,sort:1},{id:'art',name:'Nail art (2 unhas)',price:10,minutes:10,active:true,sort:2},{id:'par',name:'Parafina',price:30,minutes:20,active:true,sort:3},{id:'spa',name:'Spa dos pés',price:55,minutes:40,active:true,sort:4}],
-    professionals:[{id:'ana',name:'Ana',specialty:'Alongamentos e nail art',color_from:'#B89559',color_to:'#78685A',active:true,sort:1},{id:'bia',name:'Bia',specialty:'Manicure e esmaltação em gel',color_from:'#D6C1A1',color_to:'#78685A',active:true,sort:2},{id:'carla',name:'Carla',specialty:'Pedicure e spa dos pés',color_from:'#e7c27a',color_to:'#8a4a1a',active:true,sort:3}],
+    professionals:[{id:'raquel',name:'Raquel',specialty:'Manicure, pedicure, alongamentos e nail art',color_from:'#B89559',color_to:'#78685A',active:true,sort:1}],
     opening_hours:[[0,null,null],[1,540,1140],[2,540,1140],[3,540,1140],[4,540,1200],[5,540,1200],[6,480,1020]].map(([weekday,open_min,close_min])=>({weekday,open_min,close_min}))
   };
   const me=()=>D.users.find(u=>u.id===D.sess);
@@ -1218,7 +1220,7 @@ function demoClient(){
       const s=CAT.services.find(x=>x.id===a.p_service);if(!s)return bad('Serviço não encontrado.');
       const ad=CAT.addons.filter(x=>(a.p_addons||[]).includes(x.id)&&x.id!==s.id);
       const st=Date.parse(a.p_starts_at),en=st+(s.minutes+ad.reduce((m,x)=>m+x.minutes,0))*6e4;
-      if(D.aps.some(x=>x.status==='booked'&&x.professional_id===a.p_professional&&Date.parse(x.starts_at)<en&&Date.parse(x.ends_at)>st))return bad('Essa profissional já tem cliente nesse horário.');
+      if(D.aps.some(x=>x.status==='booked'&&x.professional_id===a.p_professional&&Date.parse(x.starts_at)<en&&Date.parse(x.ends_at)>st))return bad('Já tem cliente agendada nesse horário.');
       const row={id:rid(),client_id:a.p_client||null,guest_name:a.p_client?'':a.p_guest_name.trim(),guest_phone:a.p_client?'':(a.p_guest_phone||'').trim(),service_id:s.id,professional_id:a.p_professional,addon_ids:ad.map(x=>x.id),addon_names:ad.map(x=>x.name),service_name:s.name,price:s.price+ad.reduce((m,x)=>m+x.price,0),starts_at:new Date(st).toISOString(),ends_at:new Date(en).toISOString(),quiet:false,notes:(a.p_notes||'').slice(0,500),reminder_min:null,confirmed:false,status:'booked',created_at:new Date().toISOString()};
       D.aps.push(row);put();return ok(row);
     }
