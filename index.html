@@ -6,7 +6,7 @@
 <title>Bella Nails</title>
 <meta name="claude:search" content="Site-aplicativo de um estúdio de unhas com tela inicial em preto, bege e dourado que mostra só a foto das unhas, o botão de agendar e a barra inferior com Início, Feed, Agendamentos e Menu, lista de serviços, feed de fotos e agendamento de horário. A pessoa escolhe o serviço, o dia, a profissional e o horário, confirma e vê seus agendamentos. Parece um app de salão de beleza ou manicure com reservas online.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Grand+Hotel&family=Fraunces:opsz,wght@9..144,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Outfit:wght@500&family=Fraunces:opsz,wght@9..144,700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#171512;--card:#201d19;--card2:#2a2621;--line:#36302a;--ink:#F4F0E8;--mute:#a8998a;--pink:#D6C1A1;--pink2:#D6C1A1;--gold:#B89559;--wine:#78685A}
 *{box-sizing:border-box;min-width:0}
@@ -169,7 +169,7 @@ textarea{width:100%;margin-top:12px;background:var(--card);border:1px solid var(
 .seg button.on{background:var(--pink);color:#171512}
 .igbar{display:flex;align-items:center;justify-content:space-between;padding:8px 6px 4px;position:sticky;top:0;background:var(--bg);z-index:5}
 .igic{width:48px;height:48px;display:grid;place-items:center;color:var(--ink);position:relative}
-.igbrand{font:400 36px/1 'Grand Hotel',cursive;color:var(--ink);display:flex;align-items:center;gap:6px;padding:2px 8px 6px}.igbrand svg{margin-top:10px;color:var(--ink)}
+.igbrand{font:500 30px/1 Outfit,Figtree,system-ui,sans-serif;letter-spacing:-.2px;color:#fff;display:flex;align-items:center;gap:8px;padding:4px 8px}.igbrand svg{margin-top:4px;color:var(--ink)}
 .igdot{position:absolute;top:9px;right:9px;width:10px;height:10px;border-radius:50%;background:#e0566b;border:2px solid var(--bg)}
 .stories{display:flex;gap:14px;overflow-x:auto;padding:6px 12px 12px;scrollbar-width:none}.stories::-webkit-scrollbar{display:none}
 .st{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;width:80px;flex:none}
@@ -836,7 +836,7 @@ async function loadStories(force){
   if(!sb)return;
   if(!force&&STY.uid===(U?.id||null)&&Date.now()-STY.at<60000)return drawStories();
   STY.uid=U?.id||null;STY.at=Date.now();
-  const {data,error}=await sb.from('stories').select('*').gte('created_at',new Date(Date.now()-864e5).toISOString()).order('created_at');
+  const {data,error}=await sb.from('stories').select('*').gte('created_at',new Date(Date.now()-15*36e5).toISOString()).order('created_at');
   if(!error)STY.list=data||[];
   drawStories();if(cur()==='feed')drawFeed();
 }
@@ -852,7 +852,7 @@ function addStory(){
   const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
   inp.onchange=async()=>{const f=inp.files[0];if(!f)return;let blob;
     try{blob=await shrinkPhoto(f)}catch(x){return toast(x.message,1)}
-    openSheet(`<h3 class="ah">Postar no seu story?</h3><img src="${URL.createObjectURL(blob)}" alt="Prévia do story" style="display:block;max-width:100%;max-height:52vh;margin:10px auto 0;border-radius:14px"><p class="meta" style="font-size:13px;margin:10px 0 0">O story some sozinho depois de 24 horas.</p>
+    openSheet(`<h3 class="ah">Postar no seu story?</h3><img src="${URL.createObjectURL(blob)}" alt="Prévia do story" style="display:block;max-width:100%;max-height:52vh;margin:10px auto 0;border-radius:14px"><p class="meta" style="font-size:13px;margin:10px 0 0">O story some sozinho depois de 15 horas.</p>
       <p class="aerr" id="aErr" role="alert"></p><button class="cta" id="sPub" style="width:100%;margin:6px 0 0">Postar story</button>`);
     $('#sPub').onclick=async()=>{const b=$('#sPub');b.disabled=true;b.textContent='Postando...';
       const path=`${U.id}/s${Date.now().toString(36)}${Math.random().toString(36).slice(2,7)}.jpg`;
@@ -1711,7 +1711,7 @@ function demoClient(){
     time_blocks:()=>me()?.admin?D.blocks:[],
     post_comments:()=>D.coms,
     posts:()=>D.posts,
-    stories:()=>D.stories.filter(x=>Date.now()-Date.parse(x.created_at)<864e5),
+    stories:()=>D.stories.filter(x=>Date.now()-Date.parse(x.created_at)<15*36e5),
   };
   const cmp=(a,b)=>{const x=Date.parse(a),y=Date.parse(b);return isNaN(x)||isNaN(y)?(a<b?-1:a>b?1:0):x-y};
   const ok=data=>({data,error:null}),bad=message=>({data:null,error:{message}});
