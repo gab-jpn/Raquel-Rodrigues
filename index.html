@@ -713,14 +713,15 @@ async function mpCheckout(appointmentId){
   openSheet(`<div class="loading"><div class="spin"></div>Gerando link de pagamento...</div>`);
   try{
     const {data:{session}}=await sb.auth.getSession();
+    if(!session){closeSheet();toast('Faça login para pagar.',1);return}
     const res=await fetch(SB_URL+'/functions/v1/create-mp-preference',{
       method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':SB_KEY},
       body:JSON.stringify({appointment_id:appointmentId})
     });
-    const json=await res.json();
-    if(!res.ok||!json.checkout_url){closeSheet();toast(json.error||'Erro ao gerar pagamento',1);return}
+    const r=await res.json();
+    if(!res.ok||!r.checkout_url){closeSheet();toast(r.error||'Erro ao gerar pagamento',1);return}
     closeSheet();
-    window.open(json.checkout_url,'_blank');
+    location.href=r.checkout_url;
   }catch(e){closeSheet();toast('Erro ao conectar com Mercado Pago',1)}
 }
 function handleMpReturn(){
