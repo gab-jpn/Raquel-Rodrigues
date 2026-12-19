@@ -1089,7 +1089,7 @@ async function toggleLike(id,only){
 }
 
 // ----- marcações com @ (igual Instagram) -----
-const rich=t=>esc(t).replace(/(^|[^A-Za-z0-9._@])@([A-Za-z0-9._]{2,30})/g,(m,a,h)=>{h=h.replace(/\.+$/,'');return `${a}<button type="button" class="mtn" data-mtn="${h.toLowerCase()}">@${h}</button>`});
+const rich=t=>esc(t).replace(/(^|[^A-Za-z0-9._@])@([A-Za-z0-9._]{2,30})/g,(m,a,h)=>{const d=h.match(/\.*$/)[0];h=h.slice(0,h.length-d.length);return h.length<2?m:`${a}<button type="button" class="mtn" data-mtn="${h.toLowerCase()}">@${h}</button>${d}`});
 function wireMention(el){
   if(!el||DEMO)return;
   const anchor=el.closest('.cform,label')||el,box=document.createElement('div');box.className='msug';box.hidden=true;box.setAttribute('role','listbox');anchor.insertAdjacentElement('afterend',box);
