@@ -435,6 +435,12 @@ nav .badge{position:absolute;top:2px;left:58%;background:var(--pink);color:#1715
 .ck .ckb button{flex:1;height:44px;border-radius:22px;font-weight:700;font-size:15px}
 .ck .ckb .y{background:var(--pink);color:#171512}
 .ck .ckb .n{border:1.5px solid var(--pink);color:var(--pink)}
+.mtn{display:inline;padding:0;color:var(--pink);font-weight:600;font-size:inherit;line-height:inherit;vertical-align:baseline}
+.msug{margin-top:6px;background:var(--card2);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.msug button{display:flex;gap:10px;align-items:center;width:100%;min-height:48px;padding:8px 12px;text-align:left;border-bottom:1px solid var(--line)}
+.msug button:last-child{border:0}.msug b{display:block;font-size:15px}.msug .meta{font-size:13px}
+.phead{display:flex;gap:12px;align-items:center;margin-bottom:6px}.phead .fav{width:52px;height:52px;font-size:20px}
+.pbig{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:14px;background:#211e1a;margin-top:8px}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -1035,7 +1041,7 @@ function postCard(p){
    <div class="facts"><button class="flike${p.liked?' on':''}" data-flike="${p.id}" aria-pressed="${!!p.liked}" aria-label="Curtir. ${n} ${n===1?'curtida':'curtidas'}">${HEART(p.liked)}<span>${n}</span></button>
     <button data-fcom="${p.id}" aria-label="Comentários: ${c}">${BUBBLE}<span>${c}</span></button>
     ${p.service_id&&SV.some(s=>s.id===p.service_id)?`<button class="fbook" data-fbook="${esc(p.service_id)}">Quero esse</button>`:''}</div>
-   ${cap?`<p class="fcap${long?' clamp':''}"><b>${nm}</b> ${esc(cap)}</p>${long?`<button class="fmore" data-fmore>mais</button>`:''}`:''}
+   ${cap?`<p class="fcap${long?' clamp':''}"><b>${nm}</b> ${rich(cap)}</p>${long?`<button class="fmore" data-fmore>mais</button>`:''}`:''}
    <p class="fdate">${agoLong(p.created_at)}</p>
   </article>`;
 }
@@ -1082,6 +1088,40 @@ async function toggleLike(id,only){
   if(error&&!/duplicate|already/i.test(error.message||'')){p.liked=!on;p.like_count+=on?-1:1;redraw(p);toast(errMsg(error),1)}
 }
 
+// ----- marcações com @ (igual Instagram) -----
+const rich=t=>esc(t).replace(/(^|[^A-Za-z0-9._@])@([A-Za-z0-9._]{2,30})/g,(m,a,h)=>{h=h.replace(/\.+$/,'');return `${a}<button type="button" class="mtn" data-mtn="${h.toLowerCase()}">@${h}</button>`});
+function wireMention(el){
+  if(!el||DEMO)return;
+  const anchor=el.closest('.cform,label')||el,box=document.createElement('div');box.className='msug';box.hidden=true;box.setAttribute('role','listbox');anchor.insertAdjacentElement('afterend',box);
+  let t=null,seq=0;
+  const token=()=>{const v=el.value.slice(0,el.selectionStart);const m=v.match(/(^|\s)@([A-Za-z0-9._]{1,30})$/);return m?{q:m[2],start:v.length-m[2].length-1}:null};
+  el.addEventListener('input',()=>{clearTimeout(t);const k=token();if(!k||!U){box.hidden=true;return}
+    t=setTimeout(async()=>{const my=++seq;const {data}=await sb.rpc('search_people',{p_q:k.q});if(my!==seq)return;
+      const list=(data||[]).filter(x=>x.username!==PF?.username);
+      if(!list.length){box.hidden=true;return}
+      box.innerHTML=list.map(x=>`<button type="button" role="option" data-pick="${esc(x.username)}"><span class="fav sm${x.is_admin?' own':''}">${ini(x.display_name)}</span><span><b>@${esc(x.username)}${x.is_admin?CHECK:''}</b><span class="meta">${esc(x.display_name)}</span></span></button>`).join('');box.hidden=false},200)});
+  box.addEventListener('pointerdown',e=>e.preventDefault()); // não perde o foco do teclado
+  box.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');const k=token();if(!b||!k)return;
+    const pos=el.selectionStart,ins='@'+b.dataset.pick+' ';el.value=el.value.slice(0,k.start)+ins+el.value.slice(pos);
+    const c=k.start+ins.length;el.setSelectionRange(c,c);el.focus();box.hidden=true});
+  el.addEventListener('blur',()=>setTimeout(()=>{box.hidden=true},150));
+}
+async function openPerson(h){
+  if(DEMO)return toast('Na demonstração os @ não abrem.');
+  openSheet(`<div class="loading" style="padding:30px 0"><div class="spin"></div></div>`);
+  const {data,error}=await sb.rpc('person_by_handle',{p_username:h});const p=data&&data[0];
+  if(error||!p){closeSheet();return toast('Não encontramos ninguém com @'+h+'.',1)}
+  const {data:ps}=await sb.from('posts').select('id, image_path, caption, like_count, comment_count, created_at').eq('author_id',p.id).order('created_at',{ascending:false}).limit(30);
+  const posts=ps||[];
+  const head=`<div class="phead"><span class="fav${p.is_admin?' own':''}">${ini(p.display_name)}</span><div><b style="font-size:18px">${esc(p.display_name)}</b>${p.is_admin?CHECK:''}<div class="meta" style="color:var(--pink)">@${esc(p.username)}</div></div></div>`;
+  const grid=()=>head+(posts.length?`<div class="actgrid">${posts.map((x,i)=>`<button class="actp" data-pp="${i}"><img src="${esc(imgUrl(x.image_path))}" alt="Foto de @${esc(p.username)}"><span>${HEART(true)}${x.like_count} · ${BUBBLE}${x.comment_count}</span></button>`).join('')}</div>`:`<p class="meta" style="padding:10px 0">@${esc(p.username)} ainda não postou fotos esta semana.</p>`);
+  const show=()=>{sheet.innerHTML='<div class="grab"></div>'+grid();sheet.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>{const x=posts[+b.dataset.pp];
+    sheet.innerHTML=`<div class="grab"></div>${head}<img class="pbig" src="${esc(imgUrl(x.image_path))}" alt="Foto de @${esc(p.username)}">${x.caption?`<p class="fcap" style="margin:10px 0 0">${rich(x.caption)}</p>`:''}<p class="fdate" style="margin:6px 0 0">${agoLong(x.created_at)} · ${x.like_count} ${x.like_count===1?'curtida':'curtidas'}</p><button class="cta ghost" id="ppBack" style="width:100%;margin:14px 0 0">Ver todas as fotos</button>`;
+    $('#ppBack').onclick=show})};
+  show();
+}
+document.addEventListener('click',e=>{const m=e.target.closest('[data-mtn]');if(m){e.stopPropagation();openPerson(m.dataset.mtn)}},true);
+
 // ----- menu do nome "Instanails": tipo de feed e categoria -----
 function feedFilter(){
   const cats=['Todos',...new Set(SV.map(s=>s.c).filter(Boolean))];
@@ -1098,22 +1138,24 @@ async function myActivity(){
   const ps=await sb.from('posts').select('*').eq('author_id',U.id).gte('created_at',wk.toISOString());
   const posts=ps.data||[],ids=posts.map(p=>p.id);
   const cs=ids.length?await sb.from('post_comments').select('*').in('post_id',ids).order('created_at'):{data:[]};
-  return {posts,coms:(cs.data||[]).filter(c=>c.author_id!==U.id).reverse().slice(0,30)};
+  let tags=[];if(!DEMO){const t=await sb.from('mentions').select('created_at, comment_id, post:posts(id, image_path, caption, author_name)').eq('mentioned_id',U.id).order('created_at',{ascending:false}).limit(20);tags=(t.data||[]).filter(x=>x.post)}
+  return {posts,coms:(cs.data||[]).filter(c=>c.author_id!==U.id).reverse().slice(0,30),tags};
 }
 async function actDot(){
   if(!U||!sb){$('#fActDot').hidden=true;return}
-  try{const {coms}=await myActivity();const seen=+localStorage.getItem('actSeen')||0;$('#fActDot').hidden=!coms.some(c=>Date.parse(c.created_at)>seen)}catch(e){}
+  try{const {coms,tags}=await myActivity();const seen=+localStorage.getItem('actSeen')||0;$('#fActDot').hidden=![...coms,...tags].some(c=>Date.parse(c.created_at)>seen)}catch(e){}
 }
 async function openActivity(){
   if(needLogin('Entre para ver quem curtiu e comentou suas fotos.',openActivity))return;
   openSheet(`<h3 class="ah">Atividade</h3><div id="actBox"><div class="loading" style="padding:20px 0"><div class="spin"></div></div></div>`);
-  const {posts,coms}=await myActivity();try{localStorage.setItem('actSeen',Date.now())}catch(e){}$('#fActDot').hidden=true;
+  const {posts,coms,tags}=await myActivity();try{localStorage.setItem('actSeen',Date.now())}catch(e){}$('#fActDot').hidden=true;
   const box=$('#actBox');if(!box)return;
-  if(!posts.length){box.innerHTML=`<p class="meta" style="padding:10px 0">Você ainda não postou fotos esta semana. Quando postar, as curtidas e os comentários aparecem aqui.</p>`;return}
+  const tagH=tags.length?`<p class="meta" style="margin:4px 0">Você foi marcada</p><div class="clist" style="max-height:30vh">${tags.map(t=>`<div class="cm"><img class="actth" src="${esc(imgUrl(t.post.image_path))}" alt=""><div class="cb"><b>${esc(t.post.author_name||'Cliente')}</b> marcou você ${t.comment_id?'em um comentário':'em uma foto'}<div class="meta">${esc((t.post.caption||'').slice(0,80))} · ${ago(t.created_at)}</div></div></div>`).join('')}</div>`:'';
+  if(!posts.length){box.innerHTML=tagH+`<p class="meta" style="padding:10px 0">Você ainda não postou fotos esta semana. Quando postar, as curtidas e os comentários aparecem aqui.</p>`;return}
   const pm=new Map(posts.map(p=>[p.id,p]));
-  box.innerHTML=`<div class="actgrid">${posts.map(p=>`<div class="actp"><img src="${esc(imgUrl(p.image_path))}" alt=""><span>${HEART(true)}${p.like_count} · ${BUBBLE}${p.comment_count}</span></div>`).join('')}</div>
+  box.innerHTML=tagH+`<div class="actgrid">${posts.map(p=>`<div class="actp"><img src="${esc(imgUrl(p.image_path))}" alt=""><span>${HEART(true)}${p.like_count} · ${BUBBLE}${p.comment_count}</span></div>`).join('')}</div>
     <p class="meta" style="margin:14px 0 4px">Comentários nas suas fotos</p>`+
-    (coms.length?`<div class="clist" style="max-height:40vh">${coms.map(c=>`<div class="cm"><span class="fav sm${c.author_admin?' own':''}">${ini(c.author_name)}</span><div class="cb"><b>${esc(c.author_name||'Cliente')}</b>${c.author_admin?CHECK:''} ${esc(c.body)}<div class="meta">${ago(c.created_at)}</div></div>${pm.get(c.post_id)?`<img class="actth" src="${esc(imgUrl(pm.get(c.post_id).image_path))}" alt="">`:''}</div>`).join('')}</div>`
+    (coms.length?`<div class="clist" style="max-height:40vh">${coms.map(c=>`<div class="cm"><span class="fav sm${c.author_admin?' own':''}">${ini(c.author_name)}</span><div class="cb"><b>${esc(c.author_name||'Cliente')}</b>${c.author_admin?CHECK:''} ${rich(c.body)}<div class="meta">${ago(c.created_at)}</div></div>${pm.get(c.post_id)?`<img class="actth" src="${esc(imgUrl(pm.get(c.post_id).image_path))}" alt="">`:''}</div>`).join('')}</div>`
       :`<p class="meta">Ninguém comentou ainda.</p>`);
 }
 
@@ -1121,19 +1163,20 @@ async function openActivity(){
 async function openComments(id){
   const p=fItem(id);if(!p)return;
   openSheet(`<h3 class="ah">Comentários</h3><div id="cList" class="clist"><div class="loading" style="padding:20px 0"><div class="spin"></div></div></div>
-    ${U?`<form id="cForm" class="cform" novalidate><input id="cBody" maxlength="500" placeholder="Escreva um comentário..." autocomplete="off" aria-label="Comentário"><button class="btn" aria-label="Enviar">Enviar</button></form>`
+    ${U?`<form id="cForm" class="cform" novalidate><input id="cBody" maxlength="500" placeholder="Escreva um comentário... (@ para marcar)" autocomplete="off" aria-label="Comentário"><button class="btn" aria-label="Enviar">Enviar</button></form>`
       :`<button class="cta" style="width:100%;margin:14px 0 0" id="cLogin">Entrar para comentar</button>`}`);
   const list=async()=>{
     const {data,error}=await sb.from('post_comments').select('*').eq('post_id',id).order('created_at');
     const box=$('#cList');if(!box)return;
     if(error){box.innerHTML=`<p class="meta">${esc(errMsg(error))}</p>`;return}
     p.comment_count=data.length;redraw(p);
-    box.innerHTML=data.length?data.map(c=>`<div class="cm"><span class="fav sm${c.author_admin?' own':''}">${esc((c.author_name||'?')[0].toUpperCase())}</span><div class="cb"><b>${esc(c.author_name||'Cliente')}</b>${c.author_admin?CHECK:''} ${esc(c.body)}<div class="meta">${ago(c.created_at)}${U&&(c.author_id===U.id||PF?.is_admin)?` · <button class="link" data-cdel="${c.id}">Apagar</button>`:''}</div></div></div>`).join('')
+    box.innerHTML=data.length?data.map(c=>`<div class="cm"><span class="fav sm${c.author_admin?' own':''}">${esc((c.author_name||'?')[0].toUpperCase())}</span><div class="cb"><b>${esc(c.author_name||'Cliente')}</b>${c.author_admin?CHECK:''} ${rich(c.body)}<div class="meta">${ago(c.created_at)}${U&&(c.author_id===U.id||PF?.is_admin)?` · <button class="link" data-cdel="${c.id}">Apagar</button>`:''}</div></div></div>`).join('')
       :`<p class="meta" style="text-align:center;padding:16px 0">Nenhum comentário ainda. Seja a primeira!</p>`;
     box.scrollTop=box.scrollHeight;
     box.querySelectorAll('[data-cdel]').forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await sb.from('post_comments').delete().eq('id',b.dataset.cdel);if(error)return toast(errMsg(error),1);list()});
   };
   list();
+  if($('#cBody'))wireMention($('#cBody'));
   if($('#cLogin'))$('#cLogin').onclick=()=>authSheet('login','Entre para comentar.',()=>openComments(id));
   const f=$('#cForm');if(f)f.onsubmit=async e=>{
     e.preventDefault();const inp=$('#cBody'),body=inp.value.trim();if(!body)return;
@@ -1182,12 +1225,12 @@ function newPost(){
   let blob=null;if(MP.key?.startsWith('p:'))stopClip();
   openSheet(`<h3 class="ah">Nova foto</h3>
     <label class="fpick"><input type="file" accept="image/*" id="fFile" hidden><span id="fPickT">📷 Toque para escolher a foto</span><img id="fPrev" alt="Prévia da foto" hidden></label>
-    <label class="fl">Legenda<textarea id="fCap" maxlength="500" placeholder="Conte sobre essas unhas..."></textarea></label>
+    <label class="fl">Legenda<textarea id="fCap" maxlength="500" placeholder="Conte sobre essas unhas... Use @ para marcar a cliente"></textarea></label>
     <div id="fMus">${musRow(null)}</div>
     <label class="fl">Qual serviço foi feito?<select id="fSvc"><option value="">Não sei / outro</option>${SV.map(s=>`<option value="${esc(s.id)}">${esc(s.n)}</option>`).join('')}</select></label>
     <p class="meta" style="font-size:13px;margin:10px 0 0">A foto fica no feed até domingo às 23h59.</p><p class="aerr" id="aErr" role="alert"></p><button class="cta" id="fPub" style="width:100%;margin:6px 0 0">Publicar</button>`);
   const err=t=>{$('#aErr').textContent=t};let mus=null;
-  wireMusRow($('#fMus'),()=>mus,m=>{mus=m});
+  wireMusRow($('#fMus'),()=>mus,m=>{mus=m});wireMention($('#fCap'));
   $('#fFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;err('');$('#fPickT').textContent='Preparando a foto...';
     try{blob=await shrinkPhoto(f);const pv=$('#fPrev');pv.src=URL.createObjectURL(blob);pv.hidden=false;$('#fPickT').textContent='Trocar foto'}
     catch(x){blob=null;$('#fPickT').textContent='📷 Toque para escolher a foto';err(x.message)}};
@@ -1546,11 +1589,13 @@ ckBanner();
 const I=p=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${p}</svg>`;
 function rMenu(){
   const pts=points(),g=RW.map(r=>r[1]).find(v=>v>pts)||500;
-  $('#meBox').innerHTML=(DEMO?'<p class="demo" style="margin:0 18px 12px">Modo demonstração: os dados ficam só neste aparelho. No site publicado, tudo fica salvo no Supabase.</p>':'')+(U?`<div class="me"><div class="av" style="background:linear-gradient(135deg,#B89559,#78685A)">${esc((PF?.name||U.email||'?')[0].toUpperCase())}</div><div style="flex:1"><b style="font-size:18px">${esc(PF?.name||'Olá!')}</b><div class="meta">${esc(U.email||'')}</div></div></div>
-    <form class="pf" id="pf"><label>Nome<input id="pfName" maxlength="60" autocomplete="name" value="${esc(PF?.name||'')}"></label><label>WhatsApp<input id="pfPhone" type="tel" maxlength="20" autocomplete="tel" value="${esc(PF?.phone||'')}"></label><button class="btn">Salvar</button></form>
+  $('#meBox').innerHTML=(DEMO?'<p class="demo" style="margin:0 18px 12px">Modo demonstração: os dados ficam só neste aparelho. No site publicado, tudo fica salvo no Supabase.</p>':'')+(U?`<div class="me"><div class="av" style="background:linear-gradient(135deg,#B89559,#78685A)">${esc((PF?.name||U.email||'?')[0].toUpperCase())}</div><div style="flex:1"><b style="font-size:18px">${esc(PF?.name||'Olá!')}</b>${PF?.username?`<div class="meta" style="color:var(--pink)">@${esc(PF.username)}</div>`:''}<div class="meta">${esc(U.email||'')}</div></div></div>
+    <form class="pf" id="pf"><label>Nome<input id="pfName" maxlength="60" autocomplete="name" value="${esc(PF?.name||'')}"></label><label>WhatsApp<input id="pfPhone" type="tel" maxlength="20" autocomplete="tel" value="${esc(PF?.phone||'')}"></label>${DEMO?'':`<label style="grid-column:1/-1">Seu @ no Instanails<input id="pfUser" maxlength="31" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(PF?.username?'@'+PF.username:'')}"></label>`}<button class="btn">Salvar</button></form>
     <div class="pts"><span>Seus pontos de fidelidade</span><b>${pts}</b><div class="prog"><i style="width:${Math.min(100,pts/g*100)}%"></i></div><span>${pts>=500?'Todas as recompensas liberadas':`Faltam ${g-pts} pontos para a próxima recompensa`}</span></div>`
    :`<div class="empty" style="padding-top:10px"><b>Bem-vinda!</b>Entre ou crie sua conta para agendar, ver seus horários e juntar pontos.<br><button class="btn" data-login>Entrar ou criar conta</button></div>`);
-  const pf=$('#pf');if(pf)pf.onsubmit=async e=>{e.preventDefault();const {error}=await sb.from('profiles').update({name:$('#pfName').value.trim().slice(0,60),phone:$('#pfPhone').value.trim().slice(0,20)}).eq('id',U.id);if(error)return toast(errMsg(error),1);await loadMine();rMenu();toast('Dados salvos!')};
+  const pf=$('#pf');if(pf)pf.onsubmit=async e=>{e.preventDefault();const {error}=await sb.from('profiles').update({name:$('#pfName').value.trim().slice(0,60),phone:$('#pfPhone').value.trim().slice(0,20)}).eq('id',U.id);if(error)return toast(errMsg(error),1);
+    const nu=($('#pfUser')?.value||'').trim().replace(/^@/,'').toLowerCase();if($('#pfUser')&&nu&&nu!==PF?.username){const r=await sb.rpc('set_my_username',{p_username:nu});if(r.error)return toast(errMsg(r.error),1)}
+    await loadMine();rMenu();toast('Dados salvos!')};
   const items=[
     ...(PF?.is_admin?[['Painel do estúdio',I('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h3M8 16h6"/>'),'painel']]:[]),
     ['Serviços e preços',I('<path d="M4 6h16M4 12h16M4 18h10"/>'),'servicos','Serviços'],
