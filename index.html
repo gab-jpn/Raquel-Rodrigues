@@ -407,12 +407,14 @@ async function loadCatalog(){
 }
 async function loadMine(){
   if(!U){APS=[];WAIT=[];PF=null;return}
-  const [p,a,w]=await Promise.all([
+  const [p,a,w,pg]=await Promise.all([
     sb.from('profiles').select('*').eq('id',U.id).maybeSingle(),
     sb.from('appointments').select('*').eq('client_id',U.id).order('starts_at'),
-    sb.from('waitlist').select('*').eq('client_id',U.id).order('day')]);
+    sb.from('waitlist').select('*').eq('client_id',U.id).order('day'),
+    sb.from('payments').select('appointment_id,amount').eq('client_id',U.id)]);
   PF=p.data||{name:'',phone:'',is_admin:false};
-  APS=(a.data||[]).map(mapAp);
+  const paid={};for(const x of pg.data||[])if(x.appointment_id)paid[x.appointment_id]=(paid[x.appointment_id]||0)+ +x.amount;
+  APS=(a.data||[]).map(x=>({...mapAp(x),paid:paid[x.id]||0}));
   WAIT=w.data||[];
 }
 function mapAp(x){const s=sp(x.starts_at),e=sp(x.ends_at);return {id:x.id,svc:x.service_name,add:x.addon_names||[],price:+x.price,day:s.day,start:s.min,end:e.min,startsAt:x.starts_at,endsAt:x.ends_at,proId:x.professional_id,pro:(PRO.find(p=>p.id===x.professional_id)||{}).n||x.professional_id,quiet:x.quiet,obs:x.notes,rem:x.reminder_min,conf:x.confirmed,status:x.status,client:x.profiles,clientId:x.client_id}}
@@ -650,7 +652,7 @@ function rAps(){
   $('#apList').innerHTML=list.length?list.map(a=>{const d=parse(a.day),st=ST[a.status];return `<div class="ap"><div class="h"><div><b style="font-size:17px">${esc(a.svc)}</b>${a.add.length?`<div class="meta">+ ${a.add.map(esc).join(', ')}</div>`:''}<div class="meta">${WDL[d.getDay()]}, ${d.getDate()} ${MS[d.getMonth()]} · ${hm(a.start)} – ${hm(a.end)}</div><div class="meta">Profissional: ${esc(a.pro)}</div></div><div style="text-align:right"><span class="price">${brl(a.price)}</span></div></div>
     ${seg==='prox'?`<div class="ok">✓ ${a.conf?'Presença confirmada':'Seu horário está agendado'}</div>`:`<div class="ok" style="color:${st[1]};border-color:${st[2]}">${st[0]}</div>`}
     ${a.obs?`<div class="meta">Obs.: ${esc(a.obs)}</div>`:''}${a.quiet?'<div class="meta">Atendimento silencioso</div>':''}
-    ${seg==='prox'?`<div class="acts">${!DEMO?`<button data-mpay="${a.id}" style="background:#00b1ea;color:#fff;border-radius:8px;padding:6px 14px">Pagar com Mercado Pago</button>`:''}<button data-remset="${a.id}">${a.rem?'Lembrete '+remTxt(a.rem):'Adicionar lembrete'}</button>${a.conf?'':`<button data-confirm="${a.id}">Confirmar presença</button>`}<button class="red" data-cancel="${a.id}">Cancelar</button></div>`:''}</div>`}).join('')
+    ${seg==='prox'?`<div class="acts">${DEMO?'':a.price>0&&a.paid>=a.price?`<button disabled style="background:#2e9e5b;color:#fff;border-radius:8px;padding:6px 14px;opacity:1">✓ Pago</button>`:`<button data-mpay="${a.id}" style="background:#00b1ea;color:#fff;border-radius:8px;padding:6px 14px">Pagar com Mercado Pago</button>`}<button data-remset="${a.id}">${a.rem?'Lembrete '+remTxt(a.rem):'Adicionar lembrete'}</button>${a.conf?'':`<button data-confirm="${a.id}">Confirmar presença</button>`}<button class="red" data-cancel="${a.id}">Cancelar</button></div>`:''}</div>`}).join('')
    +(seg==='prox'?`<p class="note">Pague online pelo Mercado Pago ou no estúdio.</p>`:'')
    :`<div class="empty"><b>${seg==='prox'?'Nenhum agendamento':'Nada por aqui ainda'}</b>${seg==='prox'?'Que tal cuidar das suas unhas essa semana?':'Seus atendimentos anteriores aparecem aqui.'}<br><button class="btn" data-go="servicos">Agendar horário</button></div>`;
 }
@@ -709,29 +711,44 @@ const PM={pix:['Pix','#B89559'],credito:['Crédito','#D6C1A1'],debito:['Débito'
 const PMK=Object.keys(PM);
 
 // ===== Mercado Pago checkout =====
+async function mpCall(id,action){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session)return {error:'Faça login para pagar.'};
+  const res=await fetch(SB_URL+'/functions/v1/create-mp-preference',{
+    method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':SB_KEY},
+    body:JSON.stringify({appointment_id:id,action})
+  });
+  const r=await res.json().catch(()=>({}));
+  if(!res.ok)r.error=r.error||'Erro ao gerar pagamento';
+  return r;
+}
+async function mpPaidDone(){
+  if(!U){const {data:{session}}=await sb.auth.getSession();U=session?.user||null}
+  await loadMine();go('agendamentos');toast('Pagamento confirmado! Obrigada.');
+}
 async function mpCheckout(appointmentId){
   openSheet(`<div class="loading"><div class="spin"></div>Gerando link de pagamento...</div>`);
   try{
-    const {data:{session}}=await sb.auth.getSession();
-    if(!session){closeSheet();toast('Faça login para pagar.',1);return}
-    const res=await fetch(SB_URL+'/functions/v1/create-mp-preference',{
-      method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':SB_KEY},
-      body:JSON.stringify({appointment_id:appointmentId})
-    });
-    const r=await res.json();
-    if(!res.ok||!r.checkout_url){closeSheet();toast(r.error||'Erro ao gerar pagamento',1);return}
+    const r=await mpCall(appointmentId,'pay');
     closeSheet();
+    if(r.paid)return mpPaidDone();
+    if(r.error||!r.checkout_url)return toast(r.error||'Erro ao gerar pagamento',1);
     location.href=r.checkout_url;
   }catch(e){closeSheet();toast('Erro ao conectar com Mercado Pago',1)}
 }
-function handleMpReturn(){
-  const p=new URLSearchParams(location.search);
-  const mp=p.get('mp');
+async function handleMpReturn(){
+  const p=new URLSearchParams(location.search),mp=p.get('mp'),id=p.get('id');
   if(!mp)return;
   history.replaceState(null,'',location.pathname+location.hash);
-  if(mp==='ok')setTimeout(()=>toast('Pagamento aprovado! Obrigada.'),500);
-  else if(mp==='pending')setTimeout(()=>toast('Pagamento pendente. Assim que for aprovado, vai aparecer aqui.'),500);
-  else if(mp==='fail')setTimeout(()=>toast('Pagamento não aprovado. Tente novamente ou pague no estúdio.',1),500);
+  if(mp==='fail'){setTimeout(()=>toast('Pagamento não aprovado. Tente novamente ou pague no estúdio.',1),500);return}
+  if(!id)return;
+  toast('Confirmando pagamento...');
+  // o Pix pode levar alguns segundos para ser aprovado no Mercado Pago
+  for(let i=0;i<8;i++){
+    try{const r=await mpCall(id,'sync');if(r.paid)return mpPaidDone()}catch(e){}
+    await new Promise(s=>setTimeout(s,3000));
+  }
+  toast(mp==='pending'?'Pagamento pendente. Assim que for aprovado, aparece aqui.':'Pagamento em processamento. Atualize a página em instantes.');
 }
 let admMode='dia',admMonth=null,ADM=[],ADW=[],ADP=[];
 const nextDay=k=>{const d=parse(k);d.setDate(d.getDate()+1);return key(d)};
