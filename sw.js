@@ -1,5 +1,5 @@
 // App da Raquel: sempre busca a versão nova na internet; sem internet, abre a última versão guardada.
-const C = 'raquel-app-v8';
+const C = 'raquel-app-v9';
 const SHELL = ['./', './index.html', './logo-rr.png', './logo-full.png', './hero-nails.jpg', './instanails.png', './icon-192.png', './favicon.png', './supabase-2.120.0.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -18,4 +18,25 @@ self.addEventListener('fetch', e => {
       return res;
     }).catch(() => caches.match(r, { ignoreSearch: true }).then(m => m || (r.mode === 'navigate' ? caches.match('./index.html') : undefined)).then(m => m || Response.error()))
   );
+});
+
+// Lembrete do horário: mostra a notificação que chega do servidor
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data && e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Lembrete do seu horário', {
+    body: d.body || 'Seu horário no estúdio está chegando.',
+    icon: './icon-192.png', badge: './favicon.png',
+    tag: d.tag || 'lembrete', renotify: true,
+    data: { url: d.url || './#agendamentos' }
+  }));
+});
+// Tocar na notificação abre o app em "Meus agendamentos"
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || './#agendamentos', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
+    for (const w of ws) if (w.url.startsWith(self.registration.scope)) { w.navigate(url).catch(() => {}); return w.focus(); }
+    return self.clients.openWindow(url);
+  }));
 });

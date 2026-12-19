@@ -792,9 +792,9 @@ async function confirmBk(){
   reminderSheet(data.id);
 }
 function reminderSheet(id){
-  openSheet(`<h3 style="text-align:center;margin:0 0 4px;font-size:22px">Lembrete de agendamento</h3><p class="meta" style="text-align:center;margin:0 0 8px">Quanto tempo antes?</p>${[15,30,60,120,1440].map(m=>`<button class="opt" data-rem="${m}">${m<60?m+' min':m<1440?m/60+(m===60?' hora':' horas'):'1 dia'}</button>`).join('')}<button class="cta ghost" id="skip" style="width:100%;margin:18px 0 0">Agora não</button>
+  openSheet(`<h3 style="text-align:center;margin:0 0 4px;font-size:22px">Lembrete de agendamento</h3><p class="meta" style="text-align:center;margin:0 0 8px">Quanto tempo antes? O aviso chega como notificação no celular.</p>${[5,10,15,20,30,60,1440].map(m=>`<button class="opt" data-rem="${m}">${m<60?m+' min':m<1440?m/60+(m===60?' hora':' horas'):'1 dia'}</button>`).join('')}<button class="cta ghost" id="skip" style="width:100%;margin:18px 0 0">Agora não</button>
   ${DEMO?'':`<hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><h3 style="text-align:center;margin:0 0 4px;font-size:18px">Pagar agora?</h3><p class="meta" style="text-align:center;margin:0 0 12px">Pague online pelo Mercado Pago e garanta seu horário.</p><button class="cta" id="mpPay" style="width:100%;background:#00b1ea;margin:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" style="display:inline;vertical-align:-3px;margin-right:6px"><rect x="1" y="4" width="22" height="16" rx="2"/><path d="M1 10h22"/></svg>Pagar com Mercado Pago</button>`}`);
-  sheet.querySelectorAll('[data-rem]').forEach(b=>b.onclick=async()=>{const {error}=await sb.rpc('update_my_appointment',{p_id:id,p_reminder:+b.dataset.rem,p_confirmed:null});closeSheet();if(error)toast(errMsg(error),1);else{await loadMine();toast('Lembrete salvo!')}B={svc:null};go('agendamentos')});
+  sheet.querySelectorAll('[data-rem]').forEach(b=>b.onclick=async()=>{const perm=askNotify();const {error}=await sb.rpc('update_my_appointment',{p_id:id,p_reminder:+b.dataset.rem,p_confirmed:null});closeSheet();if(error){toast(errMsg(error),1)}else{await loadMine();await pushAfter(perm,+b.dataset.rem)}B={svc:null};go('agendamentos')});
   $('#skip').onclick=()=>{closeSheet();B={svc:null};go('agendamentos')};
   if($('#mpPay'))$('#mpPay').onclick=()=>{closeSheet();B={svc:null};mpCheckout(id)};
 }
@@ -903,7 +903,7 @@ async function onAuth(ev,session){
   if(!U&&SHLOCK){SHLOCK=false;closeSheet()}
   if(U&&(ev==='SIGNED_IN'||ev==='INITIAL_SESSION')){const v=backAfterGoogle();if(v){await loadMine();go(v);return}}
   if(ev==='PASSWORD_RECOVERY'){authSheet('newpass');}
-  if(U?.id!==was||ev==='INITIAL_SESSION'){await loadMine();go(cur())}
+  if(U?.id!==was||ev==='INITIAL_SESSION'){await loadMine();go(cur());refreshPush()}
 }
 
 // ===== meus agendamentos =====
@@ -1477,6 +1477,46 @@ function delStory(){
     await sb.storage.from('feed').remove([st.image_path]);STY.list=STY.list.filter(x=>x.id!==st.id);g.items.splice(SVW.i,1);toast('Story apagado.');
     if(!g.items.length){SVW.g.splice(SVW.gi,1);SVW.i=0}else if(SVW.i>=g.items.length)SVW.i=g.items.length-1;
     if(!SVW.g.length)return closeStories();showStory()};
+}
+
+// ===== notificações do lembrete (funcionam com o app instalado na tela de início) =====
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+function askNotify(){ // precisa ser chamada direto no toque, antes de qualquer espera
+  if(DEMO||!pushOK())return Promise.resolve('unsupported');
+  if(Notification.permission!=='default')return Promise.resolve(Notification.permission);
+  try{return Notification.requestPermission()}catch(e){return Promise.resolve('denied')}
+}
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+async function savePush(){
+  const {data:key,error}=await sb.rpc('push_public_key');if(error||!key)throw new Error('As notificações ainda estão sendo preparadas. Tente de novo em 1 minuto.');
+  const reg=await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  const want=b64u(key),cur=sub?.options?.applicationServerKey;
+  if(sub&&cur&&!new Uint8Array(cur).every((v,i)=>v===want[i])){await sub.unsubscribe();sub=null}
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:want});
+  const j=sub.toJSON();
+  const r=await sb.rpc('save_push_subscription',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth});if(r.error)throw r.error;
+}
+async function pushAfter(permP,min){
+  const t=remTxt(min);
+  if(DEMO)return toast('Lembrete salvo! (na demonstração não chega notificação)');
+  if(!pushOK()){
+    if(isIOS()&&!isApp())return iosPushSheet(t);
+    return toast(`Lembrete salvo (${t}), mas este navegador não recebe notificações.`,1);
+  }
+  const perm=await permP;
+  if(perm!=='granted')return toast('Lembrete salvo, mas as notificações estão bloqueadas. Libere nas configurações do celular.',1);
+  try{await savePush();toast(`Pronto! Você vai receber uma notificação ${t}.`)}
+  catch(e){toast(errMsg(e),1)}
+}
+function iosPushSheet(t){
+  openSheet(`<h3 class="ah">Falta um passo no iPhone</h3><p class="meta" style="font-size:15px">Seu lembrete (${esc(t)}) foi salvo. Para o aviso chegar como notificação, o iPhone exige que o site esteja instalado na tela de início.</p>
+   <button class="cta" id="iosInst" style="width:100%;margin:16px 0 0">Ver como instalar</button><button class="cta ghost" id="iosNo" style="width:100%;margin:10px 0 0">Agora não</button>`);
+  $('#iosInst').onclick=()=>installApp();$('#iosNo').onclick=closeSheet;
+}
+async function refreshPush(){ // mantém o celular cadastrado quando a cliente já tinha permitido
+  if(DEMO||!U||!pushOK()||Notification.permission!=='granted')return;
+  try{await savePush()}catch(e){}
 }
 
 // ===== cookies (LGPD) =====
