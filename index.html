@@ -440,7 +440,7 @@ nav .badge{position:absolute;top:2px;left:58%;background:var(--pink);color:#1715
 .hero h1.hw .hw1{font:500 .42em/1 "Cormorant Garamond",Georgia,serif;letter-spacing:.34em;text-transform:uppercase;color:#efe4d6;margin:0 0 .16em .06em}
 .hero h1.hw em{font-size:1em;letter-spacing:-.012em;padding-right:.08em;background-size:100% 100%}
 /* Instanails sem posts: três fotos do estúdio como polaroides */
-.hfan{position:absolute;left:0;right:0;top:max(12px,calc((100% - 128px - 27cqw - min(calc(100% - 128px - 27cqw),47cqw,340px))/2 + 8px));height:min(calc(100% - 128px - 27cqw),47cqw,340px);z-index:0;pointer-events:none}
+.hfan{position:absolute;left:0;right:0;top:max(12px,calc((100% - 128px - 27cqw - min(calc(100% - var(--rs,128px) - 27cqw),47cqw,340px))/2 + 8px));height:min(calc(100% - var(--rs,128px) - 27cqw),47cqw,340px);z-index:0;pointer-events:none}
 .hfan .hph{position:absolute;left:50%;top:0;height:100%;aspect-ratio:4/5;padding:5px 5px 16px;background:#f3ebe0;border-radius:5px;box-shadow:0 16px 34px #000b,0 2px 6px #0007;transform-origin:50% 90%}
 .hfan .hph img{position:static;inset:auto;z-index:auto;width:100%;height:100%;object-fit:cover;border-radius:2px;display:block}
 .hfan .p0{transform:translateX(-118%) rotate(-10deg) translateY(6%)}
@@ -456,10 +456,11 @@ nav .badge{position:absolute;top:2px;left:58%;background:var(--pink);color:#1715
 .hst .hsr.add{background:none;border:1.5px dashed #cfa37c;display:grid;place-items:center;padding:0}.hst .hsr.add b{font:300 30px/1 Figtree,system-ui,sans-serif;color:#f1d3b3;margin-top:-2px}
 .hst small{max-width:62px;font:500 10.5px/1.1 Figtree,system-ui,sans-serif;color:#d9cdbf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ig.hasst .hfan{top:max(108px,calc(108px + (100% - 336px - min(calc(100% - 336px),47cqw,300px))/2));height:min(calc(100% - 336px),47cqw,300px)}
-@container (max-height:470px){.hst{display:none}.ig.hasst .hfan{top:max(12px,calc((100% - 128px - 27cqw - min(calc(100% - 128px - 27cqw),47cqw,340px))/2 + 8px));height:min(calc(100% - 128px - 27cqw),47cqw,340px)}}
+@container (max-height:470px){.hst{display:none}.ig.hasst .hfan{top:max(12px,calc((100% - 128px - 27cqw - min(calc(100% - var(--rs,128px) - 27cqw),47cqw,340px))/2 + 8px));height:min(calc(100% - var(--rs,128px) - 27cqw),47cqw,340px)}}
 @media (prefers-reduced-motion:reduce){.hfan .hlk{animation:none}}
 .hfan .hlk svg{width:14px;height:14px}
-@container (max-height:285px){.hfan{display:none}}
+@container (max-height:340px){.hsl.ig .hp,.hsl.bk .hp{display:none}.hsl.ig .orn,.hsl.bk .orn{margin:10px 0 0}.hfan{--rs:96px}.hfan .hlk2{display:none}}
+@container (max-height:230px){.hfan{display:none}}
 /* agenda: próximos dias no topo */
 .htop{position:absolute;top:22px;left:22px;right:22px;z-index:1}
 .hweek{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
@@ -476,7 +477,7 @@ nav .badge{position:absolute;top:2px;left:58%;background:var(--pink);color:#1715
 .hsl .hfrom{margin-left:auto;padding:5px 10px;border-radius:999px;border:1px solid #cfa37c66;font:600 11px/1 Figtree,system-ui,sans-serif;letter-spacing:.02em;color:#f1d3b3;white-space:nowrap}
 .hsl .hfrom b{font-weight:700}
 @container (max-height:340px){.hhrs{display:none}}
-@container (max-height:290px){.htop{display:none}}
+@container (max-height:235px){.htop{display:none}}
 @container (max-width:300px){.hweek{grid-template-columns:repeat(5,1fr)}.hweek .hd:nth-child(6){display:none}}
 /* movimento entre os cards: profundidade + texto em paralaxe */
 @media (prefers-reduced-motion:reduce){.hhrs i::after{animation:none;display:none}}
@@ -1892,9 +1893,9 @@ function photoSheet(){
 // rota até o estúdio no app de mapas do celular (sai da localização atual da pessoa)
 const STUDIO_APPLE='https://maps.apple/p/0F4DZ2ad.9SKv-'; // ponto exato do salão no Mapas da Apple (enviado pela dona)
 const STUDIO_GOOGLE='https://maps.app.goo.gl/bYwKXMnQ5a2X9HBn7'; // ponto exato do salão no Google Maps (enviado pela dona)
-const STUDIO_DEST='Vitta Bella Maison, Rua Luciano Prudente, Água Azul do Norte - PA, 68533-000';
+const STUDIO_DEST='VITTA BELLA MAISON, R. Bahia, Água Azul do Norte - PA, 68533-000';
 function openRoute(){const q=encodeURIComponent(STUDIO_DEST),ios=/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)&&'ontouchend' in document;
-  location.href=ios?STUDIO_APPLE:STUDIO_GOOGLE}
+  location.href=ios?`https://maps.apple.com/?daddr=${q}&dirflg=d`:STUDIO_GOOGLE}
 // ===== menu =====
 const I=p=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${p}</svg>`;
 function rMenu(){
