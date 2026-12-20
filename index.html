@@ -705,7 +705,7 @@ function go(v){
   if(v==='painel'&&cur()!=='painel')admMode='home';
   $$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
   ({inicio:rHome,servicos:rStudio,agendar:rBook,feed:rFeed,agendamentos:rAps,menu:rMenu,painel:rAdmin})[v]();
-  const nv={servicos:'inicio',agendar:'inicio',painel:'menu'}[v]||v;$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===nv));navLens(nv);
+  const nv={servicos:'agendamentos',agendar:'agendamentos',painel:'menu'}[v]||v;$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===nv));navLens(nv);
   if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
   scrollTo(0,0);
   if(needProfile())profileSheet();
