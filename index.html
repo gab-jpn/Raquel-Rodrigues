@@ -424,6 +424,8 @@ nav .badge{position:absolute;top:2px;left:58%;background:var(--pink);color:#1715
 .hsl>img{object-position:30% 100%}
 @container (max-aspect-ratio:1/1){.hsl>img{object-fit:contain;object-position:50% 100%;-webkit-mask-image:linear-gradient(#0000 calc(100% - 100cqw*1.03),#000 calc(100% - 100cqw*1.03 + 60px));mask-image:linear-gradient(#0000 calc(100% - 100cqw*1.03),#000 calc(100% - 100cqw*1.03 + 60px))}}
 .hsl:has(>img){background:#14110e}
+#heroImg{opacity:0;transition:opacity .35s}#heroImg.ok{opacity:1}
+@container (max-height:340px){.hsl.ig .hrow{display:none}.hsl.ig .txt.bot{bottom:16px}}
 .crop{position:fixed;inset:0;z-index:90;background:#0d0b09f5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px 20px calc(24px + env(safe-area-inset-bottom));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .crop .ctop{margin:0;font-weight:700;font-size:18px;color:#f3e8da}
 .crop .cbox{position:relative;width:min(82vw,340px);aspect-ratio:1;overflow:hidden;border-radius:18px;background:#000;touch-action:none;cursor:grab}
@@ -591,7 +593,7 @@ img.fav,img.sav{object-fit:cover;padding:0;display:block}
     </header>
   <div class="hcar" id="hcar" role="region" aria-roledescription="carrossel" aria-label="Destaques do estúdio">
   <div class="hero hsl" role="group" aria-roledescription="card" aria-label="Boas-vindas">
-    <img src="hero-nails.jpg" alt="Unhas vermelhas com detalhe em glitter feitas no estúdio" width="1170" height="1201" decoding="async" fetchpriority="high">
+    <img id="heroImg" src="hero-nails.jpg?v=2" alt="Unhas vermelhas com detalhe em glitter feitas no estúdio" width="1170" height="1201" fetchpriority="high">
     <div class="txt">
       <h1 class="hw"><span class="hw1">Seja</span><em>bem-vinda</em></h1>
       <div class="orn" aria-hidden="true"><i></i><span>✦</span><i></i></div>
@@ -1612,6 +1614,15 @@ $('#instTop').onclick=installApp;
 showInstall();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
+// foto de boas-vindas: só aparece inteira; se o carregamento travar (recarregar várias vezes seguidas), busca de novo
+(()=>{const im=$('#heroImg');if(!im)return;let n=0,t=0;
+  const ok=()=>{clearTimeout(t);im.classList.add('ok')};
+  const retry=()=>{clearTimeout(t);if(++n>4){im.classList.add('ok');return}im.src='hero-nails.jpg?v=2&r='+Date.now();watch()};
+  const check=()=>{if(im.complete&&im.naturalWidth>0)(im.decode?im.decode():Promise.resolve()).then(ok,retry);};
+  const watch=()=>{t=setTimeout(()=>{if(!im.classList.contains('ok'))retry()},6000)};
+  im.addEventListener('load',check);im.addEventListener('error',retry);
+  if(im.complete)check();watch();
+})();
 // ----- carrossel da tela inicial -----
 const HC={i:0,n:1,t:null,hold:0,ig:null,igAt:0,pos:0,af:0,drag:null,moved:0,els:[],step:300};
 const ORN='<div class="orn" aria-hidden="true"><i></i><span>✦</span><i></i></div>';
