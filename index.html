@@ -424,6 +424,7 @@ nav .badge{position:absolute;top:2px;left:58%;background:var(--pink);color:#1715
 .hsl>img{object-position:30% 100%}
 @container (max-aspect-ratio:1/1){.hsl>img{object-fit:contain;object-position:50% 100%;-webkit-mask-image:linear-gradient(#0000 calc(100% - 100cqw*1.03),#000 calc(100% - 100cqw*1.03 + 60px));mask-image:linear-gradient(#0000 calc(100% - 100cqw*1.03),#000 calc(100% - 100cqw*1.03 + 60px))}}
 .hsl:has(>img){background:#14110e}
+#hcar .ig .ht{font-size:clamp(28px,8vw,40px);line-height:1.04}
 #heroImg{opacity:0;transition:opacity .35s}#heroImg.ok{opacity:1}
 @container (max-height:340px){.hsl.ig .hrow{display:none}.hsl.ig .txt.bot{bottom:16px}}
 .crop{position:fixed;inset:0;z-index:90;background:#0d0b09f5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px 20px calc(24px + env(safe-area-inset-bottom));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
@@ -1637,8 +1638,8 @@ function homeSlides(){
   const sts=fan&&stp.length>=3?`<div class="hst" aria-hidden="true"><span class="hs0"><i class="hsr add"><b>+</b></i><small>Seu post</small></span>${stp.map(x=>`<span><i class="hsr"><img src="${esc(svImg(x.img))}" alt="" loading="lazy" decoding="async"></i><small>${esc(x.n)}</small></span>`).join('')}</div>`:'';
   const igS=`<div class="hero hsl ig dyn${sts?' hasst':''}" role="group" aria-roledescription="card" aria-label="Instanails">
       <div class="hgrid n0">${fan?'':'<img src="logo-full.webp" alt="">'}</div>${sts+fan}
-      <div class="txt bot"><img class="hwm" src="instanails.png" alt="Instanails" width="141" height="26"><h2 class="ht">${n?'Unhas <em>reais</em> das clientes':'Mostre as <em>suas</em> unhas'}</h2>${ORN}
-      <div class="hrow"><p class="hp" style="margin:0">${n?'Veja o que rolou no estúdio esta semana.':'Poste a foto e apareça no feed da semana.'}</p></div></div></div>`;
+      <div class="txt bot"><img class="hwm" src="instanails.png" alt="Instanails" width="141" height="26"><h2 class="ht">Poste a foto e apareça no <em>feed da semana</em></h2>${ORN}
+      <div class="hrow"><p class="hp" style="margin:0">${n?'Veja o que rolou no estúdio esta semana.':'Curta, comente e marque as amigas com @.'}</p></div></div></div>`;
   const t0=new Date(),wk=Array.from({length:6},(_,i)=>{const d=new Date(t0);d.setDate(t0.getDate()+i);return d});
   const hT=HRS[t0.getDay()],nowM=t0.getHours()*60+t0.getMinutes();
   let st;if(hT&&nowM<hT[1])st=`<p class="hhrs"><i></i>${nowM<hT[0]?'Abre hoje às '+hm(hT[0]):'Aberto agora · até as '+hm(hT[1])}</p>`;
