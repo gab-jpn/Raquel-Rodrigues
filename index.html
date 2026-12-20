@@ -1891,9 +1891,10 @@ function photoSheet(){
 
 // rota até o estúdio no app de mapas do celular (sai da localização atual da pessoa)
 const STUDIO_APPLE='https://maps.apple/p/0F4DZ2ad.9SKv-'; // ponto exato do salão no Mapas da Apple (enviado pela dona)
+const STUDIO_GOOGLE='https://maps.app.goo.gl/bYwKXMnQ5a2X9HBn7'; // ponto exato do salão no Google Maps (enviado pela dona)
 const STUDIO_DEST='Vitta Bella Maison, Rua Luciano Prudente, Água Azul do Norte - PA, 68533-000';
 function openRoute(){const q=encodeURIComponent(STUDIO_DEST),ios=/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)&&'ontouchend' in document;
-  location.href=ios?STUDIO_APPLE:`https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=driving`}
+  location.href=ios?STUDIO_APPLE:STUDIO_GOOGLE}
 // ===== menu =====
 const I=p=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${p}</svg>`;
 function rMenu(){
