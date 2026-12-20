@@ -72,7 +72,6 @@ h2{font-size:20px;margin:30px 18px 12px;font-weight:700}
 .hs::-webkit-scrollbar{display:none}
 .hs>*{scroll-snap-align:start;flex:none}
 .feat{width:220px;border-radius:16px;background:var(--card);border:1px solid var(--line);overflow:hidden;text-align:left}
-.feat .art{height:120px}
 .feat div.b{padding:10px 12px 12px}
 .feat b{display:block;font-size:16px}
 .price{color:var(--pink);font-weight:700}
@@ -102,7 +101,6 @@ h2{font-size:20px;margin:30px 18px 12px;font-weight:700}
 .chips button{padding:8px 16px;border-radius:20px;background:var(--card);border:1px solid var(--line);white-space:nowrap;font-size:14px;color:var(--mute);min-height:38px}
 .chips button.on{background:#2a2520;border-color:var(--pink);color:var(--pink2)}
 .svc{display:flex;gap:14px;padding:16px 18px;border-bottom:1px solid var(--line);align-items:center}
-.svc .ic{width:52px;height:52px;border-radius:50%;overflow:hidden;flex:none;border:1.5px solid var(--wine)}
 .svc .mid{flex:1}
 .svc b{display:block;font-size:16px}
 .svc p{margin:2px 0 6px;color:var(--mute);font-size:14px;line-height:1.35}
@@ -231,7 +229,6 @@ textarea{width:100%;margin-top:12px;background:var(--card);border:1px solid var(
 /* feed */
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 18px}
 .post{border-radius:16px;overflow:hidden;background:var(--card);border:1px solid var(--line);text-align:left}
-.post .art{aspect-ratio:1}
 .post div.b{padding:8px 10px 10px;display:flex;justify-content:space-between;align-items:center;font-size:14px}
 .like{display:flex;gap:4px;align-items:center;color:var(--mute);min-height:32px}
 .like.on{color:var(--pink)}
@@ -513,6 +510,7 @@ img.fav,img.sav{object-fit:cover;padding:0;display:block}
 .scard{display:flex;align-items:stretch;width:100%;min-height:124px;padding:0;text-align:left;border-radius:22px;overflow:hidden;background:linear-gradient(100deg,#1c1814,#14110e);border:1px solid #cfa37c59;box-shadow:0 10px 24px #0007}
 .scard:active{transform:scale(.985)}
 .sph{flex:none;width:38%;max-width:170px;min-height:124px;border-radius:22px;overflow:hidden;background:#211c17;position:relative}
+.sph0{position:absolute;inset:0;display:grid;place-items:center;font:600 44px/1 Georgia,serif;font-style:normal;color:#cfa37c}
 .sph img,.sph svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .sbody{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:14px 8px 14px 18px}
 .sbody b{font-size:19px;line-height:1.2;color:#f6efe6}
@@ -641,23 +639,6 @@ const WDL=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
 const MO=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const MS=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 
-// Nail art illustration
-const ART={nude:['#e8b7a8','#f6d3c8','#fff'],rosa:['#B89559','#ff9ccd','#fff'],vinho:['#7a1838','#5a4d42','#f3c4d6'],preto:['#1b1418','#3a2a33','#B89559'],lilas:['#b48ce8','#d9c2ff','#fff'],vermelho:['#d4142f','#ff4a5c','#ffd1d6'],dourado:['#e7c27a','#fff1c9','#8a5a1a'],azul:['#6fa8ff','#bcd6ff','#fff']};
-function art(kind,style,bg){
-  const [a,b,c]=ART[kind]||ART.nude, id='g'+Math.random().toString(36).slice(2,7);
-  const xs=[18,40,62,84], hs=[56,66,62,50], ys=[34,22,26,40];
-  let nails=xs.map((x,i)=>{
-    const y=ys[i],h=hs[i];
-    let deco='';
-    if(style==='fr') deco=`<path d="M${x-8} ${y+9}q8-9 16 0v-4q-8-10-16 0z" fill="${c}"/>`;
-    if(style==='dots') deco=`<circle cx="${x-3}" cy="${y+14}" r="2" fill="${c}"/><circle cx="${x+3}" cy="${y+22}" r="2" fill="${c}"/><circle cx="${x-2}" cy="${y+30}" r="2" fill="${c}"/>`;
-    if(style==='heart'&&i===2) deco=`<path d="M${x} ${y+26}l-5-5a3 3 0 015-3 3 3 0 015 3z" fill="${c}"/>`;
-    if(style==='glit') deco=[0,1,2,3,4].map(k=>`<circle cx="${x-5+((k*7+i*3)%11)}" cy="${y+8+k*6}" r="1.2" fill="${c}"/>`).join('');
-    if(style==='line') deco=`<path d="M${x-8} ${y+30}l16-10" stroke="${c}" stroke-width="1.6"/>`;
-    return `<rect x="${x-11}" y="${y+h-6}" width="22" height="${110-y-h+6}" rx="10" fill="#c98f74"/><rect x="${x-9}" y="${y}" width="18" height="${h*0.5}" rx="8" fill="url(#${id})"/>${deco}<path d="M${x-4} ${y+5}v12" stroke="#fff" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/>`;
-  }).join('');
-  return `<svg class="art" viewBox="0 0 102 102" preserveAspectRatio="xMidYMid slice" width="100%" height="100%"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient></defs><rect width="102" height="102" fill="${bg||'#26221d'}"/><circle cx="85" cy="15" r="30" fill="#B89559" opacity=".08"/>${nails}</svg>`;
-}
 
 // ===== conexão com o Supabase (chave pública, feita para ficar no site) =====
 const SB_URL='https://sgxhwuwusibyohzllovl.supabase.co';
@@ -756,10 +737,10 @@ function badge(){const n=upcoming().length,b=$('#nbadge');b.hidden=!n;b.textCont
 // ===== estúdio =====
 const loadingBox=()=>LOADERR?`<div class="empty"><b>Ops!</b>${esc(LOADERR)}<br><button class="btn" id="retry">Tentar de novo</button></div>`:`<div class="loading"><div class="spin"></div>Carregando...</div>`;
 document.addEventListener('click',async e=>{if(e.target.id==='retry'){LOADERR='';go(cur());await loadCatalog();go(cur())}});
-function svcRow(s){return `<div class="svc"><div class="ic">${art(...s.a)}</div><div class="mid"><b>${esc(s.n)}</b>${s.tag?`<span class="small" style="color:var(--pink2)">${esc(s.tag)}</span>`:''}<p>${esc(s.d)}</p><div class="pm"><span><span class="small">A partir de:</span><span class="price">${brl(s.p)}</span></span><span class="meta">◷ ${dur(s.m)}</span></div></div><button class="btn" data-book="${esc(s.id)}">Agendar</button></div>`}
+function svcRow(s){return `<div class="svc"><div class="mid"><b>${esc(s.n)}</b>${s.tag?`<span class="small" style="color:var(--pink2)">${esc(s.tag)}</span>`:''}<p>${esc(s.d)}</p><div class="pm"><span><span class="small">A partir de:</span><span class="price">${brl(s.p)}</span></span><span class="meta">◷ ${dur(s.m)}</span></div></div><button class="btn" data-book="${esc(s.id)}">Agendar</button></div>`}
 const TABS=['Serviços','Profissionais','Detalhes'];
 const svImg=p=>`${SB_URL}/storage/v1/object/public/services/${p}`;
-function svcCard(s){return `<button class="scard" data-book="${esc(s.id)}" aria-label="Agendar ${esc(s.n)}, ${brl(s.p)}"><span class="sph">${s.img?`<img src="${esc(svImg(s.img))}" alt="" loading="lazy">`:art(...s.a,'#211c17')}</span><span class="sbody"><b>${esc(s.n)}</b><span class="spill">${brl(s.p)}</span><span class="sdur">◷ ${dur(s.m)}</span></span><span class="sgo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></button>`}
+function svcCard(s){return `<button class="scard" data-book="${esc(s.id)}" aria-label="Agendar ${esc(s.n)}, ${brl(s.p)}"><span class="sph">${s.img?`<img src="${esc(svImg(s.img))}" alt="" loading="lazy">`:`<i class="sph0" aria-hidden="true">${esc((s.n||'?').trim()[0]||'?')}</i>`}</span><span class="sbody"><b>${esc(s.n)}</b><span class="spill">${brl(s.p)}</span><span class="sdur">◷ ${dur(s.m)}</span></span><span class="sgo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></button>`}
 function rStudio(){
   if(!TABS.includes(tab))tab='Serviços';
   const nv=tab==='Serviços';$('#svNew').hidden=!nv;$('#svOld').hidden=nv;
@@ -821,7 +802,7 @@ async function rBook(){
   const sd=parse(B.day);
   $('#monthName').textContent=MO[sd.getMonth()]+' '+sd.getFullYear();
   $('#days').innerHTML=Array.from({length:30},(_,i)=>{const d=new Date(t);d.setDate(t.getDate()+i);const k=key(d),open=!!HRS[d.getDay()];return `<button class="${k===B.day?'on ':''}${i===0?'today ':''}${open?'':'off'}" data-day="${k}" ${open?'':'disabled'}><small>${WD[d.getDay()]}</small><b>${d.getDate()}</b></button>`}).join('');
-  $('#svcHint').innerHTML=`<div class="ic" style="width:44px;height:44px;border-radius:50%;overflow:hidden;flex:none">${art(...s.a)}</div><div style="flex:1"><b style="color:var(--ink)">${esc(s.n)}</b><br>${brl(s.p)} · ${dur(s.m)}</div><button class="link" data-go="servicos">Trocar</button>`;
+  $('#svcHint').innerHTML=`<div style="flex:1"><b style="color:var(--ink)">${esc(s.n)}</b><br>${brl(s.p)} · ${dur(s.m)}</div><button class="link" data-go="servicos">Trocar</button>`;
   const solo=PRO.length===1;if(solo)B.pro=PRO[0].id;
   $('#proSel').hidden=solo;$('#pros').hidden=solo;
   $('#pros').innerHTML=PRO.map(p=>`<button class="${B.pro===p.id?'on':''}" data-pro="${esc(p.id)}"><div class="av" style="background:${p.g}">${esc(p.n[0])}</div>${esc(p.n)}</button>`).join('')+`<button class="${B.pro==='any'?'on':''}" data-pro="any"><div class="av" style="background:#36302a">✦</div>Qualquer</button>`;
