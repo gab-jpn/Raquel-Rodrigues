@@ -329,7 +329,8 @@ nav .badge{position:absolute;top:2px;left:58%;background:var(--pink);color:#1715
 .hgrid{position:absolute;inset:0;z-index:-1;display:grid;grid-template-columns:1.4fr 1fr;grid-template-rows:1fr 1fr;gap:3px;background:#14110e}
 .hgrid img{position:static;width:100%;height:100%;object-fit:cover;filter:none;min-height:0}
 .hgrid img:first-child{grid-row:1/3}.hgrid.n1{grid-template-columns:1fr;grid-template-rows:1fr}.hgrid.n2{grid-template-rows:1fr}.hgrid.n2 img:first-child{grid-row:auto}
-.hgrid.n0{display:grid;place-items:center;background:radial-gradient(90% 60% at 50% 30%,#cfa37c24,#0000 70%),#17130f}.hgrid.n0 img{width:62%;height:auto;opacity:.9;object-fit:contain}
+.hgrid.n0{display:grid;grid-template-columns:1fr;grid-template-rows:1fr;place-items:center;background:radial-gradient(90% 60% at 50% 30%,#cfa37c24,#0000 70%),#17130f}.hgrid.n0{place-items:start center;padding-top:8%}.hgrid.n0 img{width:min(48%,300px);height:auto;max-height:34%;opacity:.5;object-fit:contain}
+@container (max-height:420px){.hgrid.n0 img{display:none}}
 .hsl .hbar{height:5px;border-radius:3px;background:#3a322b;margin:12px 0 6px;overflow:hidden;max-width:260px}.hsl .hbar i{display:block;height:100%;background:linear-gradient(90deg,#f3d4b4,#cfa37c)}
 
 .top.tc{position:relative;justify-content:center;padding:calc(10px + env(safe-area-inset-top)) 56px 2px}
@@ -459,6 +460,10 @@ img.fav,img.sav{object-fit:cover;padding:0;display:block}
   .home{height:auto;min-height:100vh;min-height:100svh;justify-content:center;padding-bottom:calc(120px + env(safe-area-inset-bottom))}
   .hcar{flex:none;height:min(62svh,720px);min-height:420px;max-height:none;padding:8px 0 14px;margin:0 28px;gap:0}
   .hcar>.hero{border-radius:28px}
+  .hsl.bk .txt.bot{top:50%;bottom:auto;transform:translateY(-50%);left:44px;right:44px}
+  .hsl.bk .hic{width:84px}.hsl .hcal svg{width:40px;height:40px}
+  .hsl.bk .hstar{font-size:360px;right:-30px;top:-70px}
+  .hsl .txt.bot{left:36px;right:36px;bottom:32px}
   .home .cta{width:min(560px,calc(100% - 56px));margin:18px auto 0}
   .hlogo{width:min(34vw,280px)}
   .hero h1{font-size:64px}.hsl .ht{font-size:52px}.hero p,.hsl .hp{font-size:17px;max-width:420px}
@@ -490,7 +495,7 @@ img.fav,img.sav{object-fit:cover;padding:0;display:block}
 /* cartão bem largo (iPad deitado): foto inteira à direita, texto à esquerda, sem cortar dedo */
 @container (min-aspect-ratio:3/2){
   .hsl>img{left:auto;right:0;width:auto;height:100%;aspect-ratio:1170/1201;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,#0000,#000 38%);mask-image:linear-gradient(90deg,#0000,#000 38%)}
-  .hsl .txt{right:48%}
+  .hsl:has(>img) .txt{right:48%}
 }
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -1527,7 +1532,7 @@ function homeSlides(){
   car.querySelectorAll('.hsl.dyn').forEach(x=>x.remove());
   const ig=HC.ig||[],n=Math.min(ig.length,3);
   const igS=`<div class="hero hsl ig dyn" role="group" aria-roledescription="card" aria-label="Instanails">
-      <div class="hgrid n${n}">${n?ig.slice(0,3).map(x=>`<img src="${esc(imgUrl(x.image_path))}" alt="" loading="lazy">`).join(''):'<img src="logo-rr.png" alt="">'}</div>
+      <div class="hgrid n${n}">${n?ig.slice(0,3).map(x=>`<img src="${esc(imgUrl(x.image_path))}" alt="" loading="lazy">`).join(''):'<img src="logo-full.png" alt="">'}</div>
       <div class="txt bot"><img class="hwm" src="instanails.png" alt="Instanails" width="141" height="26"><h2 class="ht">${n?'Unhas <em>reais</em> das clientes':'Mostre as <em>suas</em> unhas'}</h2>${ORN}
       <div class="hrow"><p class="hp" style="margin:0">${n?'Veja o que rolou no estúdio esta semana.':'Poste a foto e apareça no feed da semana.'}</p><button class="hbtn" data-go="feed">Abrir o feed</button></div></div></div>`;
   const book=`<div class="hero hsl bk dyn" role="group" aria-roledescription="card" aria-label="Agende seu horário"><span class="hstar" aria-hidden="true">✦</span>
