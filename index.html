@@ -1895,7 +1895,9 @@ const STUDIO_APPLE='https://maps.apple/p/0F4DZ2ad.9SKv-'; // ponto exato do sal�
 const STUDIO_GOOGLE='https://maps.app.goo.gl/bYwKXMnQ5a2X9HBn7'; // ponto exato do salão no Google Maps (enviado pela dona)
 const STUDIO_DEST='VITTA BELLA MAISON, R. Bahia, Água Azul do Norte - PA, 68533-000';
 function openRoute(){const q=encodeURIComponent(STUDIO_DEST),ios=/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)&&'ontouchend' in document;
-  location.href=STUDIO_GOOGLE} // o link do Google cai certinho no salão em qualquer celular
+  // ponto exato do salão (coordenadas enviadas pela dona): rota já traçada no Mapas da Apple e no Google Maps
+  const ll='-6.8080820,-50.4840918';
+  location.href=ios?`https://maps.apple.com/?daddr=${ll}&q=${encodeURIComponent('Raquel Rodrigues Nails')}&dirflg=d`:`https://www.google.com/maps/dir/?api=1&destination=${ll}&travelmode=driving`}
 // ===== menu =====
 const I=p=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${p}</svg>`;
 function rMenu(){
