@@ -1945,7 +1945,7 @@ function openRoute(){const q=encodeURIComponent(STUDIO_DEST),ios=/iPad|iPhone|iP
 const I=p=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${p}</svg>`;
 function rMenu(){
   $('#meBox').innerHTML=(DEMO?'<p class="demo" style="margin:0 18px 12px">Modo demonstração: os dados ficam só neste aparelho. No site publicado, tudo fica salvo no Supabase.</p>':'')+(U?`<div class="mecard"><button class="mepic" data-m="foto" aria-label="Trocar foto de perfil">${face(U.id,PF?.name||U.email,'fav',PF?.is_admin)}<i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></i></button>
-    <div style="min-width:0"><b>${esc(PF?.name||'Olá!')}</b>${PF?.username_set?`<div class="meta" style="color:var(--pink)">@${esc(PF.username)}</div>`:''}<button class="link" data-m="dados" style="margin-top:4px;min-height:36px">Ver meus dados</button></div></div>`
+    <div style="min-width:0"><b>${esc(PF?.name||'Olá!')}</b>${PF?.username_set?`<div class="meta" style="color:var(--pink)">@${esc(PF.username)}</div>`:''}</div></div>`
    :`<div class="empty" style="padding-top:10px"><b>Bem-vinda!</b>Entre ou crie sua conta para agendar e ver seus horários.<br><button class="btn" data-login>Entrar ou criar conta</button></div>`);
   const cli=!!U&&!PF?.is_admin;
   const items=[
