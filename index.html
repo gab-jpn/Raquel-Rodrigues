@@ -424,8 +424,8 @@ nav .badge{position:absolute;top:2px;left:58%;background:var(--pink);color:#1715
 .hsl>img{object-position:30% 100%}
 @container (max-aspect-ratio:1/1){.hsl>img{object-fit:contain;object-position:50% 100%;-webkit-mask-image:linear-gradient(#0000 calc(100% - 100cqw*1.03),#000 calc(100% - 100cqw*1.03 + 60px));mask-image:linear-gradient(#0000 calc(100% - 100cqw*1.03),#000 calc(100% - 100cqw*1.03 + 60px))}}
 .hsl:has(>img){background:#14110e}
-#intro{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:#120f0c;overflow:hidden;transition:transform .85s cubic-bezier(.75,0,.2,1) .3s,border-radius .5s ease .3s;will-change:transform}
-#intro::after{content:"";position:absolute;left:8%;right:8%;bottom:0;height:2px;background:linear-gradient(90deg,#cfa37c00,#e2bf9c,#cfa37c00);opacity:0;transition:opacity .3s .3s}
+html{background:#171512}
+#intro{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:#120f0c;overflow:hidden;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
 #intro .iglow,#intro .iring{position:absolute;left:50%;top:50%;translate:-50% -50%}
 #intro .iglow{width:120vmax;height:120vmax;border-radius:50%;background:radial-gradient(closest-side,#cfa37c38,#cfa37c10 45%,#0000 70%);transform:scale(.2);opacity:0;animation:iGlow 1.2s cubic-bezier(.2,.8,.2,1) .05s forwards}
 #intro .iring{width:min(70vw,330px);aspect-ratio:1;border-radius:50%;border:1px solid #e2bf9c;opacity:0;transform:scale(.4);animation:iRing 1s cubic-bezier(.2,.8,.3,1) .25s forwards}
@@ -433,11 +433,12 @@ nav .badge{position:absolute;top:2px;left:58%;background:var(--pink);color:#1715
 #intro img{position:absolute!important;inset:0!important;display:block;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;object-fit:contain}
 #intro .ishine{position:absolute;inset:0;overflow:hidden;-webkit-mask:url(logo-full.webp) center/contain no-repeat;mask:url(logo-full.webp) center/contain no-repeat}
 #intro .ishine::before{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;background:linear-gradient(100deg,#fff0,#fff9 50%,#fff0);transform:translateX(-120%);animation:iShine .9s ease-in-out 1.15s forwards}
-#intro.out{transform:translateY(-102%);border-radius:0 0 36px 36px;pointer-events:none}#intro.out::after{opacity:1}
-#intro.out .introbox{animation:none;opacity:0;transform:scale(.9) translateY(-12px);transition:opacity .35s ease,transform .45s ease}
+#intro.out{pointer-events:none;animation:iGenie .9s cubic-bezier(.55,0,.25,1) .15s forwards}
+@keyframes iGenie{0%{clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}45%{clip-path:polygon(0 8%,100% 8%,60% 100%,40% 100%)}100%{clip-path:polygon(49.5% 100%,50.5% 100%,50.2% 100%,49.8% 100%)}}
+#intro.out .introbox{animation:none;opacity:1;transform:translateY(38vh) scale(.12);transition:transform .9s cubic-bezier(.55,0,.25,1) .15s,opacity .3s ease .7s}#intro.out .introbox{opacity:0}
 #intro.out .iglow{animation:none;opacity:0;transition:opacity .35s}
-html.appIn #v-inicio{animation:appIn 1.05s cubic-bezier(.2,.8,.2,1) .25s both}
-@keyframes appIn{from{opacity:.25;transform:translateY(46px) scale(.97)}to{opacity:1;transform:none}}
+html.appIn #v-inicio{animation:appIn 1s cubic-bezier(.2,.8,.2,1) .2s both}
+@keyframes appIn{from{transform:translateY(30px) scale(.97)}to{transform:none}}
 @keyframes iIn{0%{opacity:0;transform:scale(.55)}60%{opacity:1}100%{opacity:1;transform:scale(1)}}
 @keyframes iGlow{to{opacity:1;transform:scale(1)}}
 @keyframes iRing{0%{opacity:0;transform:scale(.4)}35%{opacity:.6}100%{opacity:0;transform:scale(1.5)}}
