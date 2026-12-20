@@ -450,6 +450,48 @@ img.fav,img.sav{object-fit:cover;padding:0;display:block}
 .mecard b{font-size:20px;display:block;line-height:1.2}
 .picbig{display:block;width:160px;height:160px;margin:14px auto 4px}.picbig .fav{width:160px;height:160px;font-size:56px;border:2px solid var(--gold)}
 .dl{margin-top:8px}.dl div{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.dl div span:last-child{color:var(--mute);text-align:right;overflow-wrap:anywhere}
+/* ===== iPad e tablets ===== */
+@media (min-width:700px){
+  body{background:var(--bg)}
+  .app{max-width:860px;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+  .pad,.top{padding-inline:28px}
+  /* início: carrossel sem os cartões vizinhos aparecendo cortados */
+  .home{height:auto;min-height:100vh;min-height:100svh;justify-content:center;padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+  .hcar{flex:none;height:min(62svh,720px);min-height:420px;max-height:none;padding:8px 0 14px;margin:0 28px;gap:0}
+  .hcar>.hero{border-radius:28px}
+  .home .cta{width:min(560px,calc(100% - 56px));margin:18px auto 0}
+  .hlogo{width:min(34vw,280px)}
+  .hero h1{font-size:64px}.hsl .ht{font-size:52px}.hero p,.hsl .hp{font-size:17px;max-width:420px}
+  /* serviços em duas colunas */
+  #tabBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}
+  #tabBody>.chips,#tabBody>.block,#tabBody>.empty,#tabBody>.loading,#tabBody>.pro{grid-column:1/-1}
+  #tabBody>.svc:nth-of-type(odd){border-right:1px solid var(--line)}
+  .cover{height:240px}
+  /* agendar */
+  .slots{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .days button{width:60px}
+  /* feed com largura de leitura, como no Instagram */
+  #v-feed>*:not(.igbar),#v-feed .igbar{max-width:620px;margin-inline:auto}
+  #v-feed .fp{border:1px solid var(--line);border-radius:18px;overflow:hidden;margin:0 0 18px;padding-top:12px}
+  /* agendamentos, menu e painel centralizados */
+  #v-agendamentos>*,#v-menu>*,#v-painel>*{max-width:680px;margin-left:auto;margin-right:auto}
+  .ov{grid-template-columns:repeat(4,minmax(0,1fr))}
+  /* janelas de baixo e barras */
+  .sheet{max-width:600px;padding:12px 28px 28px}
+  nav{max-width:560px}
+  .ck{max-width:560px}
+}
+@media (min-width:700px) and (orientation:landscape){
+  .hlogo{width:min(18vw,180px)}
+  .top.tc{padding-top:calc(6px + env(safe-area-inset-top))}
+  .hcar{height:min(52svh,520px);min-height:330px}
+  .home .cta{margin-top:12px}
+}
+/* cartão bem largo (iPad deitado): foto inteira à direita, texto à esquerda, sem cortar dedo */
+@container (min-aspect-ratio:3/2){
+  .hsl>img{left:auto;right:0;width:auto;height:100%;aspect-ratio:1170/1201;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,#0000,#000 38%);mask-image:linear-gradient(90deg,#0000,#000 38%)}
+  .hsl .txt{right:48%}
+}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -1485,7 +1527,7 @@ function homeSlides(){
   car.querySelectorAll('.hsl.dyn').forEach(x=>x.remove());
   const ig=HC.ig||[],n=Math.min(ig.length,3);
   const igS=`<div class="hero hsl ig dyn" role="group" aria-roledescription="card" aria-label="Instanails">
-      <div class="hgrid n${n}">${n?ig.slice(0,3).map(x=>`<img src="${esc(imgUrl(x.image_path))}" alt="" loading="lazy">`).join(''):''}</div>
+      <div class="hgrid n${n}">${n?ig.slice(0,3).map(x=>`<img src="${esc(imgUrl(x.image_path))}" alt="" loading="lazy">`).join(''):'<img src="logo-rr.png" alt="">'}</div>
       <div class="txt bot"><img class="hwm" src="instanails.png" alt="Instanails" width="141" height="26"><h2 class="ht">${n?'Unhas <em>reais</em> das clientes':'Mostre as <em>suas</em> unhas'}</h2>${ORN}
       <div class="hrow"><p class="hp" style="margin:0">${n?'Veja o que rolou no estúdio esta semana.':'Poste a foto e apareça no feed da semana.'}</p><button class="hbtn" data-go="feed">Abrir o feed</button></div></div></div>`;
   const book=`<div class="hero hsl bk dyn" role="group" aria-roledescription="card" aria-label="Agende seu horário"><span class="hstar" aria-hidden="true">✦</span>
