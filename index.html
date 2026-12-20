@@ -424,16 +424,21 @@ nav .badge{position:absolute;top:2px;left:58%;background:var(--pink);color:#1715
 .hsl>img{object-position:30% 100%}
 @container (max-aspect-ratio:1/1){.hsl>img{object-fit:contain;object-position:50% 100%;-webkit-mask-image:linear-gradient(#0000 calc(100% - 100cqw*1.03),#000 calc(100% - 100cqw*1.03 + 60px));mask-image:linear-gradient(#0000 calc(100% - 100cqw*1.03),#000 calc(100% - 100cqw*1.03 + 60px))}}
 .hsl:has(>img){background:#14110e}
-#intro{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:radial-gradient(70% 50% at 50% 45%,#2a2119,#100d0a 70%);transition:opacity .6s ease,transform .6s ease}
-#intro.out{opacity:0;transform:scale(1.06);pointer-events:none}
-#intro .introbox{position:relative;width:min(64vw,300px)!important;height:auto;aspect-ratio:760/533;overflow:hidden;animation:iIn 1.1s cubic-bezier(.2,.8,.2,1) both}
+#intro{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:#120f0c;overflow:hidden;transition:opacity .55s ease .1s}
+#intro .iglow,#intro .iring{position:absolute;left:50%;top:50%;translate:-50% -50%}
+#intro .iglow{width:120vmax;height:120vmax;border-radius:50%;background:radial-gradient(closest-side,#cfa37c38,#cfa37c10 45%,#0000 70%);transform:scale(.2);opacity:0;animation:iGlow 1.2s cubic-bezier(.2,.8,.2,1) .05s forwards}
+#intro .iring{width:min(70vw,330px);aspect-ratio:1;border-radius:50%;border:1px solid #e2bf9c;opacity:0;transform:scale(.4);animation:iRing 1s cubic-bezier(.2,.8,.3,1) .25s forwards}
+#intro .introbox{position:relative;width:min(78vw,360px)!important;aspect-ratio:760/533;opacity:0;transform:scale(.55);animation:iIn .8s cubic-bezier(.17,1.3,.4,1) .1s forwards;will-change:transform,opacity}
 #intro img{position:absolute!important;inset:0!important;display:block;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;object-fit:contain}
-#intro .isw{position:absolute;inset:0;background:linear-gradient(105deg,#0000 35%,#fff7 50%,#0000 65%);transform:translateX(-120%);animation:iSh 1.1s .7s ease-in-out both;mix-blend-mode:overlay}
-#intro .iln{position:absolute;left:50%;top:calc(50% + min(26vw,122px));width:0;height:1px;background:linear-gradient(90deg,#cfa37c00,#cfa37c,#cfa37c00);transform:translateX(-50%);animation:iLn 1s .5s ease-out both}
-@keyframes iIn{from{opacity:0;transform:scale(.86);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
-@keyframes iSh{to{transform:translateX(120%)}}
-@keyframes iLn{to{width:min(50vw,220px)}}
-@media (prefers-reduced-motion:reduce){#intro *{animation:none!important}}
+#intro .ishine{position:absolute;inset:0;overflow:hidden;-webkit-mask:url(logo-full.webp) center/contain no-repeat;mask:url(logo-full.webp) center/contain no-repeat}
+#intro .ishine::before{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;background:linear-gradient(100deg,#fff0,#fff9 50%,#fff0);transform:translateX(-120%);animation:iShine .7s ease-in-out .7s forwards}
+#intro.out{opacity:0;pointer-events:none}
+#intro.out .introbox{animation:none;opacity:1;transform:translateY(-34vh) scale(.62);transition:transform .6s cubic-bezier(.6,0,.3,1)}
+@keyframes iIn{0%{opacity:0;transform:scale(.55)}60%{opacity:1}100%{opacity:1;transform:scale(1)}}
+@keyframes iGlow{to{opacity:1;transform:scale(1)}}
+@keyframes iRing{0%{opacity:0;transform:scale(.4)}35%{opacity:.6}100%{opacity:0;transform:scale(1.5)}}
+@keyframes iShine{to{transform:translateX(330%)}}
+@media (prefers-reduced-motion:reduce){#intro *{animation:none!important;opacity:1!important;transform:none!important}#intro .iring,#intro .ishine{display:none}}
 #hcar .ig .ht{font-size:clamp(28px,8vw,40px);line-height:1.04}
 #heroImg{margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;opacity:0;transition:opacity .35s}#heroImg.ok{opacity:1}
 @container (max-height:340px){.hsl.ig .hrow{display:none}.hsl.ig .txt.bot{bottom:16px}}
@@ -595,10 +600,10 @@ img.fav,img.sav{object-fit:cover;padding:0;display:block}
 </style>
 </head>
 <body>
-<div id="intro" aria-hidden="true" hidden><div class="introbox"><img src="logo-full.webp" alt="" width="760" height="533"><i class="isw"></i></div><span class="iln"></span></div>
+<div id="intro" aria-hidden="true" hidden><i class="iglow"></i><div class="introbox"><img src="logo-full.webp" alt="" width="760" height="533"><span class="ishine"></span></div><i class="iring"></i></div>
 <script>(function(){try{var sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;if(!sa||sessionStorage.getItem('introOk'))return;sessionStorage.setItem('introOk','1');
  var r=matchMedia('(prefers-reduced-motion: reduce)').matches,e=document.getElementById('intro');e.hidden=false;
- setTimeout(function(){e.classList.add('out');setTimeout(function(){e.remove()},700)},r?500:2100)}catch(_){}})();</script>
+ setTimeout(function(){e.classList.add('out');setTimeout(function(){e.remove()},650)},r?400:1500)}catch(_){}})();</script>
 <div class="app">
 
 <!-- INÍCIO -->
