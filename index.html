@@ -424,8 +424,10 @@ nav .badge{position:absolute;top:2px;left:58%;background:var(--pink);color:#1715
 .hsl:has(>img){background:#14110e}
 
 /* boas-vindas: título em duas linhas, estilo editorial */
-.hero h1.hw{display:flex;flex-direction:column;align-items:flex-start;line-height:.9;font-size:clamp(46px,14.5vw,64px)}
-.hero h1.hw .hw1{font:500 .5em/1 "Cormorant Garamond",Georgia,serif;letter-spacing:.32em;text-transform:uppercase;color:#efe4d6;margin:0 0 .16em .06em}
+.hero h1.hw{display:flex;flex-direction:column;align-items:flex-start;line-height:.92;font-size:clamp(30px,8.8vw,40px)}
+.hsl:has(h1.hw) .txt{left:17px;top:16px;right:auto}
+.hsl:has(h1.hw) .orn{width:108px;margin:9px 0 0}
+.hero h1.hw .hw1{font:500 .42em/1 "Cormorant Garamond",Georgia,serif;letter-spacing:.34em;text-transform:uppercase;color:#efe4d6;margin:0 0 .16em .06em}
 .hero h1.hw em{font-size:1em;letter-spacing:-.012em;padding-right:.08em;background-size:220% 100%;animation:hwGold 9s ease-in-out infinite}
 @keyframes hwGold{0%,100%{background-position:0% 0}50%{background-position:100% 0}}
 /* Instanails sem posts: três fotos do estúdio como polaroides */
@@ -503,7 +505,7 @@ img.fav,img.sav{object-fit:cover;padding:0;display:block}
   .hsl .txt.bot{left:36px;right:36px;bottom:32px}
   .home .cta{width:min(560px,calc(100% - 56px));margin:18px auto 0}
   .hlogo{width:min(34vw,280px)}
-  .hero h1{font-size:64px}.hsl .ht{font-size:52px}.hero p,.hsl .hp{font-size:17px;max-width:420px}
+  .hero h1{font-size:64px}.hero h1.hw{font-size:50px}.hsl:has(h1.hw) .txt{left:26px;top:24px}.hsl:has(h1.hw) .orn{width:150px}.hsl .ht{font-size:52px}.hero p,.hsl .hp{font-size:17px;max-width:420px}
   /* serviços em duas colunas */
   #tabBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}
   #tabBody>.chips,#tabBody>.block,#tabBody>.empty,#tabBody>.loading,#tabBody>.pro{grid-column:1/-1}
