@@ -2287,7 +2287,7 @@ function openNewAp(pre={}){
    <label class="fl">Observação<textarea id="nbObs" maxlength="500" placeholder="Opcional"></textarea></label>
    <p class="aerr" id="nbErr" role="alert"></p>
    <button class="cta" id="nbOk" style="width:100%;margin:6px 0 0">Agendar</button>`);
-  const dur=()=>(SV.find(x=>x.id===N.svc)?.m||30)+ADD.filter(a=>N.add.includes(a.id)).reduce((m,a)=>m+a.m,0);
+  const totalMin=()=>(SV.find(x=>x.id===N.svc)?.m||30)+ADD.filter(a=>N.add.includes(a.id)).reduce((m,a)=>m+a.m,0);
   const sync=()=>{
     mark('#nbPro','p',[N.pro]);if($('#nbAdd'))mark('#nbAdd','a',N.add);
     $('#nbWho').innerHTML=N.client?'Cliente com cadastro · <button class="link" id="nbClr" type="button">trocar</button>':'Sem cadastro: fica salvo só o nome e o WhatsApp.';
@@ -2299,7 +2299,7 @@ function openNewAp(pre={}){
     if(day!==N.day||!$('#nbSlots'))return;
     const h=HRS[parse(day).getDay()];
     if(!h){el.innerHTML='<span class="meta">O estúdio não abre neste dia. Se quiser mesmo assim, digite o horário abaixo.</span>';return}
-    const busy=BUSY[day].filter(b=>b.pro===N.pro),m=dur(),now=sp(Date.now()),out=[];
+    const busy=BUSY[day].filter(b=>b.pro===N.pro),m=totalMin(),now=sp(Date.now()),out=[];
     for(let t=h[0];t+m<=h[1];t+=30){if(day===now.day&&t<now.min-30)continue;if(!busy.some(b=>t<b.e&&t+m>b.s))out.push(t)}
     if(!out.includes(N.t)&&!$('#nbTime').value)N.t=null;
     el.innerHTML=out.length?out.map(t=>`<button type="button" data-t="${t}" class="${t===N.t?'on':''}">${hm(t)}</button>`).join(''):'<span class="meta">Sem horário livre neste dia. Digite o horário abaixo se quiser encaixar.</span>';
