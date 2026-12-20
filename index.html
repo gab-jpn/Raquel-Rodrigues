@@ -1619,12 +1619,13 @@ function homeSlides(){
   const car=$('#hcar');if(!car)return;
   car.querySelectorAll('.hsl.dyn').forEach(x=>x.remove());
   const ig=HC.ig||[],n=Math.min(ig.length,3);
-  const pics=SV.filter(x=>x.img).slice(0,3);
+  const srcs=[...ig.slice(0,3).map(x=>imgUrl(x.image_path)),...SV.filter(x=>x.img).map(x=>svImg(x.img))].slice(0,3);
+  const pics=srcs.length===3?[srcs[1],srcs[0],srcs[2]]:[]; // posição 0 = esquerda, 1 = meio (mais novo), 2 = direita
   const stp=SV.filter(x=>x.img).slice(3,7);
-  const fan=pics.length===3?`<div class="hfan" aria-hidden="true">${pics.map((x,k)=>`<span class="hph p${k}"><img src="${esc(svImg(x.img))}" alt="" loading="lazy" decoding="async"></span>`).join('')}<span class="hlk hlk1"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>Curta</span><span class="hlk hlk2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M20.5 11.5a8.5 8 0 01-12.2 7.2L3.5 20l1.4-4.2A8 8 0 1120.5 11.5z"/></svg>Comente</span></div>`:'';
+  const fan=pics.length===3?`<div class="hfan" aria-hidden="true">${pics.map((x,k)=>`<span class="hph p${k}"><img src="${esc(x)}" alt="" loading="lazy" decoding="async"></span>`).join('')}<span class="hlk hlk1"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>Curta</span><span class="hlk hlk2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M20.5 11.5a8.5 8 0 01-12.2 7.2L3.5 20l1.4-4.2A8 8 0 1120.5 11.5z"/></svg>Comente</span></div>`:'';
   const sts=fan&&stp.length>=3?`<div class="hst" aria-hidden="true"><span class="hs0"><i class="hsr add"><b>+</b></i><small>Seu post</small></span>${stp.map(x=>`<span><i class="hsr"><img src="${esc(svImg(x.img))}" alt="" loading="lazy" decoding="async"></i><small>${esc(x.n)}</small></span>`).join('')}</div>`:'';
-  const igS=`<div class="hero hsl ig dyn${n||!sts?'':' hasst'}" role="group" aria-roledescription="card" aria-label="Instanails">
-      <div class="hgrid n${n}">${n?ig.slice(0,3).map(x=>`<img src="${esc(imgUrl(x.image_path))}" alt="" loading="lazy">`).join(''):(fan?'':'<img src="logo-full.webp" alt="">')}</div>${n?'':sts+fan}
+  const igS=`<div class="hero hsl ig dyn${sts?' hasst':''}" role="group" aria-roledescription="card" aria-label="Instanails">
+      <div class="hgrid n0">${fan?'':'<img src="logo-full.webp" alt="">'}</div>${sts+fan}
       <div class="txt bot"><img class="hwm" src="instanails.png" alt="Instanails" width="141" height="26"><h2 class="ht">${n?'Unhas <em>reais</em> das clientes':'Mostre as <em>suas</em> unhas'}</h2>${ORN}
       <div class="hrow"><p class="hp" style="margin:0">${n?'Veja o que rolou no estúdio esta semana.':'Poste a foto e apareça no feed da semana.'}</p></div></div></div>`;
   const t0=new Date(),wk=Array.from({length:6},(_,i)=>{const d=new Date(t0);d.setDate(t0.getDate()+i);return d});
