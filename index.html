@@ -1085,7 +1085,7 @@ const STY={list:[],at:0,uid:undefined};
 const seenSt=()=>{try{return new Set(JSON.parse(localStorage.getItem('stSeen')||'[]'))}catch(e){return new Set()}};
 function markSeen(id){const s=seenSt();s.add(id);try{localStorage.setItem('stSeen',JSON.stringify([...s].slice(-300)))}catch(e){}}
 function stGroups(){
-  const by=new Map();for(const s of STY.list){if(!by.has(s.author_id))by.set(s.author_id,{id:s.author_id,name:s.author_name,admin:s.author_admin,items:[]});by.get(s.author_id).items.push(s)}
+  const by=new Map();for(const s of STY.list){if(!by.has(s.author_id))by.set(s.author_id,{id:s.author_id,name:who(s.author_id,s.author_name),admin:s.author_admin,items:[]});by.get(s.author_id).items.push(s)}
   const seen=seenSt(),gs=[...by.values()];gs.forEach(g=>{g.items.sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at));g.unseen=g.items.some(x=>!seen.has(x.id))});
   return gs.filter(g=>g.id!==U?.id).sort((a,b)=>(b.unseen-a.unseen)||(b.admin-a.admin)||(Date.parse(b.items.at(-1).created_at)-Date.parse(a.items.at(-1).created_at)));
 }
@@ -1163,7 +1163,7 @@ function prevStory(){if(SVW.i>0)SVW.i--;else if(SVW.gi>0){SVW.gi--;SVW.i=0}showS
 
 // ----- posts -----
 function postCard(p){
-  const n=p.like_count,c=p.comment_count,nm=esc(p.author_name||'Cliente'),cap=p.caption||'',long=cap.length>90||cap.split('\n').length>2;
+  const n=p.like_count,c=p.comment_count,nm=esc(who(p.author_id,p.author_name)),cap=p.caption||'',long=cap.length>90||cap.split('\n').length>2;
   const st=hasStory(p.author_id);
   return `<article class="fp" data-pid="${p.id}"${p.music?' data-mus':''}>
    <header><button class="fava${st?' ring':''}" ${st?`data-sopen="${p.author_id}" aria-label="Ver story de ${nm}"`:'tabindex="-1" aria-hidden="true"'}>${face(p.author_id,p.author_name,'fav',p.author_admin)}</button>
@@ -1254,12 +1254,15 @@ function handleSheet(){
 const AV={};
 const avUrl=p=>`${SB_URL}/storage/v1/object/public/avatars/${p}`;
 function face(id,name,cls,admin){const p=AV[id];return p?`<img class="${cls}" src="${esc(avUrl(p))}" alt="" loading="lazy">`:`<span class="${cls}${admin?' own':''}">${ini(name)}</span>`}
+const HD={}; // id -> @ escolhido pela pessoa
+const who=(id,name)=>HD[id]?'@'+HD[id]:(name||'Cliente');
 async function loadAvatars(ids){
   if(DEMO||!sb)return false;
   const want=[...new Set(ids.filter(x=>x&&!(x in AV)))];if(!want.length)return false;
   want.forEach(x=>AV[x]=null);
-  const {data}=await sb.rpc('public_avatars',{p_ids:want});let got=false;
+  const [{data},hd]=await Promise.all([sb.rpc('public_avatars',{p_ids:want}),sb.rpc('public_handles',{p_ids:want})]);let got=false;
   for(const r of data||[]){AV[r.id]=r.avatar_path;got=true}
+  for(const r of hd.data||[]){HD[r.id]=r.username;got=true}
   return got;
 }
 
@@ -1331,7 +1334,7 @@ async function openActivity(){
   const pm=new Map(posts.map(p=>[p.id,p]));
   box.innerHTML=tagH+`<div class="actgrid">${posts.map(p=>`<div class="actp"><img src="${esc(imgUrl(p.image_path))}" alt=""><span>${HEART(true)}${p.like_count} · ${BUBBLE}${p.comment_count}</span></div>`).join('')}</div>
     <p class="meta" style="margin:14px 0 4px">Comentários nas suas fotos</p>`+
-    (coms.length?`<div class="clist" style="max-height:40vh">${coms.map(c=>`<div class="cm"><span class="fav sm${c.author_admin?' own':''}">${ini(c.author_name)}</span><div class="cb"><b>${esc(c.author_name||'Cliente')}</b>${c.author_admin?CHECK:''} ${rich(c.body)}<div class="meta">${ago(c.created_at)}</div></div>${pm.get(c.post_id)?`<img class="actth" src="${esc(imgUrl(pm.get(c.post_id).image_path))}" alt="">`:''}</div>`).join('')}</div>`
+    (coms.length?`<div class="clist" style="max-height:40vh">${coms.map(c=>`<div class="cm"><span class="fav sm${c.author_admin?' own':''}">${ini(c.author_name)}</span><div class="cb"><b>${esc(who(c.author_id,c.author_name))}</b>${c.author_admin?CHECK:''} ${rich(c.body)}<div class="meta">${ago(c.created_at)}</div></div>${pm.get(c.post_id)?`<img class="actth" src="${esc(imgUrl(pm.get(c.post_id).image_path))}" alt="">`:''}</div>`).join('')}</div>`
       :`<p class="meta">Ninguém comentou ainda.</p>`);
 }
 
@@ -1346,7 +1349,7 @@ async function openComments(id){
     const box=$('#cList');if(!box)return;
     if(error){box.innerHTML=`<p class="meta">${esc(errMsg(error))}</p>`;return}
     p.comment_count=data.length;redraw(p);await loadAvatars(data.map(c=>c.author_id));if(!$('#cList'))return;
-    box.innerHTML=data.length?data.map(c=>`<div class="cm">${face(c.author_id,c.author_name,'fav sm',c.author_admin)}<div class="cb"><b>${esc(c.author_name||'Cliente')}</b>${c.author_admin?CHECK:''} ${rich(c.body)}<div class="meta">${ago(c.created_at)}${U&&(c.author_id===U.id||PF?.is_admin)?` · <button class="link" data-cdel="${c.id}">Apagar</button>`:''}</div></div></div>`).join('')
+    box.innerHTML=data.length?data.map(c=>`<div class="cm">${face(c.author_id,c.author_name,'fav sm',c.author_admin)}<div class="cb"><b>${esc(who(c.author_id,c.author_name))}</b>${c.author_admin?CHECK:''} ${rich(c.body)}<div class="meta">${ago(c.created_at)}${U&&(c.author_id===U.id||PF?.is_admin)?` · <button class="link" data-cdel="${c.id}">Apagar</button>`:''}</div></div></div>`).join('')
       :`<p class="meta" style="text-align:center;padding:16px 0">Nenhum comentário ainda. Seja a primeira!</p>`;
     box.scrollTop=box.scrollHeight;
     box.querySelectorAll('[data-cdel]').forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await sb.from('post_comments').delete().eq('id',b.dataset.cdel);if(error)return toast(errMsg(error),1);list()});
