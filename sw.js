@@ -1,6 +1,6 @@
 // App da Raquel: sempre busca a versão nova na internet; sem internet, abre a última versão guardada.
-const C = 'raquel-app-v14';
-const SHELL = ['./', './index.html', './logo-rr.png', './logo-full.png', './hero-nails.jpg', './instanails.png', './icon-192.png', './favicon.png', './supabase-2.120.0.js'];
+const C = 'raquel-app-v15';
+const SHELL = ['./', './index.html', './logo-rr.png', './logo-full.png', './hero-nails.jpg', './instanails.png', './icon-192.png', './favicon.png', './badge-96.png', './supabase-2.120.0.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
@@ -26,7 +26,7 @@ self.addEventListener('push', e => {
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data && e.data.text() }; }
   e.waitUntil(self.registration.showNotification(d.title || 'Lembrete do seu horário', {
     body: d.body || 'Seu horário no estúdio está chegando.',
-    icon: './icon-192.png', badge: './favicon.png',
+    icon: './icon-192.png', badge: './badge-96.png',
     tag: d.tag || 'lembrete', renotify: true,
     data: { url: d.url || './#agendamentos' }
   }));
