@@ -872,7 +872,7 @@ function freeSlots(dk,pro,mins){
   const h=HRS[parse(dk).getDay()];if(!h||!BUSY[dk])return[];
   const busy=BUSY[dk].filter(b=>b.pro===pro);
   const now=sp(Date.now()),isToday=dk===now.day,out=[];
-  for(let t=h[0];t+mins<=h[1];t+=30){
+  for(let t=h[0];t<=h[1];t+=30){ // último início = horário de fechamento
     if(isToday&&t<now.min+30)continue;
     if(busy.some(b=>t<b.e&&t+mins>b.s))continue;
     out.push(t);
@@ -2300,7 +2300,7 @@ function openNewAp(pre={}){
     const h=HRS[parse(day).getDay()];
     if(!h){el.innerHTML='<span class="meta">O estúdio não abre neste dia. Se quiser mesmo assim, digite o horário abaixo.</span>';return}
     const busy=BUSY[day].filter(b=>b.pro===N.pro),m=totalMin(),now=sp(Date.now()),out=[];
-    for(let t=h[0];t+m<=h[1];t+=30){if(day===now.day&&t<now.min-30)continue;if(!busy.some(b=>t<b.e&&t+m>b.s))out.push(t)}
+    for(let t=h[0];t<=h[1];t+=30){if(day===now.day&&t<now.min-30)continue;if(!busy.some(b=>t<b.e&&t+m>b.s))out.push(t)}
     if(!out.includes(N.t)&&!$('#nbTime').value)N.t=null;
     el.innerHTML=out.length?out.map(t=>`<button type="button" data-t="${t}" class="${t===N.t?'on':''}">${hm(t)}</button>`).join(''):'<span class="meta">Sem horário livre neste dia. Digite o horário abaixo se quiser encaixar.</span>';
   };
@@ -2625,7 +2625,7 @@ function demoClient(){
       const st=Date.parse(a.p_starts_at),en=st+(s.minutes+ad.reduce((m,x)=>m+x.minutes,0))*6e4;
       if(st<Date.now()+9e5)return bad('Escolha um horário futuro.');
       const loc=sp(st),h=CAT.opening_hours[parse(loc.day).getDay()];
-      if(h.open_min==null||loc.min<h.open_min||loc.min+(en-st)/6e4>h.close_min)return bad('Fora do horário de atendimento.');
+      if(h.open_min==null||loc.min<h.open_min||loc.min>h.close_min)return bad('Fora do horário de atendimento.');
       if(blocked(a.p_professional,st,en))return bad('Esse horário não está disponível. Escolha outro.');
       if(D.aps.some(x=>x.status==='booked'&&x.professional_id===a.p_professional&&Date.parse(x.starts_at)<en&&Date.parse(x.ends_at)>st))return bad('Esse horário acabou de ser reservado. Escolha outro.');
       const row={id:rid(),client_id:u.id,service_id:s.id,professional_id:a.p_professional,addon_ids:ad.map(x=>x.id),addon_names:ad.map(x=>x.name),service_name:s.name,price:s.price+ad.reduce((m,x)=>m+x.price,0),starts_at:new Date(st).toISOString(),ends_at:new Date(en).toISOString(),quiet:!!a.p_quiet,notes:(a.p_notes||'').slice(0,500),reminder_min:null,confirmed:false,status:'booked',created_at:new Date().toISOString()};
