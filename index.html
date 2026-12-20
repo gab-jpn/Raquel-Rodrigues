@@ -424,6 +424,14 @@ nav .badge{position:absolute;top:2px;left:58%;background:var(--pink);color:#1715
 .hsl>img{object-position:30% 100%}
 @container (max-aspect-ratio:1/1){.hsl>img{object-fit:contain;object-position:50% 100%;-webkit-mask-image:linear-gradient(#0000 calc(100% - 100cqw*1.03),#000 calc(100% - 100cqw*1.03 + 60px));mask-image:linear-gradient(#0000 calc(100% - 100cqw*1.03),#000 calc(100% - 100cqw*1.03 + 60px))}}
 .hsl:has(>img){background:#14110e}
+.crop{position:fixed;inset:0;z-index:90;background:#0d0b09f5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px 20px calc(24px + env(safe-area-inset-bottom));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.crop .ctop{margin:0;font-weight:700;font-size:18px;color:#f3e8da}
+.crop .cbox{position:relative;width:min(82vw,340px);aspect-ratio:1;overflow:hidden;border-radius:18px;background:#000;touch-action:none;cursor:grab}
+.crop .cbox img{position:absolute;left:50%;top:50%;max-width:none;user-select:none;-webkit-user-select:none;pointer-events:none}
+.crop .cring{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px #0d0b09b3;outline:2px solid #cfa37c;outline-offset:-2px;pointer-events:none}
+.crop .chint{margin:0;font-size:13px;color:#bfb2a3;text-align:center}
+.crop .czoom{display:flex;align-items:center;gap:12px;width:min(82vw,340px);color:#e2bf9c;font-size:22px}.crop .czoom input{flex:1;accent-color:#cfa37c}
+.crop .cbtn{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(82vw,340px)}.crop .cbtn .cta{margin:0;width:100%}
 
 /* boas-vindas: título em duas linhas, estilo editorial */
 .hero h1.hw{display:flex;flex-direction:column;align-items:flex-start;line-height:.92;font-size:clamp(30px,8.8vw,40px)}
@@ -1831,6 +1839,33 @@ async function squarePhoto(file,size=480){
   c.getContext('2d').drawImage(img,(img.naturalWidth-s0)/2,(img.naturalHeight-s0)/2,s0,s0,0,0,c.width,c.height);URL.revokeObjectURL(img.src);
   const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));if(!b)throw new Error('Não consegui preparar essa foto. Tente outra.');return b;
 }
+// ajuste manual da foto de perfil: arrastar, pinça e barra de zoom
+function cropPhoto(file,size=480){return new Promise(async(done)=>{
+  let img;try{img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej();i.src=URL.createObjectURL(file)})}catch(e){toast('Não consegui abrir essa foto. Tente outra.');return done(null)}
+  const W=img.naturalWidth,H=img.naturalHeight,ov=document.createElement('div');ov.className='crop';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Ajustar foto');
+  ov.innerHTML=`<p class="ctop">Ajuste a foto</p><div class="cbox"><img alt="" draggable="false"><i class="cring" aria-hidden="true"></i></div>
+   <p class="chint">Arraste para posicionar · use dois dedos ou a barra para o zoom</p>
+   <div class="czoom"><span aria-hidden="true">−</span><input type="range" min="1" max="4" step="0.01" value="1" aria-label="Zoom"><span aria-hidden="true">+</span></div>
+   <div class="cbtn"><button class="cta ghost" data-c="no">Cancelar</button><button class="cta" data-c="ok">Usar foto</button></div>`;
+  document.body.appendChild(ov);const box=ov.querySelector('.cbox'),im=ov.querySelector('img'),rg=ov.querySelector('input');im.src=img.src;
+  const B=()=>box.clientWidth,base=()=>B()/Math.min(W,H);let z=1,x=0,y=0; // x,y = deslocamento do centro (px da caixa)
+  const clamp=()=>{const sc=base()*z,mx=Math.max(0,(W*sc-B())/2),my=Math.max(0,(H*sc-B())/2);x=Math.max(-mx,Math.min(mx,x));y=Math.max(-my,Math.min(my,y))};
+  const draw=()=>{clamp();const sc=base()*z;im.style.width=W*sc+'px';im.style.height=H*sc+'px';im.style.transform=`translate(calc(-50% + ${x}px),calc(-50% + ${y}px))`;rg.value=z};
+  draw();addEventListener('resize',draw);
+  const pts=new Map();let st=null;
+  box.addEventListener('pointerdown',e=>{box.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);st=null});
+  box.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const pv=pts.get(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pts.size===1){x+=e.clientX-pv[0];y+=e.clientY-pv[1];draw()}
+    else if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(st){const nz=Math.max(1,Math.min(4,z*d/st));x*=nz/z;y*=nz/z;z=nz;draw()}st=d}});
+  const up=e=>{pts.delete(e.pointerId);st=null};box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
+  box.addEventListener('wheel',e=>{e.preventDefault();const nz=Math.max(1,Math.min(4,z*(e.deltaY<0?1.08:1/1.08)));x*=nz/z;y*=nz/z;z=nz;draw()},{passive:false});
+  rg.oninput=()=>{const nz=+rg.value;x*=nz/z;y*=nz/z;z=nz;draw()};
+  const close=v=>{removeEventListener('resize',draw);ov.remove();URL.revokeObjectURL(img.src);done(v)};
+  ov.addEventListener('click',async e=>{const b=e.target.closest('[data-c]');if(!b)return;if(b.dataset.c==='no')return close(null);
+    const sc=base()*z,side=B()/sc,sx=W/2-x/sc-side/2,sy=H/2-y/sc-side/2,c=document.createElement('canvas');c.width=c.height=Math.min(size,Math.round(side));
+    const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(img,sx,sy,side,side,0,0,c.width,c.height);
+    c.toBlob(bl=>close(bl||null),'image/jpeg',.88)});
+})}
 function photoSheet(){
   if(!U)return authSheet('login');
   if(DEMO)return toast('Na demonstração não dá para trocar a foto.');
@@ -1841,9 +1876,10 @@ function photoSheet(){
    <label class="cta" style="width:100%;margin:6px 0 0;display:grid;place-items:center;cursor:pointer"><input type="file" accept="image/*" id="phIn" hidden><span id="phT">${has?'Trocar foto':'Escolher foto'}</span></label>
    ${has?'<button class="cta ghost" id="phDel" style="width:100%;margin:10px 0 0">Remover foto</button>':''}`);
   const err=t=>{$('#phErr').textContent=t};
-  $('#phIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;err('');$('#phT').textContent='Enviando...';
+  $('#phIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;err('');
+    const blob=await cropPhoto(f);if(!blob)return;$('#phT').textContent='Enviando...';
     const old=PF?.avatar_path,path=`${U.id}/p${Date.now().toString(36)}${Math.random().toString(36).slice(2,6)}.jpg`;
-    try{const blob=await squarePhoto(f);
+    try{
       const up=await sb.storage.from('avatars').upload(path,blob,{contentType:'image/jpeg',upsert:false});if(up.error)throw up.error;
       const r=await sb.rpc('set_my_avatar',{p_path:path});if(r.error){await sb.storage.from('avatars').remove([path]);throw r.error}
       if(old)sb.storage.from('avatars').remove([old]);
