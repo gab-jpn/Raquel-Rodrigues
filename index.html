@@ -872,7 +872,7 @@ function freeSlots(dk,pro,mins){
   const h=HRS[parse(dk).getDay()];if(!h||!BUSY[dk])return[];
   const busy=BUSY[dk].filter(b=>b.pro===pro);
   const now=sp(Date.now()),isToday=dk===now.day,out=[];
-  for(let t=h[0];t<=h[1];t+=30){ // último início = horário de fechamento
+  for(let t=h[0];t<=h[1];t+=15){ // de 15 em 15 min; último início = horário de fechamento
     if(isToday&&t<now.min+30)continue;
     if(busy.some(b=>t<b.e&&t+mins>b.s))continue;
     out.push(t);
@@ -2300,7 +2300,7 @@ function openNewAp(pre={}){
     const h=HRS[parse(day).getDay()];
     if(!h){el.innerHTML='<span class="meta">O estúdio não abre neste dia. Se quiser mesmo assim, digite o horário abaixo.</span>';return}
     const busy=BUSY[day].filter(b=>b.pro===N.pro),m=totalMin(),now=sp(Date.now()),out=[];
-    for(let t=h[0];t<=h[1];t+=30){if(day===now.day&&t<now.min-30)continue;if(!busy.some(b=>t<b.e&&t+m>b.s))out.push(t)}
+    for(let t=h[0];t<=h[1];t+=15){if(day===now.day&&t<now.min-30)continue;if(!busy.some(b=>t<b.e&&t+m>b.s))out.push(t)}
     if(!out.includes(N.t)&&!$('#nbTime').value)N.t=null;
     el.innerHTML=out.length?out.map(t=>`<button type="button" data-t="${t}" class="${t===N.t?'on':''}">${hm(t)}</button>`).join(''):'<span class="meta">Sem horário livre neste dia. Digite o horário abaixo se quiser encaixar.</span>';
   };
