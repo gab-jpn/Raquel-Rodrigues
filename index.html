@@ -706,7 +706,7 @@ const TZ='America/Sao_Paulo', OFF='-03:00'; // Brasília, sem horário de verão
 // ===== dados (vêm do banco) =====
 const CATS=['Todos','Mãos','Pés','Alongamento','Spa'];
 let SV=[],ADD=[],PRO=[],HRS=[null,null,null,null,null,null,null],READY=false,LOADERR='';
-const HD={},HQ=new Set(); // id -> @ escolhido pela pessoa; HQ = já perguntado
+const HD={},HQ=new Set(),HOK=new Set(); // id -> @ escolhido pela pessoa; HQ = já perguntado
 let U=null,PF=null,APS=[],WAIT=[];   // usuária, perfil, agendamentos, lista de espera
 const BUSY={};                       // dia -> [{pro,s,e}]
 
@@ -1255,7 +1255,8 @@ function handleSheet(){
 const AV={};
 const avUrl=p=>`${SB_URL}/storage/v1/object/public/avatars/${p}`;
 function face(id,name,cls,admin){const p=AV[id];return p?`<img class="${cls}" src="${esc(avUrl(p))}" alt="" loading="lazy">`:`<span class="${cls}${admin?' own':''}">${ini(name)}</span>`}
-const who=(id,name)=>HD[id]?'@'+HD[id]:(name||'Cliente');
+// enquanto o @ não chegou, não mostra o nome (evita aparecer o nome e trocar pelo @ logo depois)
+const who=(id,name)=>HD[id]?'@'+HD[id]:(DEMO||!sb||HOK.has(id)?(name||'Cliente'):'\u00a0');
 async function loadAvatars(ids){
   if(DEMO||!sb)return false;
   // foto e @ são buscados separados: ter um não pode impedir de buscar o outro
@@ -1264,6 +1265,7 @@ async function loadAvatars(ids){
   const [{data},hd]=await Promise.all([wa.length?sb.rpc('public_avatars',{p_ids:wa}):{data:[]},wh.length?sb.rpc('public_handles',{p_ids:wh}):{data:[]}]);let got=false;
   for(const r of data||[]){AV[r.id]=r.avatar_path;got=true}
   for(const r of hd.data||[]){HD[r.id]=r.username;got=true}
+  if(wh.length){wh.forEach(x=>HOK.add(x));got=true}
   return got;
 }
 
