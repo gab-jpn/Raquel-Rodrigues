@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "playwright-cli": {
+      "commit": "d699ce8a1bab86b75e25caf3c465b821b1ca24a1",
+      "computedHash": "96f6387ae279535deef88f8cb397c60b5bc4a3902c7f987e1b44920f746cd277",
+      "skillPath": "skills/playwright-cli/SKILL.md",
+      "source": "microsoft/playwright-cli",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
