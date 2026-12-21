@@ -1,6 +1,6 @@
 // App da Raquel: sempre busca a versão nova na internet; sem internet, abre a última versão guardada.
-const C = 'raquel-app-v57';
-const SHELL = ['./', './index.html', './logo-rr.png', './logo-full.webp', './hero-nails.jpg?v=2', './instanails.png', './icon-192.png', './favicon.png', './badge-96.png', './supabase-2.120.0.js'];
+const C = 'raquel-app-v58';
+const SHELL = ['./', './index.html', './logo-rr.png', './logo-full.webp', './hero-nails.jpg?v=2', './instanails.png', './icon-192.png', './favicon.png', './badge-96.png', './supabase-2.120.0.js', './voz/novo.mp3', './voz/cancel.mp3', './voz/aviso.mp3', './voz/lembrete.mp3', './voz/rem5.mp3', './voz/rem10.mp3', './voz/rem15.mp3', './voz/rem60.mp3'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
@@ -32,10 +32,10 @@ self.addEventListener('push', e => {
     self.registration.showNotification(title, {
       body, icon: './icon-192.png', badge: './badge-96.png',
       tag: d.tag || 'lembrete', renotify: true,
-      data: { url: d.url || './#agendamentos', say }
+      data: { url: d.url || './#agendamentos', say, voz: d.voice || '' }
     }),
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
-      for (const w of ws) if (w.visibilityState === 'visible') w.postMessage({ type: 'say', text: say, title });
+      for (const w of ws) if (w.visibilityState === 'visible') w.postMessage({ type: 'say', text: body, title, voz: d.voice || '' });
     })
   ]));
 });
@@ -44,7 +44,8 @@ self.addEventListener('notificationclick', e => {
   e.notification.close();
   const d = e.notification.data || {};
   const u = new URL(d.url || './#agendamentos', self.registration.scope);
-  if (d.say) u.searchParams.set('ouvir', d.say.slice(0, 300));
+  if (d.say) u.searchParams.set('ouvir', (e.notification.body || d.say).slice(0, 300));
+  if (d.voz) u.searchParams.set('voz', d.voz);
   const url = u.href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
     for (const w of ws) if (w.url.startsWith(self.registration.scope)) { w.navigate(url).catch(() => {}); return w.focus(); }

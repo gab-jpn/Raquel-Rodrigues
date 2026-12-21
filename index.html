@@ -794,7 +794,7 @@ async function showAnn(){
     if(error||!data||!data.length)return;
     const a=data[0],seen=localStorage.getItem('rn_ann');if(seen===String(a.id))return;
     localStorage.setItem('rn_ann',String(a.id));
-    vozCard(a.title||'Raquel Nails',a.body);if(VOZ.ok)VOZ.say(a.body);
+    vozCard(a.title||'Raquel Nails',a.body,'aviso');if(VOZ.ok)VOZ.play('aviso');
   }catch(e){}
 }
 function annSheet(){
@@ -1739,38 +1739,35 @@ showInstall();
 })();
 
 // ===== Avisos em voz =====
-// O navegador só deixa o site falar depois de um toque na tela. Por isso: o primeiro toque "destrava" a voz;
-// a partir daí, avisos que chegam com o app aberto são falados. Notificação tocada com o app fechado abre o
-// app com o texto e um botão "Ouvir".
+// Frases gravadas com voz feminina natural (pasta voz/). O navegador só deixa tocar som depois de um toque
+// na tela: o primeiro toque "destrava" o áudio; daí em diante, avisos que chegam com o app aberto tocam sozinhos.
+// Notificação tocada com o app fechado abre o app com o texto e o botão "Ouvir".
+const VOZES=['novo','cancel','aviso','lembrete','rem5','rem10','rem15','rem60'];
 const VOZ={
   on:()=>localStorage.getItem('rn_voz')!=='0',
-  ok:false,
-  pick(){const vs=speechSynthesis.getVoices().filter(v=>/^pt(-|_)?BR/i.test(v.lang)||/^pt/i.test(v.lang));
-    return vs.find(v=>/female|mulher|luciana|francisca|thalita|vitoria|maria|google português/i.test(v.name))||vs[0]||null},
-  say(t){if(!t||!('speechSynthesis' in window)||!VOZ.on())return false;
-    try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';const v=VOZ.pick();if(v)u.voice=v;u.rate=1;u.pitch=1.05;speechSynthesis.speak(u);return true}catch(e){return false}}
+  ok:false,a:null,
+  el(){if(!VOZ.a){VOZ.a=new Audio();VOZ.a.preload='auto'}return VOZ.a},
+  play(k){if(!k||!VOZES.includes(k)||!VOZ.on())return false;
+    try{const a=VOZ.el();a.pause();a.muted=false;a.volume=1;a.src='voz/'+k+'.mp3';const p=a.play();if(p&&p.catch)p.catch(()=>{});return true}catch(e){return false}}
 };
-if('speechSynthesis' in window){
-  speechSynthesis.getVoices();try{speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices()}catch(e){}
-  const unlock=()=>{if(VOZ.ok)return;VOZ.ok=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}};
-  addEventListener('pointerdown',unlock,{capture:true});addEventListener('keydown',unlock,{capture:true});
-}
-function vozCard(title,text){
+(()=>{const unlock=()=>{if(VOZ.ok)return;VOZ.ok=true;try{const a=VOZ.el();a.src='voz/aviso.mp3';a.muted=true;const p=a.play();if(p&&p.then)p.then(()=>{a.pause();a.currentTime=0;a.muted=false}).catch(()=>{a.muted=false})}catch(e){}};
+  addEventListener('pointerdown',unlock,{capture:true});addEventListener('keydown',unlock,{capture:true});})();
+function vozCard(title,text,voz){
   const d=document.createElement('div');d.className='vozc';
   d.innerHTML=`<div><b></b><p></p></div><button class="cta ghost" data-v style="margin:0;width:auto">🔊 Ouvir</button><button class="x" aria-label="Fechar">✕</button>`;
   d.querySelector('b').textContent=title||'Raquel Nails';d.querySelector('p').textContent=text;
-  d.querySelector('[data-v]').onclick=()=>VOZ.say(text)||toast('Seu celular não tem voz disponível ou a voz está desligada no Menu.',1);
+  const vb=d.querySelector('[data-v]');if(!voz)vb.remove();else vb.onclick=()=>VOZ.play(voz)||toast('A voz está desligada no Menu → Notificações e voz.',1);
   d.querySelector('.x').onclick=()=>d.remove();
   document.body.appendChild(d);setTimeout(()=>d.remove(),60000);
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{
   const m=e.data||{};if(m.type!=='say'||!m.text)return;
-  if(!VOZ.ok||!VOZ.say(m.text))vozCard(m.title,m.text);else toast(m.text);
+  vozCard(m.title,m.text,m.voz);if(VOZ.ok)VOZ.play(m.voz);
 });
 // aberto ao tocar numa notificação: mostra a mensagem e tenta falar
-(()=>{const q=new URLSearchParams(location.search),t=q.get('ouvir');if(!t)return;
-  q.delete('ouvir');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);
-  setTimeout(()=>{vozCard('Raquel Nails',t);VOZ.say(t)},700);
+(()=>{const q=new URLSearchParams(location.search),t=q.get('ouvir'),v=q.get('voz');if(!t)return;
+  q.delete('ouvir');q.delete('voz');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);
+  setTimeout(()=>{vozCard('Raquel Nails',t,v);VOZ.play(v)},700);
 })();
 
 // foto de boas-vindas: só aparece inteira; se o carregamento travar (recarregar várias vezes seguidas), busca de novo
@@ -1974,7 +1971,7 @@ function notifSheet(){
     try{await savePush();toast('Pronto! Notificações ligadas.');closeSheet()}catch(e){toast(errMsg(e),1)}};
   if($('#nInst'))$('#nInst').onclick=()=>installApp();
   $('#nVoz').onchange=e=>{localStorage.setItem('rn_voz',e.target.checked?'1':'0')};
-  $('#nTest').onclick=()=>{VOZ.ok=true;if(!VOZ.say(adm?'Olá Raquel! Assim vão soar os avisos de novos agendamentos.':`Olá${PF?.name?', '+PF.name.split(' ')[0]:''}! Assim vão soar os lembretes do seu horário.`))toast('A voz está desligada ou o celular não tem voz em português.',1)};
+  $('#nTest').onclick=()=>{VOZ.ok=true;if(!VOZ.play(adm?'novo':'rem10'))toast('A voz está desligada. Marque "Falar os avisos em voz alta".',1)};
 }
 async function refreshPush(){ // mantém o celular cadastrado quando a cliente já tinha permitido
   if(DEMO||!U||!pushOK()||Notification.permission!=='granted')return;
