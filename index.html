@@ -812,7 +812,7 @@ function navLens(nv){const n=$('#nav'),l=n&&n.querySelector('.glens');if(!l)retu
 (()=>{const n=$('#nav');if(!n)return;const on=()=>n.classList.add('press'),off=()=>n.classList.remove('press');n.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(e=>n.addEventListener(e,off))})();
 const cur=()=>($('.view.on')||{id:'v-inicio'}).id.slice(2);
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){closeSheet();go(g.dataset.go)}});
-addEventListener('hashchange',()=>go(location.hash.slice(1)));
+addEventListener('hashchange',()=>{closeSheet();go(location.hash.slice(1))});
 
 // ===== início =====
 function upcoming(){const now=Date.now();return APS.filter(a=>a.status==='booked'&&new Date(a.endsAt).getTime()>now)}
