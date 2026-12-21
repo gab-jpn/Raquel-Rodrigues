@@ -824,7 +824,7 @@ const loadingBox=()=>LOADERR?`<div class="empty"><b>Ops!</b>${esc(LOADERR)}<br><
 document.addEventListener('click',async e=>{if(e.target.id==='retry'){LOADERR='';go(cur());await loadCatalog();go(cur())}});
 function svcRow(s){return `<div class="svc"><div class="mid"><b>${esc(s.n)}</b>${s.tag?`<span class="small" style="color:var(--pink2)">${esc(s.tag)}</span>`:''}<p>${esc(s.d)}</p><div class="pm"><span><span class="small">A partir de:</span><span class="price">${brl(s.p)}</span></span><span class="meta">◷ ${dur(s.m)}</span></div></div><button class="btn" data-book="${esc(s.id)}">Agendar</button></div>`}
 const TABS=['Serviços','Profissionais','Detalhes'];
-const svImg=p=>p.startsWith('./')?p:`${SB_URL}/storage/v1/object/public/services/${p}`; // './...' = foto guardada no próprio site
+const svImg=p=>p.startsWith('site/')?'./servicos/'+p.slice(5):`${SB_URL}/storage/v1/object/public/services/${p}`; // 'site/...' = foto guardada no próprio site (pasta servicos)
 function svcCard(s){return `<button class="scard" data-book="${esc(s.id)}" aria-label="Agendar ${esc(s.n)}, ${brl(s.p)}"><span class="sph">${s.img?`<img src="${esc(svImg(s.img))}" alt="" loading="lazy">`:`<i class="sph0" aria-hidden="true">${esc((s.n||'?').trim()[0]||'?')}</i>`}</span><span class="sbody"><b>${esc(s.n)}</b><span class="spill">${brl(s.p)}</span><span class="sdur">◷ ${dur(s.m)}</span></span><span class="sgo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></button>`}
 function rStudio(){
   if(!TABS.includes(tab))tab='Serviços';
