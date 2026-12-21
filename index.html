@@ -208,7 +208,7 @@ textarea{width:100%;margin-top:12px;background:var(--card);border:1px solid var(
 .vbadge{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;padding:1px 7px;border-radius:10px;background:var(--pink);color:#171512;vertical-align:1px}
 .fdots{color:var(--mute);font-size:16px;letter-spacing:1px;padding:8px 6px;min-width:40px}
 .fhid{margin:0 14px 10px;font-size:13px;color:#e09a7a;background:#2a1f1a;border-radius:10px;padding:8px 10px}
-.fimg{position:relative;background:#211e1a;aspect-ratio:4/5;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}.fimg img{width:100%;height:100%;object-fit:cover;display:block}
+.fimg{position:relative;background:#211e1a;aspect-ratio:4/5;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}.fimg img{width:100%;height:100%;object-fit:contain;display:block}
 .fburst{position:absolute;inset:0;display:grid;place-items:center;color:#fff;opacity:0;pointer-events:none;filter:drop-shadow(0 2px 10px #0008)}.fburst svg{width:96px;height:96px}
 .fimg.pop .fburst{animation:fpop .8s ease}@keyframes fpop{0%{opacity:0;transform:scale(.4)}15%{opacity:1;transform:scale(1.1)}30%{transform:scale(.95)}70%{opacity:1}100%{opacity:0;transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.fimg.pop .fburst{animation:none}}
@@ -603,6 +603,9 @@ img.fav,img.sav{object-fit:cover;padding:0;display:block}
 @media (min-width:700px){.scards{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding-inline:28px}.saddr,.stitle{margin-left:28px;margin-right:28px}#svList .chips{padding-inline:28px}.slogo{width:280px}}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.ap.canc{opacity:.78;border-style:dashed}.ap.canc .h b{text-decoration:line-through;text-decoration-thickness:1px}.cwho{font-size:13px;font-weight:700;color:#e09a7a;margin:0 0 6px}.cwho.cli{color:#f0b08f}.ap.blk{border-color:#6b5a48;background:rgba(214,193,161,.06)}
+#days button.shut{opacity:.6}#days button.shut b{text-decoration:line-through;text-decoration-thickness:1px}#days button i{display:block;font-style:normal;font-size:9px;letter-spacing:.02em;color:#e09a7a;margin-top:1px}.bnote{background:rgba(214,193,161,.08);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14px;line-height:1.4}.bshut .why{display:block;font-size:19px;color:var(--pink);margin:6px 0 8px;font-weight:700}
+.vozc{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:30;background:#2a2521;color:#f3ece3;border:1px solid #D6C1A1;border-radius:16px;padding:12px 12px 12px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:520px;margin:0 auto}.vozc>div{flex:1;min-width:0}.vozc b{display:block;font-size:14px;color:#D6C1A1}.vozc p{margin:2px 0 0;font-size:14px;line-height:1.35}.vozc .ghost{white-space:nowrap;padding:8px 12px}.vozc .x{background:none;border:0;color:#bbb;font-size:16px;padding:4px}
 </style>
 </head>
 <body>
@@ -780,6 +783,43 @@ async function loadCatalog(){
     READY=true;LOADERR='';
   }catch(e){LOADERR=errMsg(e)}
   if(READY&&cur()==='inicio')homeSlides();
+  if(READY)setTimeout(showAnn,1500);
+}
+// ===== avisos gerais da Raquel: aparecem no app de todo mundo (e chegam como notificação) =====
+async function showAnn(){
+  if(!sb||showAnn.done)return;showAnn.done=true;
+  try{
+    const since=new Date(Date.now()-7*864e5).toISOString();
+    const {data,error}=await sb.from('announcements').select('id,title,body,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(1);
+    if(error||!data||!data.length)return;
+    const a=data[0],seen=localStorage.getItem('rn_ann');if(seen===String(a.id))return;
+    localStorage.setItem('rn_ann',String(a.id));
+    vozCard(a.title||'Raquel Nails',a.body);if(VOZ.ok)VOZ.say(a.body);
+  }catch(e){}
+}
+function annSheet(){
+  openSheet(`<h3 class="ah">Enviar aviso para todas</h3><p class="meta" style="margin:0 0 10px">Chega como notificação no celular de quem ligou as notificações, e aparece no app de todo mundo que abrir o site nos próximos 7 dias.</p>
+   <label class="fl">Título<input id="anT" maxlength="60" value="Raquel Nails"></label>
+   <label class="fl">Mensagem<textarea id="anB" maxlength="300" rows="4" placeholder="Ex.: Feliz Natal! Dia 24 e 25 o estúdio estará fechado. Ainda tenho horários dia 23, corre pra agendar 💅"></textarea></label>
+   <p class="meta" id="anN" style="margin:4px 0 0;text-align:right">0/300</p>
+   <p class="aerr" id="anErr" role="alert"></p>
+   <button class="cta" id="anOk" style="width:100%;margin:6px 0 0">Enviar para todas</button>
+   <h3 style="margin:22px 0 6px;font-size:17px">Avisos enviados</h3><div id="anList"><p class="meta">Carregando...</p></div>`);
+  $('#anB').oninput=e=>{$('#anN').textContent=e.target.value.length+'/300'};
+  const list=async()=>{const {data,error}=await sb.from('announcements').select('id,title,body,created_at,sent_at').order('created_at',{ascending:false}).limit(10);
+    const el=$('#anList');if(!el)return;if(error)return el.innerHTML=`<p class="meta">${esc(errMsg(error))}</p>`;
+    el.innerHTML=(data||[]).length?data.map(a=>`<div class="dayrow" style="padding-inline:0;align-items:flex-start"><span style="flex:1;min-width:0"><b>${esc(a.title)}</b><span class="meta" style="display:block;white-space:pre-wrap">${esc(a.body)}</span><span class="meta" style="display:block;font-size:12px">${new Date(a.created_at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} · ${a.sent_at?'enviado ✓':'enviando...'}</span></span><button class="xbtn" data-and="${a.id}" aria-label="Apagar aviso">✕</button></div>`).join(''):'<p class="meta">Nenhum aviso enviado ainda.</p>';
+    el.querySelectorAll('[data-and]').forEach(b=>b.onclick=async()=>{const r=await sb.from('announcements').delete().eq('id',b.dataset.and);if(r.error)return toast(errMsg(r.error),1);toast('Aviso apagado do app.');list()})};
+  list();
+  $('#anOk').onclick=async()=>{const err=m=>{$('#anErr').textContent=m},title=$('#anT').value.trim()||'Raquel Nails',body=$('#anB').value.trim();
+    if(body.length<3)return err('Escreva a mensagem.');
+    const btn=$('#anOk');
+    if(!btn.dataset.ok){btn.dataset.ok='1';btn.textContent='Tocar de novo para confirmar o envio';return}
+    btn.disabled=true;btn.textContent='Enviando...';
+    const {error}=await sb.from('announcements').insert({title,body});
+    if(error){btn.disabled=false;btn.dataset.ok='';btn.textContent='Enviar para todas';return err(errMsg(error))}
+    $('#anB').value='';btn.disabled=false;btn.dataset.ok='';btn.textContent='Enviar para todas';
+    toast('Aviso enviado! As notificações chegam em até 1 minuto.');list()};
 }
 async function loadMine(){
   if(!U){APS=[];WAIT=[];PF=null;return}
@@ -793,7 +833,7 @@ async function loadMine(){
   APS=(a.data||[]).map(x=>({...mapAp(x),paid:paid[x.id]||0}));
   WAIT=w.data||[];
 }
-function mapAp(x){const s=sp(x.starts_at),e=sp(x.ends_at);return {id:x.id,svc:x.service_name,add:x.addon_names||[],price:+x.price,day:s.day,start:s.min,end:e.min,startsAt:x.starts_at,endsAt:x.ends_at,proId:x.professional_id,pro:(PRO.find(p=>p.id===x.professional_id)||{}).n||x.professional_id,quiet:x.quiet,obs:x.notes,rem:x.reminder_min,conf:x.confirmed,status:x.status,client:x.profiles||(x.guest_name?{name:x.guest_name,phone:x.guest_phone,guest:true}:null),clientId:x.client_id}}
+function mapAp(x){const s=sp(x.starts_at),e=sp(x.ends_at);return {id:x.id,svc:x.service_name,add:x.addon_names||[],price:+x.price,day:s.day,start:s.min,end:e.min,startsAt:x.starts_at,endsAt:x.ends_at,proId:x.professional_id,pro:(PRO.find(p=>p.id===x.professional_id)||{}).n||x.professional_id,quiet:x.quiet,obs:x.notes,rem:x.reminder_min,conf:x.confirmed,status:x.status,cby:x.cancelled_by||null,cat:x.cancelled_at||null,bby:x.booked_by||null,client:x.profiles||(x.guest_name?{name:x.guest_name,phone:x.guest_phone,guest:true}:null),clientId:x.client_id}}
 
 // ===== rotas =====
 const VIEWS=['inicio','servicos','agendar','feed','agendamentos','menu','painel'];
@@ -869,6 +909,20 @@ async function loadBusy(day,force){
   if(error)throw error;
   BUSY[day]=data.map(x=>{const s=sp(x.starts_at),e=sp(x.ends_at);return {pro:x.professional_id,s:s.day===day?s.min:0,e:e.day===day?e.min:1440}});
 }
+// bloqueios com motivo (Natal, folga...) para mostrar à cliente; se o servidor ainda não tiver, segue sem eles
+let PB=null,PBT=0;
+async function loadPB(){
+  if(PB&&Date.now()-PBT<60000)return;
+  const a=today(),b=new Date(a);b.setDate(b.getDate()+31);
+  try{const r=await sb.rpc('public_blocks',{p_from:key(a),p_to:key(b)});PB=r.error?[]:(r.data||[]);}catch(e){PB=[]}
+  PBT=Date.now();
+}
+function dayBlocks(dk,pro){ // bloqueios deste dia, em minutos do dia
+  return (PB||[]).filter(x=>!x.professional_id||pro==='any'||!pro||x.professional_id===pro).map(x=>{const s=sp(x.starts_at),e=sp(x.ends_at);
+    if(s.day>dk||e.day<dk||(e.day===dk&&e.min===0))return null;return {s:s.day===dk?s.min:0,e:e.day===dk?e.min:1440,why:(x.reason||'').trim(),all:!x.professional_id}}).filter(Boolean);
+}
+function dayClosed(dk,pro){const h=HRS[parse(dk).getDay()];if(!h)return null;
+  const bs=dayBlocks(dk,pro).filter(b=>b.s<=h[0]&&b.e>=h[1]&&(b.all||PRO.length===1||pro!=='any'));return bs.length?bs[0]:null}
 function freeSlots(dk,pro,mins){
   const h=HRS[parse(dk).getDay()];if(!h||!BUSY[dk])return[];
   const busy=BUSY[dk].filter(b=>b.pro===pro);
@@ -885,9 +939,10 @@ async function rBook(){
   const s=SV.find(x=>x.id===B.svc);if(!s){go('servicos');return}
   const t=today();
   if(!B.day){let d=new Date(t);for(let i=0;i<14&&!HRS[d.getDay()];i++)d.setDate(d.getDate()+1);B.day=key(d)}
+  if(!PB||Date.now()-PBT>60000){await loadPB();if(cur()!=='agendar')return}
   const sd=parse(B.day);
   $('#monthName').textContent=MO[sd.getMonth()]+' '+sd.getFullYear();
-  $('#days').innerHTML=Array.from({length:30},(_,i)=>{const d=new Date(t);d.setDate(t.getDate()+i);const k=key(d),open=!!HRS[d.getDay()];return `<button class="${k===B.day?'on ':''}${i===0?'today ':''}${open?'':'off'}" data-day="${k}" ${open?'':'disabled'}><small>${WD[d.getDay()]}</small><b>${d.getDate()}</b></button>`}).join('');
+  $('#days').innerHTML=Array.from({length:30},(_,i)=>{const d=new Date(t);d.setDate(t.getDate()+i);const k=key(d),open=!!HRS[d.getDay()],cl=open&&dayClosed(k,B.pro||'any');return `<button class="${k===B.day?'on ':''}${i===0?'today ':''}${open?'':'off'}${cl?' shut':''}" data-day="${k}" ${open?'':'disabled'}${cl?` title="Fechado${cl.why?': '+esc(cl.why):''}"`:''}><small>${WD[d.getDay()]}</small><b>${d.getDate()}</b>${cl?'<i>fechado</i>':''}</button>`}).join('');
   $('#svcHint').innerHTML=`<div style="flex:1"><b style="color:var(--ink)">${esc(s.n)}</b><br>${brl(s.p)} · ${dur(s.m)}</div><button class="link" data-go="servicos">Trocar</button>`;
   const solo=PRO.length===1;if(solo)B.pro=PRO[0].id;
   $('#proSel').hidden=solo;$('#pros').hidden=solo;
@@ -900,8 +955,11 @@ async function rBook(){
     try{await loadBusy(B.day)}catch(e){el.innerHTML=`<div class="empty"><b>Ops!</b>${esc(errMsg(e))}</div>`;return}
     if(want!==B.day+B.pro)return;}
   const list=B.pro==='any'?[...new Set(PRO.flatMap(p=>freeSlots(B.day,p.id,s.m)))].sort((a,b)=>a-b):freeSlots(B.day,B.pro,s.m);
-  el.innerHTML=list.length?`<div class="sel" style="font-size:17px;margin-bottom:0">Horários disponíveis</div><div class="slots">${list.map(t=>`<button data-slot="${t}">${hm(t)}</button>`).join('')}</div>`
-   :`<div class="empty"><b>Nenhum horário disponível</b>Não encontramos horários livres neste dia. Tente outra data ou entre na lista de espera.<br><button class="btn" id="waitBtn">Lista de espera</button></div>`;
+  const shut=dayClosed(B.day,B.pro),hb=HRS[sd.getDay()]||[0,1440];
+  const notes=shut?'':dayBlocks(B.day,B.pro).filter(b=>b.why&&b.e>hb[0]&&b.s<hb[1]).map(b=>`<div class="bnote">🔒 ${b.s<=hb[0]?'Até as '+hm(b.e):b.e>=hb[1]?'A partir das '+hm(b.s):'Das '+hm(b.s)+' às '+hm(b.e)}, sem atendimento: <b>${esc(b.why)}</b></div>`).join('');
+  if(shut){el.innerHTML=`<div class="empty bshut"><b>🔒 Fechado neste dia</b>${shut.why?`<span class="why">${esc(shut.why)}</span>`:''}Escolha outra data para agendar.</div>`;return}
+  el.innerHTML=notes+(list.length?`<div class="sel" style="font-size:17px;margin-bottom:0">Horários disponíveis</div><div class="slots">${list.map(t=>`<button data-slot="${t}">${hm(t)}</button>`).join('')}</div>`
+   :`<div class="empty"><b>Nenhum horário disponível</b>Não encontramos horários livres neste dia. Tente outra data ou entre na lista de espera.<br><button class="btn" id="waitBtn">Lista de espera</button></div>`);
 }
 $('#days').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(b){B.day=b.dataset.day;rBook()}});
 $('#pros').addEventListener('click',e=>{const b=e.target.closest('[data-pro]');if(b){B.pro=b.dataset.pro;rBook()}});
@@ -956,10 +1014,11 @@ async function confirmBk(){
   reminderSheet(data.id);
 }
 function reminderSheet(id){
-  openSheet(`<h3 style="text-align:center;margin:0 0 4px;font-size:22px">Lembrete de agendamento</h3><p class="meta" style="text-align:center;margin:0 0 8px">Quanto tempo antes? O aviso chega como notificação no celular.</p>${[5,10,15,20,30,60,1440].map(m=>`<button class="opt" data-rem="${m}">${m<60?m+' min':m<1440?m/60+(m===60?' hora':' horas'):'1 dia'}</button>`).join('')}<button class="cta ghost" id="skip" style="width:100%;margin:18px 0 0">Agora não</button>
+  openSheet(`<h3 style="text-align:center;margin:0 0 4px;font-size:22px">Lembrete de agendamento</h3><p class="meta" style="text-align:center;margin:0 0 8px">Quanto tempo antes? O aviso chega como notificação no celular.<br>Mesmo sem escolher, você recebe um aviso automático 10 minutos antes.</p>${[5,10,15,20,30,60,1440].map(m=>`<button class="opt" data-rem="${m}">${m<60?m+' min':m<1440?m/60+(m===60?' hora':' horas'):'1 dia'}</button>`).join('')}<button class="cta ghost" id="skip" style="width:100%;margin:18px 0 0">Agora não</button>
   ${DEMO?'':`<hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><h3 style="text-align:center;margin:0 0 4px;font-size:18px">Pagar agora?</h3><p class="meta" style="text-align:center;margin:0 0 12px">Pague online pelo Mercado Pago e garanta seu horário.</p><button class="cta" id="mpPay" style="width:100%;background:#00b1ea;margin:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" style="display:inline;vertical-align:-3px;margin-right:6px"><rect x="1" y="4" width="22" height="16" rx="2"/><path d="M1 10h22"/></svg>Pagar com Mercado Pago</button>`}`);
   sheet.querySelectorAll('[data-rem]').forEach(b=>b.onclick=async()=>{const perm=askNotify();const {error}=await sb.rpc('update_my_appointment',{p_id:id,p_reminder:+b.dataset.rem,p_confirmed:null});closeSheet();if(error){toast(errMsg(error),1)}else{await loadMine();await pushAfter(perm,+b.dataset.rem)}B={svc:null};go('agendamentos')});
-  $('#skip').onclick=()=>{closeSheet();B={svc:null};go('agendamentos')};
+  $('#skip').onclick=async()=>{const perm=askNotify();closeSheet();B={svc:null};go('agendamentos'); // deixa o aviso automático de 10 min chegar
+    if(!DEMO&&pushOK()&&(await perm)==='granted')savePush().catch(()=>{})};
   if($('#mpPay'))$('#mpPay').onclick=()=>{closeSheet();B={svc:null};mpCheckout(id)};
 }
 
@@ -1095,7 +1154,7 @@ $('#apList').addEventListener('click',async e=>{
   if(id=g('remset'))reminderSheet(id);
   if(id=g('confirm')){const {error}=await sb.rpc('update_my_appointment',{p_id:id,p_reminder:null,p_confirmed:true});if(error)return toast(errMsg(error),1);await loadMine();rAps();toast('Presença confirmada!')}
   if(id=g('cancel')){openSheet(`<h3 style="margin:0 0 8px">Cancelar agendamento?</h3><p class="meta">O horário ficará livre para outra cliente.</p><button class="cta" id="yes" style="width:100%;margin:16px 0 0;background:#c98a6b">Sim, cancelar</button><button class="cta ghost" id="no" style="width:100%;margin:10px 0 0">Manter</button>`);
-    $('#yes').onclick=async()=>{const {error}=await sb.rpc('cancel_appointment',{p_id:id});closeSheet();if(error)return toast(errMsg(error),1);for(const k in BUSY)delete BUSY[k];await loadMine();badge();rAps();toast('Agendamento cancelado')};$('#no').onclick=closeSheet}
+    $('#yes').onclick=async()=>{const {error}=await sb.rpc('cancel_appointment',{p_id:id});closeSheet();if(error)return toast(errMsg(error),1);for(const k in BUSY)delete BUSY[k];PBT=0;await loadMine();badge();rAps();toast('Agendamento cancelado')};$('#no').onclick=closeSheet}
 });
 
 // ===== feed "Instanails" (fotos e stories das clientes e da Raquel) =====
@@ -1141,7 +1200,7 @@ function addStory(){
   if(!DEMO&&!PF?.username_set)return handleSheet();
   const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
   inp.onchange=async()=>{const f=inp.files[0];if(!f)return;let blob;
-    try{blob=await shrinkPhoto(f)}catch(x){return toast(x.message,1)}
+    try{blob=await shrinkPhoto(f,'story')}catch(x){return toast(x.message,1)}
     if(MP.key?.startsWith('p:'))stopClip();
     openSheet(`<h3 class="ah">Postar no seu story?</h3><img src="${URL.createObjectURL(blob)}" alt="Prévia do story" style="display:block;max-width:100%;max-height:52vh;margin:10px auto 0;border-radius:14px"><div id="sMus">${musRow(null)}</div><p class="meta" style="font-size:13px;margin:10px 0 0">O story some sozinho depois de 15 horas.</p>
       <p class="aerr" id="aErr" role="alert"></p><button class="cta" id="sPub" style="width:100%;margin:6px 0 0">Postar story</button>`);
@@ -1423,12 +1482,25 @@ function postMenu(id){
 }
 
 // ----- postar foto -----
-async function shrinkPhoto(file){
+// Post: 4:5 (1440x1800). Story: 9:16 (1242x2208). A foto inteira cabe no quadro, sem cortar:
+// o que sobra nas bordas é preenchido com a própria foto desfocada.
+async function shrinkPhoto(file,kind='post'){
   const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('Não consegui abrir essa foto. Tente outra.'));i.src=URL.createObjectURL(file)});
-  const k=Math.min(1,1080/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
-  c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
-  c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);
-  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));if(!b)throw new Error('Não consegui preparar essa foto. Tente outra.');return b;
+  const W=kind==='story'?1242:1440,H=kind==='story'?2208:1800,iw=img.naturalWidth,ih=img.naturalHeight;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+  const fit=Math.min(W/iw,H/ih),dw=Math.round(iw*fit),dh=Math.round(ih*fit),dx=Math.round((W-dw)/2),dy=Math.round((H-dh)/2);
+  if(dw<W-2||dh<H-2){ // fundo: a foto cobrindo o quadro, bem desfocada (reduz muito e amplia de novo)
+    const cov=Math.max(W/iw,H/ih),t=document.createElement('canvas');t.width=36;t.height=Math.round(36*H/W);
+    const tg=t.getContext('2d');tg.imageSmoothingEnabled=true;tg.imageSmoothingQuality='high';
+    const cw=iw*cov*t.width/W,ch=ih*cov*t.width/W;tg.drawImage(img,(t.width-cw)/2,(t.height-ch)/2,cw,ch);
+    g.drawImage(t,0,0,W,H);g.fillStyle='rgba(0,0,0,.28)';g.fillRect(0,0,W,H);
+  }
+  // reduz em etapas (metade por vez) para não serrilhar
+  let src=img,sw=iw,sh=ih;
+  while(sw/2>dw){const t=document.createElement('canvas');t.width=Math.round(sw/2);t.height=Math.round(sh/2);const tg=t.getContext('2d');tg.imageSmoothingQuality='high';tg.drawImage(src,0,0,t.width,t.height);src=t;sw=t.width;sh=t.height}
+  g.drawImage(src,dx,dy,dw,dh);URL.revokeObjectURL(img.src);
+  let b=null;for(const q of [.92,.86,.8,.72]){b=await new Promise(r=>c.toBlob(r,'image/jpeg',q));if(!b||b.size<2.8e6)break}
+  if(!b)throw new Error('Não consegui preparar essa foto. Tente outra.');return b;
 }
 function newPost(){
   if(needLogin('Entre para postar suas fotos.',newPost))return;
@@ -1638,7 +1710,68 @@ async function installApp(){
 }
 $('#instTop').onclick=installApp;
 showInstall();
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+// ===== Atualização automática do app (também quando está na tela de início) =====
+// Ao voltar para o app, confere se o site mudou. Se mudou, recarrega sozinho — mas só quando
+// ninguém está no meio de alguma coisa (janela aberta ou digitando), para não perder nada.
+(()=>{
+  const SW_OK='serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost');
+  let reg=null,H0=null,last=0,pend=false;
+  const hash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h};
+  const ver=()=>fetch('./index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>t?hash(t):null).catch(()=>null);
+  const busy=()=>sheet.classList.contains('on')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
+  const reload=()=>{if(busy()){pend=true;return}pend=false;location.reload()};
+  const check=async()=>{
+    if(Date.now()-last<60000)return;last=Date.now();
+    try{reg&&reg.update()}catch(e){}
+    const h=await ver();if(h==null)return;
+    if(H0==null){H0=h;return}
+    if(h!==H0)reload();
+  };
+  if(SW_OK)addEventListener('load',()=>{
+    navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{reg=r}).catch(()=>{});
+    let had=!!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)reload();had=true});
+  });
+  addEventListener('load',()=>ver().then(h=>{if(H0==null)H0=h}));
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});
+  addEventListener('focus',check);
+  setInterval(()=>{if(pend)reload()},2000);
+})();
+
+// ===== Avisos em voz =====
+// O navegador só deixa o site falar depois de um toque na tela. Por isso: o primeiro toque "destrava" a voz;
+// a partir daí, avisos que chegam com o app aberto são falados. Notificação tocada com o app fechado abre o
+// app com o texto e um botão "Ouvir".
+const VOZ={
+  on:()=>localStorage.getItem('rn_voz')!=='0',
+  ok:false,
+  pick(){const vs=speechSynthesis.getVoices().filter(v=>/^pt(-|_)?BR/i.test(v.lang)||/^pt/i.test(v.lang));
+    return vs.find(v=>/female|mulher|luciana|francisca|thalita|vitoria|maria|google português/i.test(v.name))||vs[0]||null},
+  say(t){if(!t||!('speechSynthesis' in window)||!VOZ.on())return false;
+    try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';const v=VOZ.pick();if(v)u.voice=v;u.rate=1;u.pitch=1.05;speechSynthesis.speak(u);return true}catch(e){return false}}
+};
+if('speechSynthesis' in window){
+  speechSynthesis.getVoices();try{speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices()}catch(e){}
+  const unlock=()=>{if(VOZ.ok)return;VOZ.ok=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}};
+  addEventListener('pointerdown',unlock,{capture:true});addEventListener('keydown',unlock,{capture:true});
+}
+function vozCard(title,text){
+  const d=document.createElement('div');d.className='vozc';
+  d.innerHTML=`<div><b></b><p></p></div><button class="cta ghost" data-v style="margin:0;width:auto">🔊 Ouvir</button><button class="x" aria-label="Fechar">✕</button>`;
+  d.querySelector('b').textContent=title||'Raquel Nails';d.querySelector('p').textContent=text;
+  d.querySelector('[data-v]').onclick=()=>VOZ.say(text)||toast('Seu celular não tem voz disponível ou a voz está desligada no Menu.',1);
+  d.querySelector('.x').onclick=()=>d.remove();
+  document.body.appendChild(d);setTimeout(()=>d.remove(),60000);
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{
+  const m=e.data||{};if(m.type!=='say'||!m.text)return;
+  if(!VOZ.ok||!VOZ.say(m.text))vozCard(m.title,m.text);else toast(m.text);
+});
+// aberto ao tocar numa notificação: mostra a mensagem e tenta falar
+(()=>{const q=new URLSearchParams(location.search),t=q.get('ouvir');if(!t)return;
+  q.delete('ouvir');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);
+  setTimeout(()=>{vozCard('Raquel Nails',t);VOZ.say(t)},700);
+})();
 
 // foto de boas-vindas: só aparece inteira; se o carregamento travar (recarregar várias vezes seguidas), busca de novo
 (()=>{const im=$('#heroImg');if(!im)return;let n=0,t=0;
@@ -1826,6 +1959,23 @@ function iosPushSheet(t){
    <button class="cta" id="iosInst" style="width:100%;margin:16px 0 0">Ver como instalar</button><button class="cta ghost" id="iosNo" style="width:100%;margin:10px 0 0">Agora não</button>`);
   $('#iosInst').onclick=()=>installApp();$('#iosNo').onclick=closeSheet;
 }
+function notifSheet(){
+  const st=DEMO?'demo':!pushOK()?(isIOS()&&!isApp()?'ios':'no'):Notification.permission;
+  const msg={demo:'Na demonstração as notificações não chegam.',ios:'No iPhone, as notificações só funcionam com o app instalado na tela de início.',no:'Este navegador não recebe notificações.',
+    granted:'Notificações ligadas neste celular ✓',denied:'As notificações estão bloqueadas. Libere nas configurações do celular (Notificações → Raquel Nails).',default:'As notificações ainda não foram ligadas neste celular.'}[st];
+  const adm=!!PF?.is_admin;
+  openSheet(`<h3 class="ah">Notificações e voz</h3>
+   <p class="meta" style="font-size:15px;margin:6px 0 12px">${adm?'Você recebe um aviso quando uma cliente marca ou cancela um horário, falado em voz alta quando o app estiver aberto.':'Você recebe o lembrete do seu horário e um aviso automático 10 minutos antes. Com o app aberto, o aviso também é falado em voz alta.'}</p>
+   <p class="meta" style="font-size:15px;margin:0 0 12px"><b>${msg}</b></p>
+   ${st==='default'||st==='granted'?`<button class="cta" id="nOn" style="width:100%;margin:0">${st==='granted'?'Atualizar este celular':'Ligar notificações'}</button>`:st==='ios'?'<button class="cta" id="nInst" style="width:100%;margin:0">Ver como instalar</button>':''}
+   <label class="opt" style="display:flex;align-items:center;justify-content:space-between;margin:14px 0 0;cursor:pointer"><span>🔊 Falar os avisos em voz alta</span><input type="checkbox" id="nVoz" ${VOZ.on()?'checked':''} style="width:22px;height:22px;accent-color:var(--pink)"></label>
+   <button class="cta ghost" id="nTest" style="width:100%;margin:10px 0 0">Testar a voz</button>`);
+  if($('#nOn'))$('#nOn').onclick=async()=>{const p=askNotify();const r=await p;if(r!=='granted')return toast('As notificações foram bloqueadas. Libere nas configurações do celular.',1);
+    try{await savePush();toast('Pronto! Notificações ligadas.');closeSheet()}catch(e){toast(errMsg(e),1)}};
+  if($('#nInst'))$('#nInst').onclick=()=>installApp();
+  $('#nVoz').onchange=e=>{localStorage.setItem('rn_voz',e.target.checked?'1':'0')};
+  $('#nTest').onclick=()=>{VOZ.ok=true;if(!VOZ.say(adm?'Olá Raquel! Assim vão soar os avisos de novos agendamentos.':`Olá${PF?.name?', '+PF.name.split(' ')[0]:''}! Assim vão soar os lembretes do seu horário.`))toast('A voz está desligada ou o celular não tem voz em português.',1)};
+}
 async function refreshPush(){ // mantém o celular cadastrado quando a cliente já tinha permitido
   if(DEMO||!U||!pushOK()||Notification.permission!=='granted')return;
   try{await savePush()}catch(e){}
@@ -1956,6 +2106,7 @@ function rMenu(){
     [PRO.length===1?'Conheça a profissional':'Nossas profissionais',I('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>'),'servicos','Profissionais']]),
     ['Endereço',I('<path d="M12 21s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>'),'mapa'],
     ...(hide?[]:[['Privacidade e cookies',I('<circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.2" fill="currentColor"/><circle cx="14.5" cy="14.5" r="1.2" fill="currentColor"/><circle cx="14" cy="8.5" r=".9" fill="currentColor"/>'),'cookies']]),
+    ...(U?[['Notificações e voz',I('<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 21h4"/>'),'notif']]:[]),
     ...(isApp()?[]:[['Instalar o app no celular',I('<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7M9 11l3 3 3-3M10 18h4"/>'),'install']]),
     ...(U?[...(hide?[]:[['Lista de espera ('+WAIT.length+')',I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),'wait']]),['Sair da conta',I('<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>'),'logout']]:[]),
   ];
@@ -1969,6 +2120,7 @@ $('#menuList').addEventListener('click',async e=>{
   if(m==='logout'){await sb.auth.signOut();toast('Você saiu da conta.');go('inicio');return}
   if(m==='install')return installApp();
   if(m==='cookies')return cookieSheet();
+  if(m==='notif')return notifSheet();
   if(m==='wait'){
     openSheet(`<h3 style="margin:0 0 10px">Lista de espera</h3>${WAIT.length?WAIT.map(w=>{const d=parse(w.day);return `<div class="reward" style="padding-inline:0"><span>${esc(SV.find(s=>s.id===w.service_id)?.n||'')}<br><span class="meta">${d.getDate()} ${MS[d.getMonth()]} · ${w.professional_id?esc(PRO.find(p=>p.id===w.professional_id)?.n||''):'Qualquer profissional'}</span></span><button class="link" data-wdel="${w.id}">Sair</button></div>`}).join(''):'<p class="meta">Você não está em nenhuma lista de espera.</p>'}`);
     sheet.querySelectorAll('[data-wdel]').forEach(x=>x.onclick=async()=>{await sb.from('waitlist').delete().eq('id',x.dataset.wdel);await loadMine();closeSheet();rMenu()});
@@ -2068,7 +2220,9 @@ async function rAdmHome(){
   const B=[];for(let i=0;i<7;i++){const k=addDays(w0,i),x=parse(k);B.push({k,lab:WD[x.getDay()],full:fmtDay(k),v:pays.filter(y=>dayOf(y)===k).reduce((s,y)=>s+ +y.amount,0)})}
   const wk=B.reduce((s,b)=>s+b.v,0),h=now.getHours(),hi=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
   const nome=(PF?.name||'').trim().split(/\s+/)[0];
+  const nOff=!DEMO&&pushOK()&&Notification.permission!=='granted';
   $('#admBody').innerHTML=`<div class="ovh"><h1>Visão geral</h1><p>${hi}${nome?', '+esc(nome):''}! Veja como está o estúdio.</p></div>
+   ${nOff?`<button class="bnote" data-notif="1" style="display:block;width:calc(100% - 36px);margin:0 18px 14px;text-align:left;color:inherit;cursor:pointer">🔔 <b>Ligue as notificações</b> para saber na hora quando uma cliente marcar ou cancelar um horário. Toque aqui.</button>`:''}
    <div class="ov">
     <button data-am="dia"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span class="pill">Hoje</span><b>${act.length}</b><span class="l">${act.length===1?'cliente agendada':'clientes agendadas'}</span></button>
     <button data-am="dia"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><b class="sm">${brl(pend)}</b><span class="l">a receber hoje</span></button>
@@ -2084,6 +2238,7 @@ async function rAdmHome(){
    <div class="oacts">
     <button data-newap="1"><span class="ai"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>Agendar uma cliente <svg class="ch" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 5l7 7-7 7"/></svg></button>
     <button data-pay="avulso"><span class="ai"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg></span>Lançar pagamento avulso <svg class="ch" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button data-ann="1"><span class="ai"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/></svg></span>Enviar aviso para todas <svg class="ch" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 5l7 7-7 7"/></svg></button>
     <button data-blk="new"><span class="ai"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>Bloquear horário ou folga <svg class="ch" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 5l7 7-7 7"/></svg></button>
     <button data-am="aj"><span class="ai"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg></span>Serviços e preços <svg class="ch" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 5l7 7-7 7"/></svg></button>
    </div><div style="height:24px"></div>`;
@@ -2108,22 +2263,27 @@ async function rAdmDay(){
   const act=ADM.filter(x=>x.status==='booked'||x.status==='done');
   const clients=new Set(act.map(x=>x.client?.name+'|'+x.client?.phone)).size;
   const pend=act.reduce((s,x)=>s+Math.max(0,x.price-paidOf(x.id)),0);
+  const live=ADM.filter(x=>x.status!=='cancelled'),canc=ADM.filter(x=>x.status==='cancelled');
   const d=parse(day);
   $('#admBody').innerHTML=`<h2 class="admh">${WDL[d.getDay()]}, ${d.getDate()} de ${MO[d.getMonth()].toLowerCase()}</h2>
    <div class="kpis k3"><div><b>${clients}</b><span>${clients===1?'cliente':'clientes'}</span></div><div><b>${act.length}</b><span>${act.length===1?'atendimento':'atendimentos'}</span></div><div><b>${brl(pend)}</b><span>a receber</span></div></div>
    <h2 class="row">Clientes do dia <span class="h2acts"><button class="link" data-blk="new">Bloquear</button><button class="link" data-newap="1">+ Agendar</button></span></h2>`+
-   blks.map(x=>`<div class="ap dim"><b>Bloqueado · ${esc(blkHours(x,day))}</b><div class="meta">${esc(proName(x.professional_id))}${x.reason?' · '+esc(x.reason):''}</div></div>`).join('')+
-   (ADM.length?ADM.map(x=>{
+   blks.map(x=>`<div class="ap blk"><div class="h"><div><b>🔒 Bloqueado · ${esc(blkHours(x,day))}</b><div class="meta">${esc(proName(x.professional_id))}${x.reason?' · Motivo: '+esc(x.reason):''}</div></div></div><div class="acts"><button data-bdel="${x.id}">Desbloquear</button></div></div>`).join('')+
+   (live.length?live.map(x=>apCard(x)).join('')
+   :`<div class="empty" style="padding:16px 24px"><b>Nenhuma cliente agendada</b>Não há atendimentos marcados para este dia.</div>`)+
+   (canc.length?`<h2 class="row">Cancelados <span class="meta" style="font-weight:400">${canc.length}</span></h2><p class="meta" style="margin:-4px 18px 10px">Estes horários estão livres de novo para outras clientes.</p>`+canc.map(x=>apCard(x)).join(''):'')+
+   (ADW.length?`<h2>Lista de espera</h2>`+ADW.map(w=>`<div class="reward"><span>${esc(w.profiles?.name||'Cliente')}${w.profiles?.phone?' · '+esc(w.profiles.phone):''}<br><span class="meta">${esc(SV.find(s=>s.id===w.service_id)?.n||'')}</span></span></div>`).join(''):'');
+  function apCard(x){
      const paid=paidOf(x.id),pays=ADP.filter(y=>y.appointment_id===x.id),st=x.status==='booked'?['Agendado','#D6C1A1','#78685A']:ST[x.status];
      const wa=waLink(x.client?.phone);
-     return `<div class="ap${x.status==='cancelled'?' dim':''}"><div class="h"><div><b style="font-size:17px">${hm(x.start)} · ${esc(x.client?.name||'Sem nome')}</b>${x.client?.guest?' <span class="meta">· sem cadastro</span>':''}
+     const cc=x.status==='cancelled',cwhen=x.cat?` em ${new Date(x.cat).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${new Date(x.cat).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:'';
+     const cwho=x.cby==='client'?`❌ Cancelado pela cliente${cwhen}`:x.cby==='studio'?`❌ Cancelado por você${cwhen}`:'❌ Cancelado';
+     return `<div class="ap${cc?' canc':''}">${cc?`<div class="cwho${x.cby==='client'?' cli':''}">${cwho}</div>`:''}<div class="h"><div><b style="font-size:17px">${hm(x.start)} · ${esc(x.client?.name||'Sem nome')}</b>${x.client?.guest?' <span class="meta">· sem cadastro</span>':''}
        <div style="margin-top:2px">${esc(x.svc)}${x.add.length?` <span class="meta">+ ${x.add.map(esc).join(', ')}</span>`:''}</div>
        <div class="meta">com ${esc(x.pro)} · até ${hm(x.end)}${x.client?.phone?` · ${wa?`<a class="link" href="${wa}" target="_blank" rel="noopener">${esc(x.client.phone)}</a>`:esc(x.client.phone)}`:''}</div>
        ${x.obs?`<div class="meta">Obs.: ${esc(x.obs)}</div>`:''}${x.quiet?'<div class="meta">Prefere não conversar</div>':''}</div><span class="price">${brl(x.price)}</span></div>
-       <div class="tags"><span class="ok" style="color:${st[1]};border-color:${st[2]}">${st[0]}${x.conf&&x.status==='booked'?' · presença confirmada':''}</span>${pays.length?`<span class="ok paid">Pago ${pays.map(y=>brl(+y.amount)+' '+(PM[y.method]||['?'])[0]).join(' + ')}</span>`:''}</div>
-       <div class="acts">${(x.status==='booked'||x.status==='done')&&paid<x.price?`<button data-pay="${x.id}">${paid?'Receber o resto':'Receber'}</button>`:''}${x.status==='booked'?`<button data-ast="no_show" data-id="${x.id}">Faltou</button><button class="red" data-ast="cancelled" data-id="${x.id}">Cancelar</button>`:`<button data-ast="booked" data-id="${x.id}">Voltar para agendado</button>`}</div></div>`}).join('')
-   :`<div class="empty" style="padding:16px 24px"><b>Nenhuma cliente agendada</b>Não há atendimentos marcados para este dia.</div>`)+
-   (ADW.length?`<h2>Lista de espera</h2>`+ADW.map(w=>`<div class="reward"><span>${esc(w.profiles?.name||'Cliente')}${w.profiles?.phone?' · '+esc(w.profiles.phone):''}<br><span class="meta">${esc(SV.find(s=>s.id===w.service_id)?.n||'')}</span></span></div>`).join(''):'');
+       <div class="tags">${cc?'':`<span class="ok" style="color:${st[1]};border-color:${st[2]}">${st[0]}${x.conf&&x.status==='booked'?' · presença confirmada':''}</span>`}${x.bby==='client'&&!cc?'<span class="ok" style="color:var(--mute);border-color:var(--line)">Marcado pelo site</span>':''}${pays.length?`<span class="ok paid">Pago ${pays.map(y=>brl(+y.amount)+' '+(PM[y.method]||['?'])[0]).join(' + ')}</span>`:''}</div>
+       <div class="acts">${(x.status==='booked'||x.status==='done')&&paid<x.price?`<button data-pay="${x.id}">${paid?'Receber o resto':'Receber'}</button>`:''}${x.status==='booked'?`<button data-ast="no_show" data-id="${x.id}">Faltou</button><button class="red" data-ast="cancelled" data-id="${x.id}">Cancelar</button>`:`<button data-ast="booked" data-id="${x.id}">Voltar para agendado</button>`}</div></div>`}
 }
 
 // ----- faturamento -----
@@ -2334,7 +2494,7 @@ function openNewAp(pre={}){
     const {error}=await sb.rpc('admin_book_appointment',{p_client:N.client,p_guest_name:N.client?'':name,p_guest_phone:N.client?'':phone,
       p_service:N.svc,p_professional:N.pro,p_starts_at:iso(N.day,N.t),p_addons:N.add,p_notes:$('#nbObs').value.trim()});
     if(error){btn.disabled=false;btn.textContent='Agendar';return err(errMsg(error))}
-    for(const k in BUSY)delete BUSY[k];
+    for(const k in BUSY)delete BUSY[k];PBT=0;
     closeSheet();admDay=N.day;toast('Cliente agendada!');if(admMode==='dia')rAdmin();else admGo('dia');
   };
 }
@@ -2413,19 +2573,36 @@ async function rAdmSettings(){
    <h2 class="row">Adicionais <button class="link" data-edit="add:new">+ Novo</button></h2>
    ${ADA.length?`<div class="info">${ADA.map(x=>row('add',x)).join('')}</div>`:'<p class="note" style="margin-top:0">Nenhum adicional.</p>'}`;
 }
-function openBlock(){
-  const S={pro:null,full:true},d0=admDay||key(today());
-  openSheet(`<h3 class="ah">Bloquear horário</h3><p class="meta" style="margin:0">Folga, férias, médico ou qualquer horário em que não vai atender.</p>
+async function openBlock(){
+  const S={pro:null,full:true},t0=key(today()),d0=admDay&&admDay>=t0?admDay:t0;
+  const dl=k=>{const d=parse(k);return k===t0?'Hoje':k===nextDay(t0)?'Amanhã':WDL[d.getDay()].slice(0,3)+' '+d.getDate()+'/'+(d.getMonth()+1)};
+  const qd=[t0,nextDay(t0),nextDay(nextDay(t0))];if(!qd.includes(d0))qd.unshift(d0);
+  const curB=await sb.from('time_blocks').select('*').gte('ends_at',new Date().toISOString()).order('starts_at').limit(30);
+  const lst=curB.data||[];
+  openSheet(`<h3 class="ah">Bloquear horário</h3><p class="meta" style="margin:0">Folga, feriado, médico ou qualquer horário em que não vai atender. Horário bloqueado some da agenda das clientes.</p>
+   <p class="lbl">Qual dia?</p><div class="chips wrap" id="bkQd">${qd.map(k=>`<button type="button" data-q="${k}"${k===d0?' class="on"':''}>${dl(k)}</button>`).join('')}<button type="button" data-q="">Vários dias</button></div>
    <p class="lbl"${PRO.length===1?' hidden':''}>Quem não vai atender</p><div class="chips wrap" id="bkPro"${PRO.length===1?' hidden':''}><button type="button" data-p="" class="on">Todas</button>${PRO.map(p=>`<button type="button" data-p="${esc(p.id)}">${esc(p.n)}</button>`).join('')}</div>
-   <div class="f2"><label class="fl">De<input type="date" id="bkFrom" value="${d0}"></label><label class="fl">Até<input type="date" id="bkTo" value="${d0}"></label></div>
-   <button class="tog" id="bkFull" type="button" style="width:100%"><span>Dia inteiro</span><span class="sw on"></span></button>
+   <div class="f2"><label class="fl">De<input type="date" id="bkFrom" value="${d0}" min="${t0}"></label><label class="fl">Até<input type="date" id="bkTo" value="${d0}" min="${t0}"></label></div>
+   <p class="lbl">Que horário?</p><div class="chips wrap" id="bkPer"><button type="button" data-h="full" class="on">Dia inteiro</button><button type="button" data-h="08:00-12:00">Manhã</button><button type="button" data-h="12:00-18:00">Tarde</button><button type="button" data-h="18:00-22:00">Noite</button><button type="button" data-h="x">Escolher horário</button></div>
    <div class="f2" id="bkHours" hidden><label class="fl">Das<input type="time" id="bkS" value="12:00" step="300"></label><label class="fl">Até as<input type="time" id="bkE" value="14:00" step="300"></label></div>
-   <label class="fl">Motivo (opcional)<input id="bkWhy" maxlength="120" placeholder="Ex.: férias, curso, médico"></label>
+   <p class="lbl">Motivo (opcional)</p><p class="meta" style="margin:-4px 0 8px">A cliente vê o motivo quando tentar marcar nesse dia.</p>
+   <div class="chips wrap" id="bkWq">${['Natal','Ano Novo','Feriado','Folga','Férias','Médico','Curso'].map(t=>`<button type="button" data-w="${t}">${t}</button>`).join('')}</div>
+   <label class="fl" style="margin-top:6px"><input id="bkWhy" maxlength="120" placeholder="Ex.: Natal — voltamos dia 26" aria-label="Motivo"></label>
    <p class="aerr" id="bkErr" role="alert"></p>
-   <button class="cta" id="bkOk" style="width:100%;margin:6px 0 0">Bloquear</button>`);
+   <button class="cta" id="bkOk" style="width:100%;margin:6px 0 0">Bloquear</button>
+   <h3 style="margin:22px 0 6px;font-size:17px">Bloqueios marcados</h3>
+   ${lst.length?lst.map(x=>`<div class="dayrow" style="padding-inline:0"><span style="flex:1;min-width:0"><b>${esc(blkText(x))}</b><span class="meta" style="display:block">${PRO.length>1?esc(proName(x.professional_id))+' · ':''}${x.reason?esc(x.reason):'sem motivo'}</span></span><button class="cta ghost" data-bx="${esc(x.id)}" style="margin:0;width:auto;padding:8px 12px;font-size:14px">Desbloquear</button></div>`).join(''):'<p class="meta">Nenhum bloqueio marcado.</p>'}`);
+  $('#bkQd').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;mark('#bkQd','q',[b.dataset.q]);
+    if(b.dataset.q){$('#bkFrom').value=$('#bkTo').value=b.dataset.q}else $('#bkTo').focus()};
+  $('#bkPer').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;mark('#bkPer','h',[b.dataset.h]);const h=b.dataset.h;
+    S.full=h==='full';$('#bkHours').hidden=h!=='x';if(h.includes('-')){const [a,z]=h.split('-');$('#bkS').value=a;$('#bkE').value=z}};
+  $('#bkWq').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;$('#bkWhy').value=b.dataset.w;mark('#bkWq','w',[b.dataset.w])};
+  sheet.querySelectorAll('[data-bx]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.textContent='...';
+    const {error}=await sb.from('time_blocks').delete().eq('id',b.dataset.bx);if(error){b.disabled=false;b.textContent='Desbloquear';return toast(errMsg(error),1)}
+    for(const k in BUSY)delete BUSY[k];PBT=0;b.closest('.dayrow').remove();toast('Desbloqueado! O horário voltou para a agenda.');rAdmin()});
   $('#bkPro').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;S.pro=b.dataset.p||null;mark('#bkPro','p',[b.dataset.p])};
-  $('#bkFull').onclick=()=>{S.full=!S.full;$('#bkFull .sw').classList.toggle('on',S.full);$('#bkHours').hidden=S.full};
-  $('#bkFrom').onchange=e=>{if($('#bkTo').value<e.target.value)$('#bkTo').value=e.target.value};
+  $('#bkFrom').onchange=e=>{if($('#bkTo').value<e.target.value)$('#bkTo').value=e.target.value;mark('#bkQd','q',[$('#bkFrom').value===$('#bkTo').value?e.target.value:''])};
+  $('#bkTo').onchange=()=>mark('#bkQd','q',[$('#bkFrom').value===$('#bkTo').value?$('#bkFrom').value:''])
   $('#bkOk').onclick=async()=>{
     const err=m=>{$('#bkErr').textContent=m},from=$('#bkFrom').value,to=$('#bkTo').value;
     if(!from||!to)return err('Escolha as datas.');
@@ -2438,7 +2615,7 @@ function openBlock(){
     const btn=$('#bkOk');btn.disabled=true;btn.textContent='Salvando...';
     const {error}=await sb.from('time_blocks').insert(rows);
     if(error){btn.disabled=false;btn.textContent='Bloquear';return err(errMsg(error))}
-    for(const k in BUSY)delete BUSY[k];
+    for(const k in BUSY)delete BUSY[k];PBT=0;
     const {data:aps}=await sb.from('appointments').select('*').eq('status','booked').lt('starts_at',rows[rows.length-1].ends_at).gte('ends_at',rows[0].starts_at);
     const hit=(aps||[]).filter(a=>(!S.pro||a.professional_id===S.pro)&&rows.some(r=>Date.parse(a.starts_at)<Date.parse(r.ends_at)&&Date.parse(a.ends_at)>Date.parse(r.starts_at)));
     closeSheet();rAdmin();
@@ -2520,12 +2697,14 @@ $('#admBody').addEventListener('click',async e=>{
   const am=e.target.closest('[data-am]');if(am){if(am.dataset.am==='fat'){FP='mes';FA=key(today())}if(am.dataset.am==='dia')admDay=key(today());return admGo(am.dataset.am)}
   if(e.target.closest('[data-newap]'))return openNewAp({day:admMode==='home'?key(today()):admDay});
   if(e.target.closest('[data-blk]'))return openBlock();
+  if(e.target.closest('[data-ann]'))return annSheet();
+  if(e.target.closest('[data-notif]'))return notifSheet();
   const ed=e.target.closest('[data-edit]');if(ed)return openItem(ed.dataset.edit);
   const ck=e.target.closest('[data-ck]');if(ck)return openClient(ck.dataset.ck);
   const cs=e.target.closest('[data-cs]');if(cs){CLS=cs.dataset.cs;mark('#clSort','cs',[CLS]);return listClients()}
   const bd=e.target.closest('[data-bdel]');
   if(bd){openSheet(`<h3 style="margin:0 0 8px">Remover este bloqueio?</h3><p class="meta">O horário volta a aparecer para as clientes.</p><button class="cta" id="yes" style="width:100%;margin:16px 0 0">Sim, remover</button><button class="cta ghost" id="no" style="width:100%;margin:10px 0 0">Manter</button>`);
-    $('#no').onclick=closeSheet;$('#yes').onclick=async()=>{const {error}=await sb.from('time_blocks').delete().eq('id',bd.dataset.bdel);closeSheet();if(error)return toast(errMsg(error),1);for(const k in BUSY)delete BUSY[k];toast('Bloqueio removido.');rAdmin()};return}
+    $('#no').onclick=closeSheet;$('#yes').onclick=async()=>{const {error}=await sb.from('time_blocks').delete().eq('id',bd.dataset.bdel);closeSheet();if(error)return toast(errMsg(error),1);for(const k in BUSY)delete BUSY[k];PBT=0;toast('Bloqueio removido.');rAdmin()};return}
   const fp=e.target.closest('[data-fp]');if(fp)return fatGo(fp.dataset.fp,FA);
   const fn=e.target.closest('[data-fnav]');if(fn)return fatGo(FP,shiftAnchor(FP,FA,+fn.dataset.fnav));
   const fk=e.target.closest('[data-fk]');if(fk)return fatGo(FP==='ano'?'mes':'dia',fk.dataset.fk);
@@ -2534,9 +2713,12 @@ $('#admBody').addEventListener('click',async e=>{
   if(pd){openSheet(`<h3 style="margin:0 0 8px">Excluir este pagamento?</h3><p class="meta">Use só se lançou errado. O valor sai do total do dia e do mês.</p><button class="cta" id="yes" style="width:100%;margin:16px 0 0;background:#c98a6b">Sim, excluir</button><button class="cta ghost" id="no" style="width:100%;margin:10px 0 0">Manter</button>`);
     $('#no').onclick=closeSheet;$('#yes').onclick=async()=>{const {error}=await sb.from('payments').delete().eq('id',pd.dataset.pdel);closeSheet();if(error)return toast(errMsg(error),1);toast('Pagamento excluído.');rAdmin()};return}
   const b=e.target.closest('[data-ast]');if(!b)return;
+  if(b.dataset.ast==='cancelled'&&!b.dataset.ok){const x=ADM.find(y=>y.id===b.dataset.id);
+    openSheet(`<h3 style="margin:0 0 8px">Cancelar este horário?</h3><p class="meta">${x?esc(hm(x.start)+' · '+(x.client?.name||'Cliente')+' · '+x.svc):''}</p><p class="meta">Ele vai para "Cancelados" como <b>cancelado por você</b> e o horário fica livre para outras clientes.</p><button class="cta" id="yes" style="width:100%;margin:16px 0 0;background:#c98a6b">Sim, cancelar</button><button class="cta ghost" id="no" style="width:100%;margin:10px 0 0">Não, manter</button>`);
+    $('#no').onclick=closeSheet;$('#yes').onclick=()=>{closeSheet();b.dataset.ok='1';b.click()};return}
   const {error}=await sb.from('appointments').update({status:b.dataset.ast}).eq('id',b.dataset.id);
   if(error)return toast(errMsg(error).includes('sem_conflito')?'Esse horário já foi ocupado por outra cliente.':errMsg(error),1);
-  for(const k in BUSY)delete BUSY[k];
+  for(const k in BUSY)delete BUSY[k];PBT=0;
   toast('Atualizado!');rAdmin();
 });
 
@@ -2545,7 +2727,7 @@ let DEMO=false;
 function demoClient(){
   const K='bellaNailsDemo';let D=null;
   try{D=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
-  D=D||{users:[],aps:[],wait:[],sess:null};D.pay=D.pay||[];D.blocks=D.blocks||[];D.posts=D.posts||[];D.likes=D.likes||[];D.coms=D.coms||[];D.reps=D.reps||[];D.files=D.files||{};D.stories=D.stories||[];
+  D=D||{users:[],aps:[],wait:[],sess:null};D.pay=D.pay||[];D.blocks=D.blocks||[];D.posts=D.posts||[];D.likes=D.likes||[];D.coms=D.coms||[];D.reps=D.reps||[];D.files=D.files||{};D.stories=D.stories||[];D.ann=D.ann||[];
   const put=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}};
   const rid=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
   const S=(id,name,description,category,tag,price,minutes,art_color,art_style,featured,sort)=>({id,name,description,category,tag,price,minutes,art_color,art_style,featured,active:true,sort});
@@ -2565,7 +2747,7 @@ function demoClient(){
     appointments:()=>D.aps.filter(mine).map(a=>({...a,profiles:prof(a.client_id)})),
     waitlist:()=>D.wait.filter(mine).map(w=>({...w,profiles:prof(w.client_id)})),
     payments:()=>me()?.admin?D.pay.map(x=>{const a=D.aps.find(y=>y.id===x.appointment_id);return {...x,client:prof(x.client_id),appointment:a?{service_name:a.service_name,guest_name:a.guest_name||''}:null}}):[],
-    time_blocks:()=>me()?.admin?D.blocks:[],
+    time_blocks:()=>me()?.admin?D.blocks:[],announcements:()=>D.ann,
     post_comments:()=>D.coms,
     posts:()=>D.posts,
     stories:()=>D.stories.filter(x=>Date.now()-Date.parse(x.created_at)<15*36e5),
@@ -2573,20 +2755,22 @@ function demoClient(){
   const cmp=(a,b)=>{const x=Date.parse(a),y=Date.parse(b);return isNaN(x)||isNaN(y)?(a<b?-1:a>b?1:0):x-y};
   const ok=data=>({data,error:null}),bad=message=>({data:null,error:{message}});
   function from(t){
-    const f=[];let ord=null,single=false,op='select',body=null;
+    const f=[];let ord=null,desc=false,lim=0,single=false,op='select',body=null;
     const q={select(){return q},eq(c,v){f.push(r=>r[c]===v);return q},in(c,v){f.push(r=>v.includes(r[c]));return q},gte(c,v){f.push(r=>cmp(r[c],v)>=0);return q},lt(c,v){f.push(r=>cmp(r[c],v)<0);return q},
-      order(c){ord=c;return q},maybeSingle(){single=true;return q},insert(o){op='insert';body=o;return q},update(o){op='update';body=o;return q},delete(){op='delete';return q},
+      order(c,o){ord=c;desc=o&&o.ascending===false;return q},limit(n){lim=n;return q},maybeSingle(){single=true;return q},insert(o){op='insert';body=o;return q},update(o){op='update';body=o;return q},delete(){op='delete';return q},
       then(res,rej){return new Promise(r=>setTimeout(r,120)).then(run).then(res,rej)}};
     const pass=r=>f.every(fn=>fn(r));
     function run(){
       const u=me();
-      if(op==='select'){let r=T[t]().filter(pass);if(ord)r=[...r].sort((a,b)=>cmp(a[ord],b[ord]));return single?ok(r[0]||null):ok(r)}
+      if(op==='select'){let r=T[t]().filter(pass);if(ord)r=[...r].sort((a,b)=>cmp(a[ord],b[ord])*(desc?-1:1));if(lim)r=r.slice(0,lim);return single?ok(r[0]||null):ok(r)}
       if(!u)return bad('Faça login.');
       if(op==='insert'&&t==='waitlist'){D.wait.push({id:rid(),client_id:u.id,created_at:new Date().toISOString(),professional_id:null,...body});put();return ok(null)}
       if(op==='insert'&&t==='payments'){if(!u.admin)return bad('Sem permissão.');[].concat(body).forEach(x=>D.pay.push({id:rid(),created_at:new Date().toISOString(),paid_at:new Date().toISOString(),description:'',appointment_id:null,client_id:null,...x,amount:+x.amount}));put();return ok(null)}
       if(op==='delete'&&t==='payments'){if(!u.admin)return bad('Sem permissão.');D.pay=D.pay.filter(x=>!pass(x));put();return ok(null)}
       if(op==='update'&&t==='profiles'){Object.assign(u,{name:body.name??u.name,phone:body.phone??u.phone});put();return ok(null)}
-      if(op==='update'&&t==='appointments'){if(!u.admin)return bad('Sem permissão.');D.aps.filter(pass).forEach(a=>a.status=body.status);put();return ok(null)}
+      if(op==='update'&&t==='appointments'){if(!u.admin)return bad('Sem permissão.');D.aps.filter(pass).forEach(a=>{if(a.status!==body.status){if(body.status==='cancelled'){a.cancelled_by='studio';a.cancelled_at=new Date().toISOString()}else if(body.status==='booked'){a.cancelled_by=null;a.cancelled_at=null}}a.status=body.status});put();return ok(null)}
+      if(op==='insert'&&t==='announcements'){if(!u.admin)return bad('Sem permissão.');D.ann.push({id:rid(),title:'Raquel Nails',created_at:new Date().toISOString(),sent_at:new Date().toISOString(),...body});put();return ok(null)}
+      if(op==='delete'&&t==='announcements'){if(!u.admin)return bad('Sem permissão.');D.ann=D.ann.filter(x=>!pass(x));put();return ok(null)}
       if((t==='time_blocks'||t==='services'||t==='addons')&&!u.admin)return bad('Sem permissão.');
       if(op==='insert'&&t==='time_blocks'){[].concat(body).forEach(x=>D.blocks.push({id:rid(),created_at:new Date().toISOString(),reason:'',professional_id:null,...x}));put();return ok(null)}
       if(op==='delete'&&t==='time_blocks'){D.blocks=D.blocks.filter(x=>!pass(x));put();return ok(null)}
@@ -2610,6 +2794,7 @@ function demoClient(){
     await new Promise(r=>setTimeout(r,250));
     const u=me();
     const blocked=(pro,st,en)=>D.blocks.some(b=>(!b.professional_id||b.professional_id===pro)&&Date.parse(b.starts_at)<en&&Date.parse(b.ends_at)>st);
+    if(name==='public_blocks'){const s=Date.parse(a.p_from+'T00:00:00'+OFF),e=Date.parse(a.p_to+'T00:00:00'+OFF)+864e5;return ok(D.blocks.filter(b=>Date.parse(b.starts_at)<e&&Date.parse(b.ends_at)>s).map(b=>({professional_id:b.professional_id,starts_at:b.starts_at,ends_at:b.ends_at,reason:b.reason||null})))}
     if(name==='busy_slots'){const s=Date.parse(a.p_day+'T00:00:00'+OFF),e=s+864e5;return ok(D.aps.filter(x=>x.status==='booked'&&Date.parse(x.starts_at)<e&&Date.parse(x.ends_at)>s).map(x=>({professional_id:x.professional_id,starts_at:x.starts_at,ends_at:x.ends_at}))
       .concat(D.blocks.filter(b=>Date.parse(b.starts_at)<e&&Date.parse(b.ends_at)>s).flatMap(b=>CAT.professionals.filter(p=>!b.professional_id||p.id===b.professional_id).map(p=>({professional_id:p.id,starts_at:b.starts_at,ends_at:b.ends_at})))))}
     if(name==='feed_page'){const adm=u?.admin,svc=id=>CAT.services.find(s=>s.id===id);
@@ -2630,7 +2815,7 @@ function demoClient(){
       if(blocked(a.p_professional,st,en))return bad('Esse horário não está disponível. Escolha outro.');
       if(D.aps.some(x=>x.status==='booked'&&x.professional_id===a.p_professional&&Date.parse(x.starts_at)<en&&Date.parse(x.ends_at)>st))return bad('Esse horário acabou de ser reservado. Escolha outro.');
       const row={id:rid(),client_id:u.id,service_id:s.id,professional_id:a.p_professional,addon_ids:ad.map(x=>x.id),addon_names:ad.map(x=>x.name),service_name:s.name,price:s.price+ad.reduce((m,x)=>m+x.price,0),starts_at:new Date(st).toISOString(),ends_at:new Date(en).toISOString(),quiet:!!a.p_quiet,notes:(a.p_notes||'').slice(0,500),reminder_min:null,confirmed:false,status:'booked',created_at:new Date().toISOString()};
-      D.aps.push(row);put();return ok(row);
+      row.booked_by='client';D.aps.push(row);put();return ok(row);
     }
     if(name==='admin_book_appointment'){
       if(!u.admin)return bad('Sem permissão.');
@@ -2640,10 +2825,10 @@ function demoClient(){
       const st=Date.parse(a.p_starts_at),en=st+(s.minutes+ad.reduce((m,x)=>m+x.minutes,0))*6e4;
       if(D.aps.some(x=>x.status==='booked'&&x.professional_id===a.p_professional&&Date.parse(x.starts_at)<en&&Date.parse(x.ends_at)>st))return bad('Já tem cliente agendada nesse horário.');
       const row={id:rid(),client_id:a.p_client||null,guest_name:a.p_client?'':a.p_guest_name.trim(),guest_phone:a.p_client?'':(a.p_guest_phone||'').trim(),service_id:s.id,professional_id:a.p_professional,addon_ids:ad.map(x=>x.id),addon_names:ad.map(x=>x.name),service_name:s.name,price:s.price+ad.reduce((m,x)=>m+x.price,0),starts_at:new Date(st).toISOString(),ends_at:new Date(en).toISOString(),quiet:false,notes:(a.p_notes||'').slice(0,500),reminder_min:null,confirmed:false,status:'booked',created_at:new Date().toISOString()};
-      D.aps.push(row);put();return ok(row);
+      row.booked_by='studio';D.aps.push(row);put();return ok(row);
     }
     const ap=D.aps.find(x=>x.id===a.p_id);
-    if(name==='cancel_appointment'){if(!ap||ap.status!=='booked'||!(ap.client_id===u.id||u.admin))return bad('Não foi possível cancelar este agendamento.');ap.status='cancelled';put();return ok(null)}
+    if(name==='cancel_appointment'){if(!ap||ap.status!=='booked'||!(ap.client_id===u.id||u.admin))return bad('Não foi possível cancelar este agendamento.');ap.status='cancelled';ap.cancelled_by=ap.client_id===u.id?'client':'studio';ap.cancelled_at=new Date().toISOString();put();return ok(null)}
     if(name==='update_my_appointment'){if(!ap||ap.client_id!==u.id)return bad('Agendamento não encontrado.');if(a.p_reminder!=null)ap.reminder_min=a.p_reminder>0?a.p_reminder:null;if(a.p_confirmed!=null)ap.confirmed=a.p_confirmed;put();return ok(null)}
     return bad('Função indisponível.');
   }

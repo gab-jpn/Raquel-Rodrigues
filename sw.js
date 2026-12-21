@@ -1,5 +1,5 @@
 // App da Raquel: sempre busca a versão nova na internet; sem internet, abre a última versão guardada.
-const C = 'raquel-app-v56';
+const C = 'raquel-app-v57';
 const SHELL = ['./', './index.html', './logo-rr.png', './logo-full.webp', './hero-nails.jpg?v=2', './instanails.png', './icon-192.png', './favicon.png', './badge-96.png', './supabase-2.120.0.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -13,7 +13,8 @@ self.addEventListener('fetch', e => {
   const u = new URL(r.url);
   if (u.origin !== location.origin) return; // Supabase, Apple, Mercado Pago: direto, sem guardar
   e.respondWith(
-    fetch(r).then(res => {
+    // A página principal vem sempre fresca da internet (nada de versão velha guardada pelo navegador)
+    fetch(r.mode === 'navigate' ? new Request(r.url, { cache: 'no-store', credentials: 'same-origin' }) : r).then(res => {
       if (res.ok && res.type === 'basic') { const cp = res.clone(); caches.open(C).then(c => c.put(r, cp)); }
       return res;
     }).catch(() => caches.match(r, { ignoreSearch: true }).then(m => m || (r.mode === 'navigate' ? caches.match('./index.html') : undefined)).then(m => m || Response.error()))
@@ -21,20 +22,30 @@ self.addEventListener('fetch', e => {
 });
 
 // Lembrete do horário: mostra a notificação que chega do servidor
+// Se o app estiver aberto na tela, ele também fala a mensagem em voz alta.
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Lembrete do seu horário', {
-    body: d.body || 'Seu horário no estúdio está chegando.',
-    icon: './icon-192.png', badge: './badge-96.png',
-    tag: d.tag || 'lembrete', renotify: true,
-    data: { url: d.url || './#agendamentos' }
-  }));
+  const title = d.title || 'Lembrete do seu horário', body = d.body || 'Seu horário no estúdio está chegando.';
+  const say = d.say || body;
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(title, {
+      body, icon: './icon-192.png', badge: './badge-96.png',
+      tag: d.tag || 'lembrete', renotify: true,
+      data: { url: d.url || './#agendamentos', say }
+    }),
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
+      for (const w of ws) if (w.visibilityState === 'visible') w.postMessage({ type: 'say', text: say, title });
+    })
+  ]));
 });
 // Tocar na notificação abre o app em "Meus agendamentos"
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const url = new URL((e.notification.data && e.notification.data.url) || './#agendamentos', self.registration.scope).href;
+  const d = e.notification.data || {};
+  const u = new URL(d.url || './#agendamentos', self.registration.scope);
+  if (d.say) u.searchParams.set('ouvir', d.say.slice(0, 300));
+  const url = u.href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
     for (const w of ws) if (w.url.startsWith(self.registration.scope)) { w.navigate(url).catch(() => {}); return w.focus(); }
     return self.clients.openWindow(url);
