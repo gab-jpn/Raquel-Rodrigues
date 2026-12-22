@@ -1778,7 +1778,8 @@ const VOZ={
 };
 (()=>{const unlock=()=>{if(VOZ.ok)return;VOZ.ok=true;try{const a=VOZ.el();a.src='voz/aviso.mp3';a.muted=true;const p=a.play();if(p&&p.then)p.then(()=>{a.pause();a.currentTime=0;a.muted=false}).catch(()=>{a.muted=false})}catch(e){}};
   addEventListener('pointerdown',()=>{try{if(typeof VK!=='undefined'&&VK.ctx&&VK.ctx.state!=='running')VK.ctx.resume()}catch(e){}},{capture:true});
-  addEventListener('pointerdown',unlock,{capture:true});addEventListener('keydown',unlock,{capture:true});})();
+  addEventListener('pointerdown',unlock,{capture:true});
+  addEventListener('pointerup',()=>{if(typeof PET!=='undefined'&&PET.pend){const [k,t]=PET.pend;PET.pend=null;rSay(k,t).then(()=>bubHide(4000))}});addEventListener('keydown',unlock,{capture:true});})();
 function vozCard(title,text,voz){
   const d=document.createElement('div');d.className='vozc';
   d.innerHTML=`<div><b></b><p></p></div><button class="cta ghost" data-v style="margin:0;width:auto">🔊 Ouvir</button><button class="x" aria-label="Fechar">✕</button>`;
@@ -2275,7 +2276,7 @@ function rSay(k,text){
     try{a.pause();a.muted=false;a.volume=1;a.src=k.startsWith('data:')?k:'voz/robo/'+k+'.mp3'}catch(e){return res()}
     a.onended=fin;a.onerror=fin;PET.talking=true;PET.el&&PET.el.classList.add('talk');wakeStop(true);
     const to=setTimeout(fin,25000);
-    const p=a.play();if(p&&p.catch)p.catch(err=>{if(err&&err.name==='NotAllowedError'&&!PET.tour)bub(text,[{t:'🔊 Ouvir',f:()=>rSay(k,text)}]);fin()});
+    const p=a.play();if(p&&p.catch)p.catch(err=>{if(err&&err.name==='NotAllowedError'){PET.pend=[k,text];bub(text)}fin()});
   })}
 // ----- ouvir -----
 function petListen(){
@@ -2326,18 +2327,21 @@ addEventListener('message',e=>{if(e.origin!==location.origin||!VK.frame||e.sourc
   else if(d.st==='baixando')bub('Estou aprendendo a te ouvir... isso só acontece na primeira vez (pode levar um minutinho).');
   else if(d.st==='pronto'){VK.ok=true;if(d.primeira){bub('Pronto! Agora é só dizer robô e a pergunta.');bubHide(4000)}}
   else if(d.st==='erro'){console.warn('robô ipad',d.msg);bub('Não consegui ligar o "robô" agora. Toque em mim para falar.');bubHide(6000)}
-  else if(d.robo&&VK.on)vkWake()});
+  else if(d.robo&&VK.on){if(d.depois>0)vkSendLast();else vkWake()}});
 async function vkStart(){
   if(VK.on||!WK.want||!iosWake()||document.hidden)return;VK.on=true;
   try{
     const live=VK.stream&&VK.stream.getAudioTracks().some(t=>t.readyState==='live');
-    if(!live)VK.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}});
+    if(!live)VK.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});
     if(!VK.on)return vkStop();
     if(!VK.ctx)VK.ctx=new (window.AudioContext||window.webkitAudioContext)();
     VK.ctx.resume&&VK.ctx.resume().catch(()=>{});
     vkFrame();await VK.ready;const w=VK.frame.contentWindow,sr=VK.ctx.sampleRate;w.postMessage({start:1,sr},location.origin);
     const node=VK.ctx.createScriptProcessor(4096,1,1);VK.node=node;
-    node.onaudioprocess=e=>{if(!VK.ok||VK.cmd||PET.talking||PET.busy||PET.tour)return;const a=new Float32Array(e.inputBuffer.getChannelData(0));w.postMessage({pcm:a,sr},location.origin,[a.buffer])};
+    VK.ring=[];VK.sr=sr;
+    node.onaudioprocess=e=>{const a=new Float32Array(e.inputBuffer.getChannelData(0));
+      VK.ring.push(a);while(VK.ring.length*4096>sr*12)VK.ring.shift(); // guarda os últimos 12 segundos
+      if(!VK.ok||VK.cmd||PET.talking||PET.busy||PET.tour)return;const b=a.slice();w.postMessage({pcm:b,sr},location.origin,[b.buffer])};
     VK.src=VK.ctx.createMediaStreamSource(VK.stream);VK.src.connect(node);node.connect(VK.ctx.destination);
   }catch(e){VK.on=false;console.warn('robô ipad',e);
     if(e&&e.name==='NotAllowedError')bub('Para eu te ouvir quando você disser robô, permita o microfone. Ou é só tocar em mim.',[{t:'Permitir',f:()=>{bub('');vkStart()}}]);
@@ -2346,21 +2350,42 @@ async function vkStart(){
 function vkStop(){VK.on=false;try{VK.src&&VK.src.disconnect()}catch(e){}try{VK.node&&VK.node.disconnect()}catch(e){}
   VK.node=VK.src=null;
   if(VK.stream){VK.stream.getTracks().forEach(t=>t.stop());VK.stream=null}}
-// ouviu "robô": grava a pergunta até ela parar de falar e manda para a IA (que transcreve e responde)
+// falou "robô, quem vem amanhã?" de uma vez: pega a frase inteira dos últimos segundos guardados e manda como áudio
+function vkSendLast(){
+  if(PET.busy||PET.tour||!VK.ring||!VK.ring.length)return;
+  const sr=VK.sr,all=new Float32Array(VK.ring.length*4096);VK.ring.forEach((c,i)=>all.set(c,i*4096));
+  const F=Math.round(sr*0.02),nF=Math.floor(all.length/F),en=new Float32Array(nF);
+  for(let f=0;f<nF;f++){let e=0;for(let i=f*F;i<(f+1)*F;i++)e+=all[i]*all[i];en[f]=Math.sqrt(e/F)}
+  const srt=[...en].sort((a,b)=>a-b),thr=Math.max(0.01,srt[Math.floor(nF*0.15)]*2.5);
+  let end=nF-1;while(end>0&&en[end]<thr)end--;
+  let st=end,gap=0;for(let f=end;f>=0;f--){if(en[f]<thr){if(++gap>30)break}else{gap=0;st=f}} // começo: antes dele 0,6s de silêncio
+  const a0=Math.max(0,(st-10)*F),a1=Math.min(all.length,(end+15)*F);
+  bub('Pensando...');petAsk(null,{audio:wav16(all.subarray(a0,a1),sr),mime:'audio/wav'});
+}
+function wav16(x,sr){const k=sr/16000,n=Math.floor(x.length/k),b=new ArrayBuffer(44+n*2),v=new DataView(b);
+  const W=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  W(0,'RIFF');v.setUint32(4,36+n*2,true);W(8,'WAVE');W(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);W(36,'data');v.setUint32(40,n*2,true);
+  let pk=0;for(let i=0;i<x.length;i++)pk=Math.max(pk,Math.abs(x[i]));const g=pk>0.0001?Math.min(8,0.9/pk):1; // aumenta o volume se a voz veio baixa
+  for(let i=0;i<n;i++){let s=0;const a=Math.floor(i*k),z=Math.max(a+1,Math.floor((i+1)*k));for(let j=a;j<z;j++)s+=x[j];s=Math.max(-1,Math.min(1,s/(z-a)*g));v.setInt16(44+i*2,s*32767,true)}
+  let bin='';const u=new Uint8Array(b);for(let i=0;i<u.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(bin)}
+// ouviu só "robô": grava a pergunta até ela parar de falar e manda para a IA (que transcreve e responde)
 function vkWake(){
   if(VK.cmd||PET.busy||PET.tour||!VK.stream)return;VK.cmd=true;petFreeze();clearTimeout(PET.t);PET.el.classList.add('listen');
   bub('Oi! Pode falar...');
   const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
   let mr;try{mr=new MediaRecorder(VK.stream,mt?{mimeType:mt}:{})}catch(e){VK.cmd=false;return}
   const ch=[],an=VK.ctx.createAnalyser();an.fftSize=512;try{VK.src.connect(an)}catch(e){}
-  const buf=new Uint8Array(an.fftSize),t0=Date.now();let spoke=Date.now(),loud=0;
-  const iv=setInterval(()=>{an.getByteTimeDomainData(buf);let m=0;for(const v of buf)m=Math.max(m,Math.abs(v-128));
-    if(m>16){spoke=Date.now();loud++}
-    if((loud>3&&Date.now()-spoke>1400)||(!loud&&Date.now()-t0>6000)||Date.now()-t0>15000)try{mr.stop()}catch(e){}},120);
+  const buf=new Float32Array(an.fftSize),t0=Date.now();let spoke=0,loud=0,floor=0,n=0;
+  const iv=setInterval(()=>{an.getFloatTimeDomainData(buf);let e=0;for(const v of buf)e+=v*v;e=Math.sqrt(e/buf.length);
+    if(n<4){floor=Math.max(floor,e);n++;return} // primeiros 0,5s: mede o barulho do ambiente
+    if(e>Math.max(0.012,floor*2.2)){spoke=Date.now();loud++}
+    const el=Date.now()-t0;
+    if((loud>2&&Date.now()-spoke>1300)||(!loud&&el>5000)||el>14000)try{mr.stop()}catch(x){}},120);
   mr.ondataavailable=e=>e.data.size&&ch.push(e.data);
   mr.onstop=()=>{clearInterval(iv);try{VK.src.disconnect(an)}catch(e){}VK.cmd=false;PET.el.classList.remove('listen');
     const bl=new Blob(ch,{type:mr.mimeType||mt||'audio/mp4'});
-    if(!loud||bl.size<2500){rSay('repete',RF.repete).then(()=>{bubHide(3000);petRoam()});return}
+    if(!loud||bl.size<2000){bub('');return petRoam()} // não falou nada: só volta a esperar, quietinho
     const fr=new FileReader();fr.onload=()=>petAsk(null,{audio:String(fr.result).split(',')[1],mime:bl.type});fr.readAsDataURL(bl)};
   mr.start();
 }
@@ -2391,6 +2416,7 @@ async function petAsk(t,au){
   if(!t)t=r.pergunta||'(áudio)';
   AI.log.push({q:t});
   if(r.error){const m=AIERR[r.error]||'Não consegui responder agora. Tente de novo.';AI.log.push({a:m});bub(m);bubHide(7000);wakeGo();return petRoam()}
+  if(!String(r.resposta||'').trim()){bub('');wakeGo();return petRoam()}
   AI.log.push({a:r.resposta});AI.log=AI.log.slice(-12);
   if(r.guia&&TOURS[r.guia])return runTour(r.guia,r.dia||diaLocal(t));
   if(r.audio&&VOZ.on())await rSay('data:audio/wav;base64,'+r.audio,r.resposta);
@@ -2487,7 +2513,8 @@ function petSync(){
   const d=key(today());
   const offer=()=>{if(!SRc||isIOS()||roboOn()||localStorage.getItem('rn_robo')==='0'){bubHide(5000);return}
     bub('Quer que eu fique escutando quando você disser "robô"? O celular vai pedir o microfone uma vez.',[{t:'Sim, ligar',f:()=>{localStorage.setItem('rn_robo','1');bub('Pronto! É só dizer robô e a pergunta.');bubHide(4000);wakeGo()}},{t:'Agora não',ghost:1,f:()=>{localStorage.setItem('rn_robo','0');bub('Tudo bem! É só tocar em mim quando precisar.');bubHide(4000)}}])};
-  if(localStorage.getItem('rn_intro')!==d){localStorage.setItem('rn_intro',d);setTimeout(()=>rSay('intro',RF.intro).then(()=>{offer();vkStart()}),900)}
+  if(localStorage.getItem('rn_intro')!==d){localStorage.setItem('rn_intro',d);const go=()=>rSay('intro',RF.intro).then(()=>{offer();vkStart()});
+    if(iosWake())vkStart().finally(()=>setTimeout(go,300));else setTimeout(go,900)}
   else{wakeGo();vkStart()}
 }
 document.addEventListener('visibilitychange',()=>{if(PET.el)petSync()});
