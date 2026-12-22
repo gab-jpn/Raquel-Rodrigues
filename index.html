@@ -2245,7 +2245,7 @@ function bub(text,btns=[],tit=''){const b=PET.bub;if(!b)return;clearTimeout(b._t
   b.querySelector('p').textContent=text;b.hidden=false;
   b.querySelectorAll('[data-i]').forEach(x=>x.onclick=e=>{e.stopPropagation();btns[+x.dataset.i].f()});bubPos()}
 function bubHide(ms){const b=PET.bub;if(!b)return;clearTimeout(b._t);b._t=setTimeout(()=>{if(!PET.tour&&!RO.pd&&!RO.faz)b.hidden=true},ms)}
-function bubPos(){const b=PET.bub;if(!b||b.hidden)return;const w=Math.min(270,innerWidth-16);b.style.maxWidth=w+'px';
+function bubPos(){const b=PET.bub;if(!b||b.hidden)return;const w=Math.min(270,innerWidth-16);b.style.maxWidth=w+'px';b.style.left='8px';
   const r=b.getBoundingClientRect(),h=r.height||60,bw=r.width||w;
   let x=PET.x+29-bw/2;x=Math.max(8,Math.min(innerWidth-bw-8,x));
   let y;const tr=PET.tour&&PET.tr;
@@ -2258,8 +2258,8 @@ function bubPos(){const b=PET.bub;if(!b||b.hidden)return;const w=Math.min(270,in
 const SOM={v:0,t:0,l:[],g:null,vz:0},FALAS={};
 const ctxOk=()=>!!VK.ctx&&VK.ctx.state==='running';
 const b64u8=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
-function somSaida(){if(!SOM.g||SOM.g.context!==VK.ctx){const c=VK.ctx,g=c.createGain(),k=c.createDynamicsCompressor();g.gain.value=1.4;k.threshold.value=-14;k.ratio.value=5;k.attack.value=.004;k.release.value=.18;g.connect(k);k.connect(c.destination);SOM.g=g}return SOM.g}
-function somVol(v){try{SOM.g&&SOM.g.gain.setTargetAtTime(1.4*v,SOM.g.context.currentTime,.05)}catch(e){}}
+function somSaida(){if(!SOM.g||SOM.g.context!==VK.ctx){const c=VK.ctx,g=c.createGain(),k=c.createDynamicsCompressor();g.gain.value=1.15;k.threshold.value=-14;k.ratio.value=5;k.attack.value=.004;k.release.value=.18;g.connect(k);k.connect(c.destination);SOM.g=g}return SOM.g}
+function somVol(v){try{SOM.g&&SOM.g.gain.setTargetAtTime(1.15*v,SOM.g.context.currentTime,.05)}catch(e){}}
 function falando(x){if(PET.talking===x)return;PET.talking=x;if(!x){MIC.eco=Date.now()+300;somVol(1)}PET.el&&PET.el.classList.toggle('talk',x);petLook()}
 function calar(){SOM.v++;for(const s of SOM.l){try{s.onended=null;s.stop()}catch(e){}}SOM.l=[];SOM.t=0;try{VOZ.el().pause()}catch(e){}falando(false)}
 function roCala(){if(RO.toca){RO.toca.velho=1;RO.toca.ac.abort();RO.toca=null}calar()}

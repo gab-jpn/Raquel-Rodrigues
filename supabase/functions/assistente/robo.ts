@@ -369,7 +369,7 @@ const usarDe = (d: Dados, pend: Partial<Pd> | null, pode: boolean) => async (nom
 // Recebe a fala já escrita e só classifica, sem falar. Modelos ao vivo respondem em meio segundo e quase nunca estão cheios.
 const JUIZ = `O microfone de um estúdio de unhas fica sempre aberto. A dona, Raquel, tem uma assistente de voz, a Rô, que responde sobre agenda, clientes, horários livres, serviços, preços, dinheiro e o aplicativo, e que faz coisas no site quando ela manda. O mesmo microfone pega a Raquel conversando com clientes, telefone, música e TV.
 Diga para quem é a fala.
-"assistente": pergunta sobre a agenda, as clientes, o dinheiro ou o aplicativo ("Quem vem amanhã?", "E no sábado?", "Quanto entrou?"); ordem para o site ("bloqueia sexta", "cancela a Bia"); chamar a assistente; resposta ao que ela acabou de perguntar.
+"assistente": pergunta sobre a agenda, as clientes, o dinheiro ou o aplicativo ("Quem vem amanhã?", "E no sábado?", "Quanto entrou?"); ordem para o site ou para a assistente ("bloqueia sexta", "cancela a Bia", "volta para o início", "para de ouvir"); chamar a assistente; resposta ao que ela acabou de perguntar.
 "outra pessoa": conversa ou pedido para uma pessoa (café, cor do esmalte, ventilador, vida pessoal), a cliente falando ou pedindo horário para ela mesma, comentário, telefone, música, TV, barulho, ou fala que não dá para entender.`;
 export const JUIZES = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-4-helium"], JUIZES_VIVO = ["gemini-3.1-flash-live-preview", "gemini-4-live"];
 type Parte = { text?: string; inlineData?: unknown };
@@ -433,7 +433,7 @@ const VOCE = /\bvoces?\b/, NAO_VALE = /^(outra coisa|conversa)$/; // "você" cos
 const NOME = /\b(ro|robo|robozinho|assistente)\b/; // chamou por ela
 // palavras que ajudam a transcrever certo: as clientes, os serviços e o nome dela
 const nomesDe = (d: Dados) => [...new Set(["Rô", "Raquel", "Instanails", ...d.sv.map((x) => x.name), ...d.ad.map((x) => x.name), ...d.cl.map((x) => x.name), ...d.ap.map(nomeAp)])].filter(Boolean).slice(0, 300) as string[];
-const TEMA = /\b(agend|marc|desmarc|cancel|remarc|encaix|bloque|desbloque|liber|fech|abr[aei]|client|horari|hoje|amanha|ontem|semana|segunda|terca|quarta|quinta|sexta|sabado|domingo|quem|quant|qual|quais|que hora|proxim|livre|vaga|entrou|receb|pag(ou|ar|ament)|caixa|fatur|preco|custa|servic|aviso|site|app|painel|insta|robo|ro\b|assistente|falt|mostr|foto|legenda)/;
+const TEMA = /\b(agend|marc|desmarc|cancel|remarc|encaix|bloque|desbloque|liber|fech|abr[aei]|client|horari|hoje|amanha|ontem|semana|segunda|terca|quarta|quinta|sexta|sabado|domingo|quem|quant|qual|quais|que hora|proxim|livre|vaga|entrou|receb|pag(ou|ar|ament)|caixa|fatur|preco|custa|servic|aviso|site|app|painel|insta|robo|ro\b|assistente|falt|mostr|foto|legenda|microfone|ouvir|escutar|paus[ae]|confirmou|aument|diminu)/;
 
 // ---------- instruções ----------
 const BASE = `Você é a Rô, assistente do estúdio de unhas Raquel Nails. Você fica no painel do site, no iPad e no celular, e conversa por voz com a dona, a Raquel, que já está com o painel aberto na frente dela. Você RESPONDE o que ela perguntar e FAZ o que ela mandar no site.
@@ -497,7 +497,7 @@ type Evento = { tipo?: string; pd?: Partial<Pd> | null; erro?: string; nota?: st
 const CURTA = `Você é a Rô, assistente do estúdio de unhas Raquel Nails, e está falando com a dona, a Raquel. Português do Brasil, natural e simpática, com as suas palavras, sem frase pronta, sem emojis. Diga horários como "duas da tarde" e valores como "quarenta reais". Não invente nada além do que está na mensagem. Diga só a fala, em UMA frase curta, sem chamar a Raquel pelo nome e sem cumprimentar.`;
 function contar(e: Evento) {
   const c = (Array.isArray(e.pd?.cartao) ? e.pd!.cartao : []).map((x) => String(x)).join("; ").slice(0, 600), nota = e.nota ? " " + String(e.nota).slice(0, 200) : "";
-  if (e.tipo === "feito") return `[Você fez o que a Raquel mandou e deu certo: você ${feitoDe(e.pd)}. Dados: ${c}. Conte isso para ela em uma frase curta, na primeira pessoa, citando o principal.${nota}]`;
+  if (e.tipo === "feito") return `[Você fez o que a Raquel mandou e deu certo: você ${feitoDe(e.pd)}. Dados: ${c}. Conte isso para ela em uma frase bem curta (até umas doze palavras), na primeira pessoa, só com o principal.${nota}]`;
   if (e.tipo === "falhou") return `[A Raquel mandou você fazer isto: ${c}. NÃO foi feito, por este motivo: ${String(e.erro || "erro").slice(0, 200)}. Conte com jeito que não deu e por quê, e pergunte como ela quer resolver.${nota}]`;
   if (e.tipo === "desistiu") return `[A Raquel desistiu deste pedido: ${c}. Nada mudou. Diga que tudo bem em pouquíssimas palavras.]`;
   if (e.tipo === "toque") return `[A mensagem de WhatsApp já está na tela: ${c}. Você não consegue enviar: só abre com o toque da Raquel. Peça para ela tocar no botão Abrir WhatsApp.]`;
