@@ -1994,9 +1994,9 @@ function notifSheet(){
    <p class="meta" style="font-size:15px;margin:0 0 12px"><b>${msg}</b></p>
    ${st==='default'||st==='granted'?`<button class="cta" id="nOn" style="width:100%;margin:0">${st==='granted'?'Atualizar este celular':'Ligar notificações'}</button>`:st==='ios'?'<button class="cta" id="nInst" style="width:100%;margin:0">Ver como instalar</button>':''}
    <label class="opt" style="display:flex;align-items:center;justify-content:space-between;margin:14px 0 0;cursor:pointer"><span>🔊 Falar os avisos em voz alta</span><input type="checkbox" id="nVoz" ${VOZ.on()?'checked':''} style="width:22px;height:22px;accent-color:var(--pink)"></label>
-   ${adm?`<label class="opt" style="display:flex;align-items:center;justify-content:space-between;margin:14px 0 0;cursor:pointer"><span>🤖 Robô escuta quando eu digo "robô" (com o painel aberto)</span><input type="checkbox" id="nRobo" ${roboOn()?'checked':''} style="width:22px;height:22px;accent-color:var(--pink);flex:none;margin-left:10px"></label>`:''}
+   ${adm&&SRc&&!isIOS()?`<label class="opt" style="display:flex;align-items:center;justify-content:space-between;margin:14px 0 0;cursor:pointer"><span>🤖 Robô escuta quando eu digo "robô" (com o painel aberto)</span><input type="checkbox" id="nRobo" ${roboOn()?'checked':''} style="width:22px;height:22px;accent-color:var(--pink);flex:none;margin-left:10px"></label>`:''}
    <button class="cta ghost" id="nTest" style="width:100%;margin:10px 0 0">Testar a voz</button>`);
-  if($('#nRobo'))$('#nRobo').onchange=e=>{localStorage.setItem('rn_robo',e.target.checked?'1':'0');if(!e.target.checked)wakeStop();WK.denied=false};
+  if($('#nRobo'))$('#nRobo').onchange=e=>{localStorage.setItem('rn_robo',e.target.checked?'1':'0');WK.denied=false;if(!e.target.checked)wakeStop();else wakeGo()};
   if($('#nOn'))$('#nOn').onclick=async()=>{const p=askNotify();const r=await p;if(r!=='granted')return toast('As notificações foram bloqueadas. Libere nas configurações do celular.',1);
     try{await savePush();toast('Pronto! Notificações ligadas.');closeSheet()}catch(e){toast(errMsg(e),1)}};
   if($('#nInst'))$('#nInst').onclick=()=>installApp();
@@ -2217,7 +2217,7 @@ const RF={"intro": "Oi, Raquel! Eu sou a Rô, sua assistente virtual. Posso te c
 const PET={el:null,bub:null,x:0,y:0,t:0,busy:false,tour:null,talking:false};
 const SRc=window.SpeechRecognition||window.webkitSpeechRecognition;
 const WK={r:null,want:false,paused:0,denied:false,cmd:0};
-const roboOn=()=>localStorage.getItem('rn_robo')!=='0';
+const roboOn=()=>!isIOS()&&!!SRc&&localStorage.getItem('rn_robo')==='1';
 const nrm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const ROBO_SVG=`<svg viewBox="0 0 64 80" width="58" height="72" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1e3c8"/><stop offset="1" stop-color="#B89559"/></linearGradient></defs>
@@ -2279,7 +2279,7 @@ function rSay(k,text){
 // ----- ouvir -----
 function petListen(){
   if(PET.busy)return;
-  if(!SRc){aiSheet(true);return}
+  if(!SRc||isIOS())return petRecord();
   wakeStop(true);petFreeze();clearTimeout(PET.t);PET.busy=true;PET.el.classList.add('listen');
   const r=new SRc();r.lang='pt-BR';r.interimResults=true;r.maxAlternatives=1;let fin='',last='';
   bub('Ouvindo... pode falar',[{t:'⌨️ Escrever',ghost:1,f:()=>{try{r.abort()}catch(e){}PET.busy=false;bub('');aiSheet(true)}}]);
@@ -2288,7 +2288,29 @@ function petListen(){
   r.onend=()=>{PET.el.classList.remove('listen');PET.busy=false;const t=(fin||last).trim();if(t)petAsk(t);else{bub('');wakeGo();petRoam()}};
   try{r.start()}catch(e){PET.busy=false;PET.el.classList.remove('listen');aiSheet(true)}
 }
-// "robô" sempre escutando enquanto o painel está aberto na tela
+// iPhone/iPad: grava até a pessoa parar de falar (ou tocar no robô de novo) e a IA transcreve
+function petRecord(){
+  if(PET.rec){try{PET.rec.stop()}catch(e){}return}
+  if(!navigator.mediaDevices||!window.MediaRecorder){aiSheet(true);return}
+  petFreeze();clearTimeout(PET.t);PET.busy=true;bub('Abrindo o microfone...');
+  navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
+    const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+    const mr=new MediaRecorder(stream,mt?{mimeType:mt}:{}),ch=[];PET.rec=mr;PET.el.classList.add('listen');
+    let ac=null,iv=0;const t0=Date.now();
+    try{ac=new (window.AudioContext||window.webkitAudioContext)();const an=ac.createAnalyser();an.fftSize=512;ac.createMediaStreamSource(stream).connect(an);
+      const buf=new Uint8Array(an.fftSize);let spoke=0,quiet=0;
+      iv=setInterval(()=>{an.getByteTimeDomainData(buf);let m=0;for(const v of buf)m=Math.max(m,Math.abs(v-128));
+        if(m>18){spoke=1;quiet=Date.now()}else if(spoke&&Date.now()-quiet>1400)try{mr.stop()}catch(e){}
+        if(!spoke&&Date.now()-t0>7000)try{mr.stop()}catch(e){}},120)}catch(e){}
+    mr.ondataavailable=e=>e.data.size&&ch.push(e.data);
+    mr.onstop=()=>{clearInterval(iv);clearTimeout(mr._t);try{ac&&ac.close()}catch(e){}stream.getTracks().forEach(t=>t.stop());PET.rec=null;PET.busy=false;PET.el.classList.remove('listen');
+      const bl=new Blob(ch,{type:mr.mimeType||mt||'audio/mp4'});if(bl.size<2500){bub('');return petRoam()}
+      const fr=new FileReader();fr.onload=()=>petAsk(null,{audio:String(fr.result).split(',')[1],mime:bl.type});fr.readAsDataURL(bl)};
+    mr.start();mr._t=setTimeout(()=>{try{mr.stop()}catch(e){}},15000);
+    bub('Ouvindo... pode falar. Quando terminar, é só parar de falar.',[{t:'⌨️ Escrever',ghost:1,f:()=>{mr.onstop=null;try{mr.stop()}catch(e){}clearInterval(iv);stream.getTracks().forEach(t=>t.stop());PET.rec=null;PET.busy=false;PET.el.classList.remove('listen');bub('');aiSheet(true)}}]);
+  }).catch(()=>{PET.busy=false;bub('Preciso do microfone para te ouvir. Toque em Permitir quando o aparelho perguntar, ou use Escrever.',[{t:'⌨️ Escrever',f:()=>{bub('');aiSheet(true)}}]);bubHide(9000)});
+}
+// "robô" sempre escutando enquanto o painel está aberto na tela (só se ela ligar)
 function wakeGo(){
   if(!SRc||!roboOn()||!WK.want||WK.r||WK.denied||PET.busy||PET.talking||PET.tour||document.hidden)return;
   const r=new SRc();WK.r=r;r.lang='pt-BR';r.continuous=true;r.interimResults=false;
@@ -2307,11 +2329,12 @@ function heard(t){
   else{WK.cmd=Date.now()+10000;rSay('oi',RF.oi).then(()=>bubHide(9000))}
 }
 // ----- perguntar -----
-async function petAsk(t){
+async function petAsk(t,au){
   if(PET.busy)return;petFreeze();clearTimeout(PET.t);
-  const g=guiaLocal(t);if(g)return runTour(g,diaLocal(t));
+  const g=t&&guiaLocal(t);if(g)return runTour(g,diaLocal(t));
   PET.busy=true;wakeStop();bub('Pensando...');PET.el.classList.add('think');
-  const r=await aiCall({text:t});PET.busy=false;PET.el.classList.remove('think');
+  const r=await aiCall(au||{text:t});PET.busy=false;PET.el.classList.remove('think');
+  if(!t)t=r.pergunta||'(áudio)';
   AI.log.push({q:t});
   if(r.error){const m=AIERR[r.error]||'Não consegui responder agora. Tente de novo.';AI.log.push({a:m});bub(m);bubHide(7000);wakeGo();return petRoam()}
   AI.log.push({a:r.resposta});AI.log=AI.log.slice(-12);
@@ -2408,7 +2431,9 @@ function petSync(){
   if(!PET.el.hidden&&WK.want)return;
   PET.el.hidden=false;WK.want=true;petPlace(0);petRoam();
   const d=key(today());
-  if(localStorage.getItem('rn_intro')!==d){localStorage.setItem('rn_intro',d);setTimeout(()=>rSay('intro',RF.intro).then(()=>{bubHide(5000);wakeGo()}),900)}
+  const offer=()=>{if(!SRc||isIOS()||roboOn()||localStorage.getItem('rn_robo')==='0'){bubHide(5000);return}
+    bub('Quer que eu fique escutando quando você disser "robô"? O celular vai pedir o microfone uma vez.',[{t:'Sim, ligar',f:()=>{localStorage.setItem('rn_robo','1');bub('Pronto! É só dizer robô e a pergunta.');bubHide(4000);wakeGo()}},{t:'Agora não',ghost:1,f:()=>{localStorage.setItem('rn_robo','0');bub('Tudo bem! É só tocar em mim quando precisar.');bubHide(4000)}}])};
+  if(localStorage.getItem('rn_intro')!==d){localStorage.setItem('rn_intro',d);setTimeout(()=>rSay('intro',RF.intro).then(offer),900)}
   else wakeGo();
 }
 document.addEventListener('visibilitychange',()=>{if(PET.el)petSync()});
