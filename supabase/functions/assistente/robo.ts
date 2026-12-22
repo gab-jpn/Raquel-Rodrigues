@@ -406,13 +406,18 @@ const COM_SIM = grupo("ser ver ai la por favor ro com certeza mesmo entao agora 
 const NAO = grupo("nao deixa deixe esquece esqueca desisti desiste desisto cancela cancelar para nada negativo"), COM_NAO = grupo("quieto pra la isso mais precisa quero obrigada brigada valeu ro ta bom entao agora assim mesmo por enquanto a o e melhor ai");
 // o verbo do próprio pedido também é um sim: "pode cancelar", "bloqueia"
 const VERBOS: Record<string, string> = { agendar: "agenda agendar marca marcar anota anotar", receber: "lanca lancar recebe receber registra registrar", apagar_pagamento: "apaga apagar exclui excluir tira tirar", bloquear: "bloqueia bloquear fecha fechar", desbloquear: "libera liberar desbloqueia desbloquear", aviso: "mandar envia enviar avisa avisar", cancelar: "cancela cancelar desmarca desmarcar", remarcar: "muda mudar passa passar remarca remarcar troca trocar", faltou: "marca marcar", concluir: "conclui concluir marca marcar", voltar: "volta voltar", criar: "cria criar", apagar: "apaga apagar exclui excluir", esconder: "esconde esconder", mostrar: "mostra mostrar", mudar: "muda mudar troca trocar" };
-const verbos = (p: Partial<Pd>) => grupo(VERBOS[p.tipo || ""] || VERBOS[String(p.x?.o_que || "")] || "");
+const verbos = (p: Partial<Pd>) => grupo(VERBOS[String(p.x?.o_que || "")] || VERBOS[p.tipo || ""] || "");
 const soSim = (t: string, p: Partial<Pd>) => { const l = palavras(t), v = verbos(p); return l.length > 0 && l.length < 8 && l.every((x) => SIM.has(x) || COM_SIM.has(x) || v.has(x)) && l.some((x) => SIM.has(x) || v.has(x)); };
 const soNao = (t: string, p: Partial<Pd>) => { const l = palavras(t), v = verbos(p), forte = l.filter((x) => NAO.has(x)); return l.length > 0 && l.length < 8 && l.every((x) => NAO.has(x) || COM_NAO.has(x) || v.has(x)) && (l.includes("nao") ? !!p.pronto || forte.length > 1 : forte.some((x) => !v.has(x))); };
 // "isso, desse jeito, bem curtinha" é conversa com a cliente: tem palavras que não combinam com um sim nem com o pedido
 const pareceSim = (t: string, p: Partial<Pd>) => { const l = palavras(t), v = verbos(p), ok = new Set(palavras([p.diga, ...(p.cartao || [])].join(" "))); return l.length < 16 && !l.includes("nao") && l.some((x) => SIM.has(x) || v.has(x)) && l.filter((x) => !SIM.has(x) && !COM_SIM.has(x) && !v.has(x) && !ok.has(x)).length < 2; };
 // tira do que foi ouvido os pedaços que eram a voz dela mesma saindo da caixa de som
-const semEco = (t: string, dela: string) => { const w = t.split(/\s+/), a = ` ${palavras(dela).join(" ")} `, f: string[] = []; for (let i = 0; i < w.length;) { let n = 0; for (let k = w.length - i; k > 2 && !n; k--) if (a.includes(` ${palavras(w.slice(i, i + k).join(" ")).join(" ")} `)) n = k; if (n) i += n; else f.push(w[i++]); } return f.join(" "); };
+const semEco = (t: string, dela: string) => {
+  const w = t.split(/\s+/), a = ` ${palavras(dela).join(" ")} `, tr = (i: number, k: number) => ` ${palavras(w.slice(i, i + k).join(" ")).join(" ")} `, f: string[] = []; let i = 0;
+  for (let k = w.length; k > 1; k--) if (a.endsWith(tr(0, k))) { i = k; break; } // o finzinho da fala dela
+  while (i < w.length) { let n = 0; for (let k = w.length - i; k > 2 && !n; k--) if (a.includes(tr(i, k))) n = k; if (n) i += n; else f.push(w[i++]); }
+  return f.join(" ");
+};
 const NOME = /\b(ro|robo|robozinho|assistente)\b/; // chamou por ela
 // palavras que ajudam a transcrever certo: as clientes, os serviços e o nome dela
 const nomesDe = (d: Dados) => [...new Set(["Rô", "Raquel", "Instanails", ...d.sv.map((x) => x.name), ...d.ad.map((x) => x.name), ...d.cl.map((x) => x.name), ...d.ap.map(nomeAp)])].filter(Boolean).slice(0, 300) as string[];
