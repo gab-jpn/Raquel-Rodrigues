@@ -314,6 +314,8 @@ export type Dados = {
 };
 const ini0 = (k: string) => k + "T00:00:00-03:00";
 export const noDia = (k: string) => (x: L) => new Date(x.starts_at) < new Date(ini0(addDays(k, 1))) && new Date(x.ends_at) > new Date(ini0(k));
+// pago adiantado vira "concluído" antes da hora, mas o horário continua sendo da cliente
+const ocupa = (agora: Date) => (x: L) => x.status === "booked" || (x.status === "done" && new Date(x.starts_at) > agora);
 async function carregar(db: L): Promise<Dados> {
   const agora = new Date(), hoje = dKey(agora), ini = addDays(hoje, -7), fim = addDays(hoje, 45);
   const mesAnt = (() => { const d = meioDia(hoje.slice(0, 8) + "01"); d.setUTCMonth(d.getUTCMonth() - 1); return dKey(d).slice(0, 8) + "01"; })();
@@ -334,9 +336,9 @@ async function carregar(db: L): Promise<Dados> {
   const o: Record<string, L> = {};
   rs.forEach((r, i) => { if (r.error) throw r.error; o[nomes[i]] = r.data || []; });
   const doDia = async (k: string) => {
-    if (k >= hoje && k < addDays(fim, -1)) return { ap: o.ap.filter((x: L) => x.status === "booked" && noDia(k)(x)), bl: o.bl.filter(noDia(k)) };
+    if (k >= hoje && k < addDays(fim, -1)) return { ap: o.ap.filter((x: L) => ocupa(agora)(x) && noDia(k)(x)), bl: o.bl.filter(noDia(k)) };
     const [a, b] = await Promise.all([
-      db.from("appointments").select("starts_at,ends_at,status,client_id,guest_name,professional_id,profiles(name)").eq("status", "booked").lt("starts_at", ini0(addDays(k, 1))).gt("ends_at", ini0(k)),
+      db.from("appointments").select("starts_at,ends_at,status,client_id,guest_name,professional_id,profiles(name)").in("status", ["booked", "done"]).lt("starts_at", ini0(addDays(k, 1))).gt("ends_at", ini0(k)),
       db.from("time_blocks").select("starts_at,ends_at,reason,professional_id").lt("starts_at", ini0(addDays(k, 1))).gt("ends_at", ini0(k)),
     ]);
     if (a.error || b.error) throw a.error || b.error; return { ap: a.data, bl: b.data };
@@ -467,7 +469,7 @@ function contexto(d: Dados) {
   for (let i = 0; i < 21; i++) {
     const k = addDays(hoje, i), h = hrs[wdOf(k)]; if (!h || h.open_min == null) { T.push(`${nd(k)}: fechado`); continue; }
     const fimDia = h.close_min + 60, busy: [number, number][] = [], liv: string[] = []; // último início + um atendimento curto
-    for (const x of [...d.ap.filter((a) => a.status === "booked"), ...d.bl].filter(noDia(k))) { const s = new Date(x.starts_at), e = new Date(x.ends_at); busy.push([dKey(s) < k ? 0 : minDia(s), dKey(e) > k ? 1440 : minDia(e)]); }
+    for (const x of [...d.ap.filter(ocupa(agora)), ...d.bl].filter(noDia(k))) { const s = new Date(x.starts_at), e = new Date(x.ends_at); busy.push([dKey(s) < k ? 0 : minDia(s), dKey(e) > k ? 1440 : minDia(e)]); }
     busy.sort((x, y) => x[0] - y[0]);
     let t = Math.max(h.open_min, i === 0 ? Math.ceil((minDia(agora) + 30) / 15) * 15 : 0);
     for (const [a, b] of busy) { if (a > t && t <= h.close_min) liv.push(`${hm(t)}–${hm(Math.min(a, fimDia))}`); t = Math.max(t, b); }
@@ -525,6 +527,7 @@ Ela acabou de tocar em você para falar: esta fala É para você. Responda sempr
 QUANDO RESPONDER E QUANDO FICAR QUIETA (muito importante):
 O microfone fica sempre aberto no estúdio, então você também escuta a Raquel conversando com clientes, ao telefone, música e TV.
 - Responda quando a fala for para você: perguntas ou pedidos sobre a agenda, clientes, horários, dinheiro, o aplicativo ou o painel; quando chamarem "Rô", "robô" ou "assistente"; um cumprimento para você; ou uma pergunta que se faz a uma assistente (que horas são, uma conta).
+- Se for uma cliente pedindo horário para ela mesma ("você tem horário semana que vem? eu queria fazer o pé"), chame ficar_quieta: é com a Raquel, não com você.
 - Se for conversa com outra pessoa, telefone, comentário solto, música, TV, barulho, ou se ela disser que não é nada: chame a função ficar_quieta e não diga nada, nem "ok".
 - Se ouvir uma assistente falando, chame ficar_quieta: é a sua própria voz ou a Rô em outro aparelho. Dá para reconhecer porque é uma frase AFIRMANDO dados do estúdio ("Amanhã você tem a Maria às nove", "Hoje entrou tanto") ou uma frase pronta de assistente ("Oi! Pode falar", "Prontinho", "Toque aqui", "Eu sou a Rô"); a Raquel PERGUNTA, não afirma.
 - Na dúvida, se parecer uma pergunta sobre o estúdio, responda.${ha != null && ha <= 60 ? `
