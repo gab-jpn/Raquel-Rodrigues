@@ -68,6 +68,8 @@ export function contexto(d: Dados) {
       T.push(`- ${h2(a.starts_at)}–${h2(a.ends_at)} ${nomeAp(a)}: ${a.service_name}${(a.addon_names || []).length ? " + " + a.addon_names.join(", ") : ""}, ${brl(Number(a.price))}, ${SIT[a.status] || a.status}${canc}${multi ? ", com " + proN(a.professional_id) : ""}${pg.length ? `, pago ${formas(pg)}${pg.some((x) => x.source === "mercadopago") ? " pelo Mercado Pago" : ""}` : ""}${a.confirmed && a.status === "booked" ? ", presença confirmada" : ""}${a.quiet ? ", prefere não conversar" : ""}${a.notes ? `, obs.: "${String(a.notes).slice(0, 150)}"` : ""}`);
     }
   }
+  const ag = d.ap.filter((a) => a.status === "booked"), ja = ag.filter((a) => new Date(a.starts_at) <= agora && new Date(a.ends_at) > agora), prox = ag.find((a) => new Date(a.starts_at) > agora);
+  T.push(`EM ATENDIMENTO AGORA: ${ja.map((a) => `${nomeAp(a)}, ${a.service_name}, até ${h2(a.ends_at)}`).join("; ") || "ninguém"}. PRÓXIMA CLIENTE A PARTIR DE AGORA: ${prox ? `${nomeAp(prox)}, ${nd(dKey(new Date(prox.starts_at)))} às ${h2(prox.starts_at)}, ${prox.service_name}` : "ninguém marcado"}.`);
   T.push("\nBLOQUEIOS (horários fechados):");
   for (const b of d.bl) T.push(`- de ${nd(dKey(new Date(b.starts_at)))} ${h2(b.starts_at)} até ${nd(dKey(new Date(b.ends_at)))} ${h2(b.ends_at)}${b.reason ? " — " + b.reason : ""}${multi ? " (" + (proN(b.professional_id) || "todas") + ")" : ""}`);
   if (!d.bl.length) T.push("- nenhum");

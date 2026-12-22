@@ -102,12 +102,12 @@ async function mudar(d: Dados, a: Args): Promise<Pd> {
   if (l.length > 1) { const uma = new Set(l.map(nomeAp)).size === 1; return fecha(p, uma ? `${nomeAp(l[0])} tem ${l.length} horários: ${lista(l.slice(0, 4).map((x) => falaAp(d, x, false)))}. Qual deles?` : `Tem mais de uma: ${lista(l.slice(0, 4).map((x) => falaAp(d, x)))}. Faço uma de cada vez: qual delas?`, "qual"); }
   const x = l[0], s = new Date(x.starts_at), e = new Date(x.ends_at), k0 = dKey(s), t0 = minDia(s), dur0 = Math.round((+e - +s) / 60000), nome = nomeAp(x), ja = x.service_name.toLowerCase();
   p.a = { ...p.a, cliente: nome, dia: k0, hora: hm(t0) }; p.x = { id: x.id, o_que: o, dia: k0, nome, tem: !!(x.profiles?.phone || x.guest_phone) }; p.cartao = [nome, `${x.service_name} · ${brl(Number(x.price))}`, CARD(k0, hm(t0))];
-  if (o === "cancelar") { p.x.row = { status: "cancelled" }; p.cartao.unshift("CANCELAR HORÁRIO"); return fecha(p, `Cancelar ${falaAp(d, x)}, ${ja}. Confirma?`); }
-  if (o === "faltou") { p.x.row = { status: "no_show" }; p.cartao.unshift("MARCAR FALTA"); if (s > d.agora) p.aviso = "esse horário ainda não chegou"; return fecha(p, `${atencao(p)}Marcar falta para ${falaAp(d, x)}. Confirma?`); }
-  if (o === "concluir") { p.x.row = { status: "done" }; p.cartao.unshift("MARCAR COMO CONCLUÍDO"); if (s > d.agora) p.aviso = "esse horário ainda não chegou"; return fecha(p, `${atencao(p)}Marcar como concluído: ${falaAp(d, x)}. Confirma?`); }
+  if (o === "cancelar") { p.x.row = { status: "cancelled" }; p.cartao.unshift("CANCELAR HORÁRIO"); return fecha(p, `Cancelo ${falaAp(d, x)}, ${ja}?`); }
+  if (o === "faltou") { p.x.row = { status: "no_show" }; p.cartao.unshift("MARCAR FALTA"); if (s > d.agora) p.aviso = "esse horário ainda não chegou"; return fecha(p, `${atencao(p)}Marco falta para ${falaAp(d, x)}?`); }
+  if (o === "concluir") { p.x.row = { status: "done" }; p.cartao.unshift("MARCAR COMO CONCLUÍDO"); if (s > d.agora) p.aviso = "esse horário ainda não chegou"; return fecha(p, `${atencao(p)}Marco como concluído o atendimento de ${falaAp(d, x)}?`); }
   if (o === "voltar") {
     p.x.row = { status: "booked" }; p.cartao.unshift("VOLTAR PARA AGENDADO"); const c = await confere(d, k0, t0, dur0, x.professional_id, x.id);
-    if (c.choque) return fecha(p, `Não dá para voltar: ${c.choque.split(". ")[0]}.`, "qual"); return fecha(p, `Voltar para agendado: ${falaAp(d, x)}. Confirma?`);
+    if (c.choque) return fecha(p, `Não dá para voltar: ${c.choque.split(". ")[0]}.`, "qual"); return fecha(p, `Volto para agendado o horário de ${falaAp(d, x)}?`);
   }
   // remarcar: dia, hora e/ou serviço
   const nd = futuro(d, diaOk(a.novo_dia) || ""), nt = horaCerta(d, a.nova_hora, nd || k0), sv = porNome(d.sv, a.novo_servico), troca = sv && sv.id !== x.service_id ? sv : null; p.cartao.unshift("MUDAR HORÁRIO");
@@ -119,8 +119,8 @@ async function mudar(d: Dados, a: Args): Promise<Pd> {
   const ini = new Date(`${k}T${hm(t)}:00-03:00`); p.aviso = k === k0 && t === t0 ? "" : c.aviso;
   p.x.row = { starts_at: ini.toISOString(), ends_at: new Date(+ini + dur * 60000).toISOString(), ...(k === k0 && t === t0 ? {} : { confirmed: false, reminder_sent_at: null, auto_reminder_sent_at: null }), ...(troca ? { service_id: troca.id, service_name: troca.name, price: Number(troca.price) + ad.reduce((n, y) => n + Number(y.price), 0) } : {}) };
   p.x.dia = k; if (k !== k0 || t !== t0) { p.cartao[p.cartao.length - 1] = "De " + CARD(k0, hm(t0)); p.cartao.push("Para " + CARD(k, hm(t))); } if (troca) p.cartao.push(`Serviço: ${troca.name} · ${brl(p.x.row.price)}`);
-  const partes = [...(k !== k0 || t !== t0 ? [`de ${diaF(d, k0)}, ${asH(t0)}, para ${k === k0 ? "" : diaF(d, k) + ", "}${asH(t)}`] : []), ...(troca ? [`o serviço de ${ja} para ${troca.name.toLowerCase()}, ${dinF(p.x.row.price)}`] : [])];
-  return fecha(p, `${atencao(p)}Mudar ${nome}: ${lista(partes)}. ${p.aviso ? "Mudo mesmo assim?" : "Confirma?"}`);
+  const anda = k !== k0 || t !== t0 ? `Passo ${nome} de ${diaF(d, k0)}, ${asH(t0)}, para ${k === k0 ? "" : diaF(d, k) + ", "}${asH(t).replace(/^às /, k === k0 ? "as " : "às ").replace(/^à /, k === k0 ? "a " : "à ")}` : "", outro = troca ? `${anda ? "e troco" : "Troco"} o serviço${anda ? "" : ` de ${nome}, ${falaAp(d, x, false)},`} de ${ja} para ${troca.name.toLowerCase()}, que fica ${dinF(p.x.row.price)}` : "";
+  return fecha(p, `${atencao(p)}${[anda, outro].filter(Boolean).join(", ")}${p.aviso ? ", mesmo assim?" : "?"}`);
 }
 
 // ---------- pagamentos ----------
@@ -146,7 +146,7 @@ async function receber(d: Dados, a: Args): Promise<Pd> {
   const futuroAp = ap && new Date(ap.starts_at) > d.agora, k = ap && !futuroAp ? dKey(new Date(ap.starts_at)) : !ap && dia && dia <= d.hoje ? dia : d.hoje;
   if (ap && tot > ap.resta + .001) p.aviso = `é mais do que falta pagar, que é ${dinF(ap.resta)}`; else if (futuroAp) p.aviso = "o atendimento ainda não aconteceu, então continua agendado, já com o pagamento"; else if (nome && !ap) p.aviso = `não achei ${nome} na agenda, então entra como pagamento avulso`;
   p.x = { linhas: ls.map((x) => ({ appointment_id: ap?.id || null, client_id: ap?.client_id || null, amount: x.v, method: x.f, description: ap ? "" : [nome, desc].filter(Boolean).join(": ").slice(0, 200) })), quando: k === d.hoje ? "" : ap ? ap.starts_at : `${k}T12:00:00-03:00`, conclui: ap?.status === "booked" && !futuroAp ? ap.id : null, dia: k };
-  return fecha(p, `${atencao(p)}Lançar ${lista(ls.map((x) => `${dinF(x.v)} ${x.f === "dinheiro" ? "em dinheiro" : "no " + PM[x.f].toLowerCase()}`))}${ap ? " de " + quem : p.x.linhas[0].description ? ", " + p.x.linhas[0].description : ""}${k === d.hoje ? "" : ", " + diaF(d, k)}. Confirma?`);
+  return fecha(p, `${atencao(p)}Lanço ${lista(ls.map((x) => `${dinF(x.v)} ${x.f === "dinheiro" ? "em dinheiro" : "no " + PM[x.f].toLowerCase()}`))}${ap ? " de " + quem : p.x.linhas[0].description ? ", " + p.x.linhas[0].description : ""}${k === d.hoje ? "" : ", " + (ap ? "do atendimento de " : "") + diaF(d, k)}?`);
 }
 async function apagarPagamento(d: Dados, a: Args): Promise<Pd> {
   const p = novoPd("apagar_pagamento", a, "Sim, excluir"), nome = txt(a.cliente), dia = diaOk(a.dia) || "", v = din(a.valor); let pay = d.pay, aps = d.ap;
@@ -159,7 +159,7 @@ async function apagarPagamento(d: Dados, a: Args): Promise<Pd> {
   if (l.length > 1) return fecha(p, `Tem ${l.length}: ${lista(l.slice(0, 4).map(um))}. Qual deles?`, "qual");
   if (l[0].source === "mercadopago") return fecha(p, "Esse foi pago online pelo Mercado Pago, e esses não dá para apagar pelo painel. É outro?", "qual");
   p.x = { id: l[0].id, dia: dKey(new Date(l[0].paid_at)) }; p.cartao = ["EXCLUIR PAGAMENTO", `${brl(Number(l[0].amount))} · ${PM[l[0].method]}`, quem(l[0]), CARD(p.x.dia)];
-  return fecha(p, `Excluir o pagamento de ${um(l[0])}. O valor sai do caixa. Confirma?`);
+  return fecha(p, `Excluo o pagamento de ${um(l[0])}? O valor sai do caixa.`);
 }
 
 // ---------- fechar e abrir a agenda ----------
@@ -174,7 +174,7 @@ function bloquear(d: Dados, a: Args): Pd {
   const marc = d.ap.filter((x) => x.status === "booked" && new Date(x.ends_at) > d.agora && rows.some((r) => new Date(x.starts_at) < new Date(r.ends_at) && new Date(x.ends_at) > new Date(r.starts_at)));
   if (marc.length) { const q = [...new Set(marc.map(nomeAp))]; p.aviso = `${lista(q.slice(0, 4))} já ${q.length > 1 ? "estão marcadas nesse período e continuam valendo" : "está na agenda nesse período e continua valendo"}`; }
   p.x = { rows: rows.map((r) => ({ ...r, professional_id: null, reason: mot })), dia: k }; p.cartao = ["BLOQUEAR AGENDA", n === 1 ? CARD(k) : `De ${CARD(k)} até ${CARD(z)}`, todo ? "Dia inteiro" : `Das ${hm(i)} às ${f >= 1440 ? "24:00" : hm(f)}`, mot && "Motivo: " + mot].filter(Boolean) as string[];
-  return fecha(p, `${atencao(p)}Bloquear ${dias}, ${per}${mot ? ", motivo: " + mot : ""}. Confirma?`);
+  return fecha(p, `${atencao(p)}Bloqueio ${dias}, ${per}${mot ? ", com o motivo " + mot : ""}${p.aviso ? ", mesmo assim?" : "?"}`);
 }
 async function desbloquear(d: Dados, a: Args): Promise<Pd> {
   const p = novoPd("desbloquear", a, "Desbloquear"), k = futuro(d, diaOk(a.dia) || ""), z = futuro(d, diaOk(a.ate_dia) || "") || k, t = minDe(a.inicio); p.a = { ...a, dia: k };
@@ -188,7 +188,7 @@ async function desbloquear(d: Dados, a: Args): Promise<Pd> {
   for (const b of l) { const r = { professional_id: b.professional_id ?? null, reason: b.reason || "" }; if (new Date(b.starts_at) < A) rep.push({ ...r, starts_at: b.starts_at, ends_at: A.toISOString() }); if (new Date(b.ends_at) > Z) rep.push({ ...r, starts_at: Z.toISOString(), ends_at: b.ends_at }); }
   const q = lista([...new Set(l.map((b) => { const s = new Date(b.starts_at), e = new Date(b.ends_at), i = s < A ? 0 : minDia(s), f = e > Z || dKey(e) !== dKey(s) ? 1440 : minDia(e); return i === 0 && f >= 1440 ? "o dia inteiro" : `${crase(i, "de")}${horaF(i)} ${asH(f)}`; }))]), qd = z === k ? diaF(d, k) : `de ${diaF(d, k)} até ${diaF(d, z)}`;
   p.x = { ids: l.map((b) => b.id), repor: rep, dia: k }; p.cartao = ["DESBLOQUEAR", z === k ? CARD(k) : `De ${CARD(k)} até ${CARD(z)}`, cap(q), ...(rep.length ? ["O resto desse bloqueio continua fechado"] : [])];
-  return fecha(p, `Liberar ${qd}, ${q}.${rep.length ? " O resto desse bloqueio continua fechado." : ""} Confirma?`);
+  return fecha(p, `Libero ${qd}, ${q}?${rep.length ? " O resto desse bloqueio continua fechado." : ""}`);
 }
 
 // ---------- aviso para todas e WhatsApp de uma ----------
@@ -212,20 +212,20 @@ function servico(d: Dados, a: Args): Pd {
     const n = novo || txt(a.servico), tab = ad ? "addons" : "services"; p.x = { o_que: o, tab, row: { name: n, price: preco, minutes: min } }; p.cartao = [ad ? "CRIAR ADICIONAL" : "CRIAR SERVIÇO", n, [preco && brl(preco), min && durF(min)].filter(Boolean).join(" · ")].filter(Boolean);
     const ja = n ? (ad ? d.adT : d.svT).find((x) => nrm(x.name) === nrm(n)) : null; if (ja) { p.a.novo_nome = p.a.servico = ""; return fecha(p, `Já existe ${ja.name}, por ${dinF(Number(ja.price))}. Qual vai ser o nome do novo?`, "nome"); }
     const f = [!n && "o nome", !preco && "o preço", !min && "quanto tempo leva"].filter(Boolean) as string[]; if (f.length) return fecha(p, `Falta saber ${lista(f)}${n ? ` de ${n}` : ""}.`, ...f);
-    return fecha(p, `Criar ${ad ? "o adicional" : "o serviço"} ${n}, ${dinF(preco)}, ${durF(min)}. Confirma?`);
+    return fecha(p, `Crio ${ad ? "o adicional" : "o serviço"} ${n}, por ${dinF(preco)}, com ${durF(min)}?`);
   }
   const S = ad ? null : porNome(d.svT, a.servico), s = S || porNome(d.adT, a.servico) || porNome(d.svT, a.servico), eS = !!s && d.svT.includes(s);
   if (!s) { p.a.servico = ""; return fecha(p, `${txt(a.servico) ? `Não achei ${txt(a.servico)}. ` : ""}Qual serviço? Tem ${lista(d.svT.map((x) => x.name))}.`, "servico"); }
   p.x = { o_que: o, tab: eS ? "services" : "addons", id: s.id, nome: s.name, row: {} }; p.cartao = [`${o === "apagar" ? "APAGAR" : "MUDAR"} ${eS ? "SERVIÇO" : "ADICIONAL"}`, s.name];
-  if (o === "apagar") return fecha(p, `Apagar ${eS ? "o serviço" : "o adicional"} ${s.name}. Ele sai do site, e o que já foi agendado continua. Confirma?`);
+  if (o === "apagar") return fecha(p, `Apago ${eS ? "o serviço" : "o adicional"} ${s.name}? Ele sai do site, e o que já foi agendado continua valendo.`);
   if (o === "esconder" || o === "mostrar") {
     const v = o === "mostrar"; if (!!s.active === v) return fecha(p, `${s.name} já está ${v ? "aparecendo no" : "escondido do"} site. É outro?`, "servico");
-    p.x.row = { active: v }; p.cartao.push(v ? "Volta a aparecer no site" : "Fica escondido do site"); return fecha(p, `${v ? "Colocar" : "Esconder"} ${s.name} ${v ? "de volta no" : "do"} site. Confirma?`);
+    p.x.row = { active: v }; p.cartao.push(v ? "Volta a aparecer no site" : "Fica escondido do site"); return fecha(p, `${v ? "Coloco" : "Escondo"} ${s.name} ${v ? "de volta no" : "do"} site?`);
   }
   const m: string[] = []; if (preco && preco !== Number(s.price)) { p.x.row.price = preco; m.push(`o preço de ${dinF(Number(s.price))} para ${dinF(preco)}`); p.cartao.push(`Preço: ${brl(Number(s.price))} → ${brl(preco)}`); }
   if (min && min !== s.minutes) { p.x.row.minutes = min; m.push(`o tempo de ${durF(s.minutes)} para ${durF(min)}`); p.cartao.push(`Tempo: ${durF(s.minutes)} → ${durF(min)}`); } if (novo && nrm(novo) !== nrm(s.name)) { p.x.row.name = novo; m.push(`o nome para ${novo}`); p.cartao.push(`Nome: ${novo}`); }
   if (!m.length) return fecha(p, `${s.name} já custa ${dinF(Number(s.price))} e leva ${durF(s.minutes)}. O que é para mudar?`, "mudanca");
-  return fecha(p, `Mudar em ${s.name} ${lista(m)}. O que já foi agendado não muda. Confirma?`);
+  return fecha(p, `Mudo ${lista(m)} em ${s.name}? O que já foi agendado não muda.`);
 }
 
 // ---------- as ordens que a IA pode dar ----------
@@ -256,6 +256,12 @@ export const ORDENS: Record<string, { tipo: string; nome: string; decl: (d: Dado
     description: "Muda preço, tempo ou nome de um serviço ou adicional; cria um novo; apaga; esconde ou mostra no site.",
     properties: { o_que: { type: "STRING", enum: ["mudar", "criar", "apagar", "esconder", "mostrar"] }, servico: T("nome do serviço ou adicional"), preco: N("preço novo em reais"), minutos: N("tempo novo em minutos"), novo_nome: T("nome novo"), adicional: { type: "BOOLEAN", description: "true se for um adicional" } } }) },
 };
+// como contar que já foi feito
+export function feitoDe(p: Partial<Pd> | null | undefined) {
+  const q = String(p?.x?.o_que || "");
+  return ({ agendar: "o horário foi marcado na agenda", receber: "o pagamento foi lançado no caixa", apagar_pagamento: "o pagamento foi excluído do caixa", bloquear: "a agenda foi bloqueada", desbloquear: "a agenda foi liberada", aviso: "o aviso foi enviado para todas as clientes", whatsapp: "o WhatsApp foi aberto com a mensagem pronta" } as Record<string, string>)[p?.tipo || ""] ||
+    ({ cancelar: "o horário foi cancelado", remarcar: "o agendamento foi mudado", faltou: "a falta foi marcada", concluir: "o atendimento ficou como concluído", voltar: "o horário voltou para agendado", criar: "foi criado e já aparece no site", apagar: "foi apagado do site", esconder: "ficou escondido do site", mostrar: "voltou a aparecer no site", mudar: "a mudança já vale no site" } as Record<string, string>)[q] || "foi feito";
+}
 export const ordemDo = (tipo: string) => Object.keys(ORDENS).find((k) => ORDENS[k].tipo === tipo) || "";
 
 // chama a ordem certa, juntando com o que ela já tinha dito
