@@ -1,6 +1,6 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { acha, addDays, type Args, type Dados, diaOk, fon, type L, noDia, nomeAp, porNome, WD, wdOf } from "./comum.ts";
-import { buscar, carregar, contexto } from "./dados.ts";
+import { buscar, carregar, agoraMesmo, contexto } from "./dados.ts";
 import { MANUAL } from "./manual.ts";
 import { feitoDe, ORDENS, ordemDo, type Pd, pedido } from "./pedidos.ts";
 export { noDia };
@@ -33,7 +33,7 @@ const json = (b: unknown, status = 200) =>
 const VOZ = Deno.env.get("GEMINI_VOICE") || "Aoede";
 const API = "https://generativelanguage.googleapis.com/v1beta";
 const WSS = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
-const AO_VIVO = ["gemini-3.8-live", "gemini-4-live", "gemini-3.1-flash-live-preview"];
+const AO_VIVO = ["gemini-3.8-live", "gemini-3.1-flash-live-preview", "gemini-4-live"];
 const TEXTO = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-4-helium", "gemini-3.1-flash-lite-preview", "gemini-3.8-flash", "gemini-3.6-flash"];
 const TTS = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"];
 const PAUSA: Record<string, number> = {}; // modelo -> até quando não tentar (sem limite ou fora do ar)
@@ -532,7 +532,7 @@ export function preparar(d: Dados, body: Corpo) {
   const pode = body.pode === 1 && d.sv.length > 0, pend = pode && body.pd && typeof body.pd === "object" && ordemDo(String(body.pd.tipo || "")) ? body.pd : null;
   const ha = typeof body.ha === "number" && body.ha >= 0 ? Math.round(body.ha) : null, toque = body.toque === true, atento = !!pend || toque || (ha != null && ha <= 60);
   const falado = !!(body.fala || body.audio), fs = funcoes(d, pend, pode, falado && !toque), miolo = BASE + (pode ? FAZER + andamento(pend) : SO_TELA) + (falado ? ouvir(ha, toque) : "");
-  const dados = "\n\nMANUAL DO SITE E DO APLICATIVO:\n" + MANUAL + "\n\nDADOS DO ESTÚDIO:\n" + contexto(d) + historico(body.hist);
+  const dados = "\n\nMANUAL DO SITE E DO APLICATIVO:\n" + MANUAL + "\n\nDADOS DO ESTÚDIO:\n" + contexto(d) + historico(body.hist) + agoraMesmo(d);
   const extra = pend ? `\nA Rô acabou de perguntar a ela: "${String(pend.diga || "").slice(0, 300)}"` : ha != null && ha <= 60 ? `\nHá ${ha} segundos a Rô respondeu a ela: "${String((Array.isArray(body.hist) ? body.hist : []).slice(-1)[0]?.a || "").slice(0, 200)}"` : "";
   return { pode, pend, ha, toque, atento, fs, extra, usar: usarDe(d, pend, pode), sis: miolo + dados, sisB: miolo + ESCRITO + dados };
 }
@@ -574,7 +574,7 @@ export const servir = (cfg: { entrar?: (auth: string, comDados: boolean) => Prom
 
   // ----- ela conta o que acabou de fazer, ou dá bom dia -----
   if (body.evento) {
-    const e = body.evento, sis = oi ? BASE + "\n\nDADOS DO ESTÚDIO:\n" + contexto(quem.d!) : CURTA, texto = contar(e);
+    const e = body.evento, sis = oi ? BASE + "\n\nDADOS DO ESTÚDIO:\n" + contexto(quem.d!) + agoraMesmo(quem.d!) : CURTA, texto = contar(e);
     return aosPoucos(async (manda, sinal) => {
       const r = cfg.semVoz?.() ? null : await conversar(key, sis, { texto }, saidas(manda), sinal, {}); let dito = r?.ok && r.falou ? r.disse : "";
       if (!dito && !sinal.aborted) { dito = (await porTexto(key, sis, [{ text: texto }], [])).resposta; manda({ t: "texto", x: dito }); await vozDe(manda)(dito); }

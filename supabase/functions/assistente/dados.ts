@@ -68,8 +68,6 @@ export function contexto(d: Dados) {
       T.push(`- ${h2(a.starts_at)}–${h2(a.ends_at)} ${nomeAp(a)}: ${a.service_name}${(a.addon_names || []).length ? " + " + a.addon_names.join(", ") : ""}, ${brl(Number(a.price))}, ${SIT[a.status] || a.status}${canc}${multi ? ", com " + proN(a.professional_id) : ""}${pg.length ? `, pago ${formas(pg)}${pg.some((x) => x.source === "mercadopago") ? " pelo Mercado Pago" : ""}` : ""}${a.confirmed && a.status === "booked" ? ", presença confirmada" : ""}${a.quiet ? ", prefere não conversar" : ""}${a.notes ? `, obs.: "${String(a.notes).slice(0, 150)}"` : ""}`);
     }
   }
-  const ag = d.ap.filter((a) => a.status === "booked"), ja = ag.filter((a) => new Date(a.starts_at) <= agora && new Date(a.ends_at) > agora), prox = ag.find((a) => new Date(a.starts_at) > agora);
-  T.push(`EM ATENDIMENTO AGORA: ${ja.map((a) => `${nomeAp(a)}, ${a.service_name}, até ${h2(a.ends_at)}`).join("; ") || "ninguém"}. PRÓXIMA CLIENTE A PARTIR DE AGORA ("quem é a próxima?", "que horas é a próxima?"): ${prox ? `${nomeAp(prox)}, ${nd(dKey(new Date(prox.starts_at)))} às ${h2(prox.starts_at)}, ${prox.service_name}` : "ninguém marcado"}.`);
   T.push("\nBLOQUEIOS (horários fechados):");
   for (const b of d.bl) T.push(`- de ${nd(dKey(new Date(b.starts_at)))} ${h2(b.starts_at)} até ${nd(dKey(new Date(b.ends_at)))} ${h2(b.ends_at)}${b.reason ? " — " + b.reason : ""}${multi ? " (" + (proN(b.professional_id) || "todas") + ")" : ""}`);
   if (!d.bl.length) T.push("- nenhum");
@@ -106,6 +104,13 @@ export function contexto(d: Dados) {
   T.push("LISTA DE ESPERA: " + (d.wl.map((w) => `${w.profiles?.name || "cliente"} para ${w.day} (${d.svT.find((s) => s.id === w.service_id)?.name || "serviço"})`).join("; ") || "ninguém"));
   T.push("ÚLTIMOS AVISOS ENVIADOS ÀS CLIENTES: " + (d.an.map((a) => `${dKey(new Date(a.created_at))} "${String(a.body).slice(0, 120)}"`).join("; ") || "nenhum"));
   return T.join("\n");
+}
+
+// o que está acontecendo agora; vai no fim das instruções porque "a próxima" se confunde fácil com a cliente de quem acabaram de falar
+export function agoraMesmo(d: Dados) {
+  const { agora, hoje } = d, ag = d.ap.filter((a) => a.status === "booked"), ja = ag.filter((a) => new Date(a.starts_at) <= agora && new Date(a.ends_at) > agora), v = ag.filter((a) => new Date(a.starts_at) > agora).slice(0, 2);
+  const nd = (k: string) => `${WD[wdOf(k)]} ${k}${k === hoje ? ", HOJE" : k === addDays(hoje, 1) ? ", AMANHÃ" : ""}`, diz = (a: L) => `${nomeAp(a)}, ${nd(dKey(new Date(a.starts_at)))}, às ${h2(a.starts_at)}, ${a.service_name}`;
+  return `\n\nNESTE MOMENTO: ${fDia.format(agora)}, ${h2(agora.toISOString())}. Em atendimento: ${ja.map((a) => `${nomeAp(a)}, ${a.service_name}, até ${h2(a.ends_at)}`).join("; ") || "ninguém"}. ${v[0] ? `A PRÓXIMA CLIENTE É: ${diz(v[0])}.` : "Não há próxima cliente marcada."}${v[1] ? ` Em seguida vem ${diz(v[1])}.` : ""}\n"A próxima" é sempre ${v[0] ? nomeAp(v[0]) : "contada a partir de agora"}, mesmo que vocês tenham acabado de falar de outra cliente ou de outro dia. Já "e depois dela?" é depois da cliente de quem vocês estão falando. Nomes, horas e valores saem sempre dos DADOS DO ESTÚDIO, nunca da conversa.`;
 }
 
 // procura no histórico inteiro: outros meses ou a ficha de uma cliente
