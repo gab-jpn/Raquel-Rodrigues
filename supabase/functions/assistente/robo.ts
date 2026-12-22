@@ -230,16 +230,21 @@ async function conversar(key: string, sis: string, entra: Entrada | Promise<Entr
 }
 
 // ---------- ouvido: passa a fala para texto (acerta fala curta muito mais que o modelo ao vivo) ----------
-const OUVIDOS = ["gemini-transcribe-1", "gemini-3.5-transcribe"];
+// Os dois primeiros têm limite grátis POR DIA (300 e 25 falas): quando acaba, os modelos comuns transcrevem.
+const OUVIDOS = ["gemini-transcribe-1", "gemini-3.5-transcribe", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"];
 // devolve o que foi dito, "" quando não era fala (barulho, música) ou null se não deu para transcrever
 export async function transcreve(key: string, b64: string, nomes: string[]): Promise<string | null> {
   const um = async (m: string) => {
     try {
-      const j = await gemini(key, m, { contents: [{ role: "user", parts: [{ inlineData: { mimeType: "audio/wav", data: b64 } }] }], generationConfig: { audioTranscriptionConfig: { languageCodes: ["pt-BR"], customVocabulary: nomes } } }, 3000);
-      if (!j?.candidates?.length) throw new Error("sem transcrição"); return (j.candidates[0].content?.parts || []).map((p: L) => p.text || "").join(" ").replace(/\s+/g, " ").trim().slice(0, 600) as string;
+      const som = { inlineData: { mimeType: "audio/wav", data: b64 } }, comum = !/transcribe/.test(m);
+      const j = await gemini(key, m, comum
+        ? { contents: [{ role: "user", parts: [{ text: `Transcreva exatamente o que é dito neste áudio, em português do Brasil. É a dona de um estúdio de unhas, ou alguém perto dela. Nomes que podem aparecer: Raquel, Rô, ${nomes.slice(0, 80).join(", ")}. Responda só com as palavras ditas, sem aspas nem comentários. Se não houver fala clara (silêncio, barulho, música), responda só: [nada]` }, som] }], generationConfig: { temperature: 0, maxOutputTokens: 400 } }
+        : { contents: [{ role: "user", parts: [som] }], generationConfig: { audioTranscriptionConfig: { languageCodes: ["pt-BR"], customVocabulary: nomes } } }, 3000);
+      if (!j?.candidates?.length) throw new Error("sem transcrição"); const x = (j.candidates[0].content?.parts || []).map((p: L) => p.text || "").join(" ").replace(/\s+/g, " ").trim().slice(0, 600) as string;
+      if (comum && !x) throw new Error("sem transcrição"); return comum && /^\W*nada\W*$/i.test(x) && x.includes("[") ? "" : x;
     } catch (e) { const c = (e as { status?: number }).status; if (c === 429) semLimite(m, String((e as Error).message)); else if (c !== 400) PAUSA[m] = Date.now() + (c === 404 ? 3600e3 : 10e3); console.error("ouvido:", m, c || "", String((e as Error).message).slice(0, 80)); throw e; }
   };
-  let tm: ReturnType<typeof setTimeout> | undefined; const tarde = new Promise<null>((r) => { tm = setTimeout(() => r(null), 3300); }), l = livres(OUVIDOS);
+  let tm: ReturnType<typeof setTimeout> | undefined; const tarde = new Promise<null>((r) => { tm = setTimeout(() => r(null), 3600); }), l = livres(OUVIDOS);
   return await Promise.race([escada(l.map((m) => () => um(m)), 1400).catch(() => null), tarde]).finally(() => clearTimeout(tm));
 }
 
