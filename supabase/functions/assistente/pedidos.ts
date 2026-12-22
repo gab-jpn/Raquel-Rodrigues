@@ -242,14 +242,14 @@ export const ORDENS: Record<string, { tipo: string; nome: string; decl: (d: Dado
     description: "Lança um pagamento recebido, de uma cliente da agenda ou avulso (venda, cliente sem horário).",
     properties: { cliente: CLI, dia: T("AAAA-MM-DD do atendimento, só se ela disser"), pagamentos: { type: "ARRAY", description: "um item por forma de pagamento", items: { type: "OBJECT", properties: { valor: N("em reais, só se ela disser"), forma: { type: "STRING", enum: Object.keys(PM), description: "só se ela disser" } } } }, descricao: T("do que é, quando não for um atendimento da agenda") } }) },
   apagar_pagamento: { tipo: "apagar_pagamento", nome: "excluir um pagamento", decl: () => ({
-    description: "Exclui um pagamento que foi lançado errado.", properties: { cliente: CLI, valor: N("em reais"), dia: T("AAAA-MM-DD em que foi lançado") } }) },
+    description: "Exclui um pagamento lançado errado. Chame sempre que ela mandar apagar ou excluir um pagamento. Se ela não disser qual, chame sem nenhum campo: vale o último lançado.", properties: { cliente: CLI, valor: N("em reais"), dia: T("AAAA-MM-DD em que foi lançado") } }) },
   bloquear_agenda: { tipo: "bloquear", nome: "bloquear a agenda", decl: () => ({
     description: "Fecha dia ou horário da agenda: folga, feriado, férias, médico, almoço. Sem início e fim, fecha o dia inteiro.",
     properties: { dia: DIA, ate_dia: T("AAAA-MM-DD do último dia, se forem vários"), inicio: T("HH:MM. Manhã = 00:00 às 12:00; tarde = 12:00 às 18:00; noite = 18:00 às 24:00"), fim: T("HH:MM"), motivo: T("curto; as clientes veem. Só se ela disser") } }) },
   desbloquear_agenda: { tipo: "desbloquear", nome: "desbloquear a agenda", decl: () => ({
     description: "Libera um dia ou horário que está bloqueado.", properties: { dia: DIA, ate_dia: T("AAAA-MM-DD do último dia, se forem vários"), inicio: T("HH:MM, se ela falar de um horário só") } }) },
   enviar_aviso: { tipo: "aviso", nome: "mandar um aviso", decl: () => ({
-    description: "Manda um aviso para TODAS as clientes do aplicativo (notificação e mensagem no app).", properties: { mensagem: T("a mensagem pronta para as clientes, escrita por você com o que ela pediu, simpática e curta, no máximo 300 letras") } }) },
+    description: "Manda um aviso para TODAS as clientes do aplicativo (notificação e mensagem no app).", properties: { mensagem: T("a mensagem pronta para as clientes, escrita por você com o que ela pediu, simpática e curta, no máximo 300 letras, sem começar com a palavra aviso") } }) },
   mandar_whatsapp: { tipo: "whatsapp", nome: "mandar WhatsApp", decl: () => ({
     description: "Prepara uma mensagem de WhatsApp para UMA cliente (confirmar, avisar que mudou, cobrar). Ela só toca no botão e envia.", properties: { cliente: CLI, mensagem: T("a mensagem pronta, escrita por você como se fosse a Raquel falando com a cliente") } }) },
   mudar_servico: { tipo: "servico", nome: "mudar um serviço", decl: () => ({
@@ -259,8 +259,8 @@ export const ORDENS: Record<string, { tipo: string; nome: string; decl: (d: Dado
 // como contar que já foi feito
 export function feitoDe(p: Partial<Pd> | null | undefined) {
   const q = String(p?.x?.o_que || "");
-  return ({ agendar: "o horário foi marcado na agenda", receber: "o pagamento foi lançado no caixa", apagar_pagamento: "o pagamento foi excluído do caixa", bloquear: "a agenda foi bloqueada", desbloquear: "a agenda foi liberada", aviso: "o aviso foi enviado para todas as clientes", whatsapp: "o WhatsApp foi aberto com a mensagem pronta" } as Record<string, string>)[p?.tipo || ""] ||
-    ({ cancelar: "o horário foi cancelado", remarcar: "o agendamento foi mudado", faltou: "a falta foi marcada", concluir: "o atendimento ficou como concluído", voltar: "o horário voltou para agendado", criar: "foi criado e já aparece no site", apagar: "foi apagado do site", esconder: "ficou escondido do site", mostrar: "voltou a aparecer no site", mudar: "a mudança já vale no site" } as Record<string, string>)[q] || "foi feito";
+  return ({ agendar: "marcou o horário na agenda", receber: "lançou o pagamento no caixa", apagar_pagamento: "excluiu o pagamento do caixa", bloquear: "bloqueou a agenda", desbloquear: "liberou a agenda", aviso: "enviou o aviso para todas as clientes", whatsapp: "deixou o WhatsApp pronto" } as Record<string, string>)[p?.tipo || ""] ||
+    ({ cancelar: "cancelou o horário desta cliente, e ele ficou livre", remarcar: "mudou o agendamento", faltou: "marcou a falta", concluir: "marcou o atendimento como concluído", voltar: "voltou o horário para agendado", criar: "criou, e já aparece no site", apagar: "apagou do site", esconder: "escondeu do site", mostrar: "colocou de volta no site", mudar: "mudou, e já vale no site" } as Record<string, string>)[q] || "fez o que ela pediu";
 }
 export const ordemDo = (tipo: string) => Object.keys(ORDENS).find((k) => ORDENS[k].tipo === tipo) || "";
 
