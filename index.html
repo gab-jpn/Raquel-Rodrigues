@@ -2255,10 +2255,10 @@ function bubPos(){const b=PET.bub;if(!b||b.hidden)return;const w=Math.min(270,in
   }else{y=PET.y>innerHeight*.42?PET.y-h-10:PET.y+100;if(y<8)y=PET.y+100;if(y+h>innerHeight-8)y=Math.max(8,PET.y-h-10)}
   b.style.left=x+'px';b.style.top=y+'px'}
 // ----- som: tudo sai pelo mesmo contexto do microfone (no iPad é o que toca sem precisar de toque) -----
-const SOM={v:0,t:0,l:[],g:null,vz:0},FALAS={};
+const SOM={v:0,t:0,l:[],g:null,vz:0,an:null,ax:null,ab:0,env:[],em:0,fz:[0,0]},FALAS={};
 const ctxOk=()=>!!VK.ctx&&VK.ctx.state==='running';
 const b64u8=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
-function somSaida(){if(!SOM.g||SOM.g.context!==VK.ctx){const c=VK.ctx,g=c.createGain(),k=c.createDynamicsCompressor();g.gain.value=1.15;k.threshold.value=-14;k.ratio.value=5;k.attack.value=.004;k.release.value=.18;g.connect(k);k.connect(c.destination);SOM.g=g}return SOM.g}
+function somSaida(){if(!SOM.g||SOM.g.context!==VK.ctx){const c=VK.ctx,g=c.createGain(),k=c.createDynamicsCompressor();g.gain.value=1.15;k.threshold.value=-14;k.ratio.value=5;k.attack.value=.004;k.release.value=.18;g.connect(k);k.connect(c.destination);SOM.an=c.createAnalyser();SOM.an.fftSize=16384;SOM.ax=new Float32Array(16384);SOM.ab=0;SOM.env=[];SOM.em=0;k.connect(SOM.an);SOM.g=g}return SOM.g}
 function somVol(v){try{SOM.g&&SOM.g.gain.setTargetAtTime(1.15*v,SOM.g.context.currentTime,.05)}catch(e){}}
 function falando(x){if(PET.talking===x)return;PET.talking=x;if(!x){MIC.eco=Date.now()+300;somVol(1)}PET.el&&PET.el.classList.toggle('talk',x);petLook()}
 function calar(){SOM.v++;for(const s of SOM.l){try{s.onended=null;s.stop()}catch(e){}}SOM.l=[];SOM.t=0;try{VOZ.el().pause()}catch(e){}falando(false)}
@@ -2296,9 +2296,10 @@ async function rSay(k,text,op={}){ // op.pd: é a leitura do próprio pedido
 // ----- microfone aberto: percebe quando alguém começa e termina de falar e manda a frase para a IA -----
 // A IA decide se era com ela. Continua ouvindo enquanto pensa e enquanto fala, para não perder a próxima pergunta.
 const VK={ctx:null,stream:null,src:null,node:null,sr:48000,ult:0,jeito:''};
-const MIC={on:false,want:false,starting:false,neg:false,surdo:false,sp:false,conf:false,ring:[],fr:[],h:[],hr:[],he:[],q:0,fl:0,ra:0,rk:1.35,fu:0,fsr:0,nv:[],wj:[],fd:0,qf:0,n:0,voz:0,sil:0,niv:0,on0:0,t0:0,dt:.021,zero:0,eco:0,junta:null,re:[],nr:0,saiu:0,el:[],e1:0};
-try{const l=JSON.parse(localStorage.getItem('rn_eco')||'[]');if(Array.isArray(l))MIC.el=l.filter(x=>x>0&&x<1).slice(-5)}catch(e){} // volume com que a voz dela volta pelo microfone neste aparelho
-const ecoGuarda=l=>{MIC.el=l.slice(-5);try{localStorage.setItem('rn_eco',JSON.stringify(MIC.el.map(x=>+x.toFixed(4))))}catch(e){}};
+const MIC={on:false,want:false,starting:false,neg:false,surdo:false,sp:false,conf:false,ring:[],fr:[],h:[],hr:[],he:[],q:0,fl:0,ra:0,rk:1.35,fu:0,fsr:0,nv:[],wj:[],fd:0,qf:0,n:0,voz:0,sil:0,niv:0,on0:0,t0:0,dt:.021,zero:0,eco:0,junta:null,re:[],nr:0,saiu:0,el:[],e1:0,hs:[],fz:[0,0]};
+try{const l=JSON.parse(localStorage.getItem('rn_eco2')||'[]');if(Array.isArray(l))MIC.el=l.filter(x=>x>0&&x<10).slice(-5)}catch(e){} // quanto da voz dela volta pelo microfone neste aparelho
+const ecoK=()=>{const s=MIC.el.slice().sort((a,b)=>a-b);return s[(s.length-1)>>1]}; // o de costume
+const ecoGuarda=l=>{MIC.el=l.slice(-5);try{localStorage.setItem('rn_eco2',JSON.stringify(MIC.el.map(x=>+x.toFixed(4))))}catch(e){}};
 const micOn=()=>localStorage.getItem('rn_mic')!=='0';
 const micPaused=()=>sessionStorage.getItem('rn_pausa')==='1';
 try{caches.delete('raquel-vosk-v1')}catch(e){} // limpa o reconhecedor antigo do "robô"
@@ -2356,18 +2357,23 @@ function petLook(){const p=PET.el;if(!p)return;const z=micPaused(),pensa=RO.voo.
   p.classList.toggle('mic',MIC.on&&!z);p.classList.toggle('pausa',MIC.on&&z);p.classList.toggle('think',pensa&&!PET.talking);
   PET.pst.hidden=!e;PET.pst.lastChild.textContent=e}
 function micFeed(a){
-  VK.ult=Date.now();if(!MIC.want||micPaused())return;const N=1024;MIC.dt=N/VK.sr;let mx=0;
+  VK.ult=Date.now();if(!MIC.want||micPaused())return;const N=1024;MIC.dt=N/VK.sr;let mx=0;if(PET.talking||Date.now()<MIC.eco)ecoLe();
   for(let o=0;o+N<=a.length;o+=N){const b=a.subarray(o,o+N);const e=forca(b);if(e>mx)mx=e;bloco(b,e)}
   if(PET.pst)PET.pst.style.setProperty('--n',PET.talking?0:Math.min(1,mx*9).toFixed(2));
 }
 const mede=()=>{MIC.ra=pct(MIC.hr,.9);MIC.rk=MIC.ra<pct(MIC.hr,.15)*1.35?1.2:1.35},aprende=()=>{MIC.hr=MIC.h.slice();mede()},barulho=()=>{if(!MIC.sp&&!PET.talking&&Date.now()-MIC.eco>3000&&MIC.h.length>40)aprende()}; // o servidor disse que não era fala: aprende que isso é o barulho do lugar
 const pct=(l,p)=>{const s=l.slice().sort((x,y)=>x-y);return s[Math.floor(s.length*p)]||0};
-// volume da voz: tira os graves (batida de música, motor, pancada na mesa) antes de medir
-function forca(b){
-  if(MIC.fsr!==VK.sr){const w=6.2832*250/VK.sr,c=Math.cos(w),a=Math.sin(w)/1.4142,n=1+a;MIC.fsr=VK.sr;MIC.fc=[(1+c)/2/n,-2*c/n,(1-a)/n];MIC.fz=[0,0]}
-  const [g,a1,a2]=MIC.fc;let [z1,z2]=MIC.fz,e=0,r=0;
-  for(let k=0;k<b.length;k++){const x=b[k],y=g*x+z1;z1=-2*g*x-a1*y+z2;z2=g*x-a2*y;e+=y*y;r+=x*x}
-  MIC.fz=[Math.abs(z1)<1e-12?0:z1,Math.abs(z2)<1e-12?0:z2];MIC.zero=r===0?MIC.zero+1:0;return Math.sqrt(e/b.length)}
+// volume da voz: tira os graves (batida de música, motor, pancada na mesa) antes de medir. z = memória do filtro
+function forte(b,de,ate,z){
+  if(MIC.fsr!==VK.sr){const w=6.2832*250/VK.sr,c=Math.cos(w),a=Math.sin(w)/1.4142,n=1+a;MIC.fsr=VK.sr;MIC.fc=[(1+c)/2/n,-2*c/n,(1-a)/n]}
+  const [g,a1,a2]=MIC.fc;let [z1,z2]=z,e=0;
+  for(let k=de;k<ate;k++){const x=b[k],y=g*x+z1;z1=-2*g*x-a1*y+z2;z2=g*x-a2*y;e+=y*y}
+  z[0]=Math.abs(z1)<1e-12?0:z1;z[1]=Math.abs(z2)<1e-12?0:z2;return Math.sqrt(e/(ate-de))}
+function forca(b){let r=0;for(let k=0;k<b.length&&!r;k++)if(b[k]!==0)r=1;MIC.zero=r?0:MIC.zero+1;return forte(b,0,b.length,MIC.fz)}
+// o que saiu pelo alto-falante no último meio segundo: é o tanto de voz dela que pode voltar pelo microfone agora
+function ecoLe(){const an=SOM.an,N=1024,fora=VOZ.a&&!VOZ.a.paused&&!VOZ.a.muted?.25:0;if(!an||SOM.g.context!==VK.ctx){SOM.em=fora;return}
+  const fim=Math.round(VK.ctx.currentTime*VK.sr),ini=fim-SOM.ax.length,u=Math.floor(fim/N);let k=Math.max(SOM.ab,Math.ceil(ini/N));if(k>=u)return;
+  an.getFloatTimeDomainData(SOM.ax);for(;k<u;k++)SOM.env.push(forte(SOM.ax,k*N-ini,k*N-ini+N,SOM.fz));SOM.ab=u;SOM.env=SOM.env.slice(-24);SOM.em=Math.max(fora,...SOM.env)}
 function bloco(b,e){ // b = ~20 ms de som, e = volume
   const dt=MIC.dt,fal=PET.talking||Date.now()<MIC.eco;
   MIC.h.push(e);if(MIC.h.length>150)MIC.h.shift();
@@ -2375,16 +2381,16 @@ function bloco(b,e){ // b = ~20 ms de som, e = volume
   if(!fal&&MIC.wj.push(e)>=20){MIC.nv.push(pct(MIC.wj,.85));MIC.wj=[];if(MIC.nv.length>40)MIC.nv.shift();MIC.fd=MIC.nv.length>8?pct(MIC.nv,.45):0} // volume de costume do lugar nos últimos 17 s, com quem estiver conversando em volta
   if(MIC.n++%12===0){MIC.fl=pct(MIC.h,.15);MIC.fu=MIC.fl*(MIC.fl>pct(MIC.h,.03)*1.3?4.5:1.5);if(MIC.hr.length>24)mede();else MIC.ra=0}
   let on=MIC.ra?Math.max(.0055,MIC.ra*MIC.rk+.001):Math.max(.0055,MIC.fl*2.5+.002);
-  if(fal&&!MIC.sp){ // a voz dela mesma não conta. No começo da resposta vale o eco de costume deste aparelho, senão ela ficaria surda nesse primeiro segundo
-    const n=MIC.he.push(e);if(n===18)MIC.e1=pct(MIC.he,.92);if(n>90)MIC.he.shift();
-    const k=MIC.el.length?pct(MIC.el,.7):.02,h=pct(MIC.he.slice(0,-5),.92);on=Math.max(on*1.4,(n<23?k:n<60?Math.min(h,k*1.3):h)*1.9,.015)}
-  else if(!fal&&MIC.he.length){if(MIC.e1)ecoGuarda([...MIC.el,Math.min(MIC.e1,(MIC.el.length?pct(MIC.el,.5):.02)*1.3)]);MIC.e1=0;MIC.he=[]} // sobe devagar: se a dona falou por cima, a voz dela não pode virar "eco"
+  if(fal&&!MIC.sp){ // a voz dela mesma não conta: compara com o que está saindo pelo alto-falante. No começo da resposta vale a proporção de costume deste aparelho
+    const em=SOM.em;if(em>.008){const n=MIC.he.push(e/em);if(n===18)MIC.e1=pct(MIC.he,.92);if(n>90)MIC.he.shift()}
+    const n=MIC.he.length,k=MIC.el.length?ecoK():99,h=pct(MIC.he.slice(0,-5),.92);on=Math.max(on*1.4,(n<23?k:n<60?Math.min(h,k*1.3):h)*em*1.9,.015)}
+  else if(!fal&&MIC.he.length){if(MIC.e1)ecoGuarda([...MIC.el,MIC.el.length?Math.min(MIC.e1,ecoK()*1.3):MIC.e1]);MIC.e1=0;MIC.he=[]} // sobe devagar: se a dona falou por cima, a voz dela não pode virar "eco"
   if(!MIC.sp){
     MIC.ring.push(b);if(MIC.ring.length*dt>.55)MIC.ring.shift();
     MIC.q=(MIC.q<<1|(e>on?1:0))&31;let c=0;for(let k=MIC.q;k;k>>=1)c+=k&1;
-    if(c>2){if(fal){if(MIC.he.length<60)MIC.e1=0;MIC.he=MIC.he.slice(0,-5)}MIC.sp=true;MIC.conf=false;MIC.sob=fal;MIC.fr=MIC.ring;MIC.ring=[];MIC.voz=c;MIC.sil=0;MIC.niv=e;MIC.on0=Math.max(on*.6,MIC.ra*(MIC.rk-.15));MIC.t0=Date.now();MIC.qf=0}
+    if(c>2){if(fal){if(MIC.he.length<60)MIC.e1=0;MIC.he=MIC.he.slice(0,-5)}MIC.sp=true;MIC.conf=false;MIC.sob=fal;MIC.fr=MIC.ring;MIC.ring=[];MIC.hs=[];MIC.voz=c;MIC.sil=0;MIC.niv=e;MIC.on0=Math.max(on*.6,MIC.ra*(MIC.rk-.15));MIC.t0=Date.now();MIC.qf=0}
     return}
-  MIC.fr.push(b);if(fal)MIC.sob=true;MIC.niv=Math.max(MIC.niv*.997,e);const s=MIC.fr.length*dt;
+  MIC.fr.push(b);if(fal){MIC.sob=true;if(SOM.em>.008)MIC.hs.push(e/SOM.em)}MIC.niv=Math.max(MIC.niv*.997,e);const s=MIC.fr.length*dt;
   // alguém bem mais perto começou a falar por cima da conversa de fundo: a frase começa aqui
   if(MIC.qf!==-1&&MIC.fd){MIC.qf=(MIC.qf<<1|(e>MIC.fd*3?1:0))&31;let c=0;for(let k=MIC.qf;k;k>>=1)c+=k&1;if(c>2){MIC.qf=-1;if(s>1.2){MIC.fr=MIC.fr.slice(-22);MIC.t0=Date.now()-450;MIC.niv=e;MIC.junta=null}}}
   const a=Math.max(MIC.on0,MIC.niv*Math.min(.35,.2+Math.max(0,s-5)*.03));MIC.q=(MIC.q<<1|(e>a?1:0))&31;const q=MIC.q&15; // precisa de 2 em 4: um estalo ou uma batida não segura a frase aberta
@@ -2404,18 +2410,18 @@ function wavB64(l,sr){const n=l.reduce((s,x)=>s+x.length,0),u=new Uint8Array(44+
   let o=44;for(const x of l){u.set(x,o);o+=x.length}let b='';for(let i=0;i<u.length;i+=0x8000)b+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(b)}
 // voltou a falar antes da resposta: junta as duas partes numa pergunta só
 function vozComecou(){PET.uso=Date.now();const T=RO.voo[RO.voo.length-1];if(PET.talking)somVol(.4);
-  if(T&&!T.tocou&&!T.fez&&T.x&&T.k<3&&T.x.length<160000&&MIC.niv>(T.niv||0)*.4){T.velho=1;T.ac.abort();RO.voo=RO.voo.filter(y=>y!==T);MIC.junta={x:T.x,k:T.k,t0:T.t0,toque:T.toque,sob:T.sob,niv:T.niv}}petLook()}
+  if(T&&!T.tocou&&!T.fez&&T.x&&T.k<3&&T.x.length<160000&&MIC.niv>(T.niv||0)*.4){T.velho=1;T.ac.abort();RO.voo=RO.voo.filter(y=>y!==T);MIC.junta={x:T.x,k:T.k,t0:T.t0,toque:T.toque,sob:T.sob,niv:T.niv,eco:T.eco}}petLook()}
 function vozAcabou(x,t0,j){
-  let k=1,niv=MIC.niv,sob=MIC.sob,toque=!!RO.toque&&t0-RO.toque<15000;
-  if(j){const y=new Float32Array(j.x.length+4000+x.length);y.set(j.x);y.set(x,j.x.length+4000);x=y;k=j.k+1;t0=j.t0;toque=toque||j.toque;sob=sob||j.sob}
+  let k=1,niv=MIC.niv,sob=MIC.sob,eco=MIC.hs.length>8?pct(MIC.hs,.92):0,toque=!!RO.toque&&t0-RO.toque<15000;
+  if(j){const y=new Float32Array(j.x.length+4000+x.length);y.set(j.x);y.set(x,j.x.length+4000);x=y;k=j.k+1;t0=j.t0;toque=toque||j.toque;sob=sob||j.sob;eco=Math.max(eco,j.eco||0)}
   if(toque)RO.toque=0;else if(Date.now()<RO.calma){if(!RO.pd&&!PET.tour){bub('O Google pediu uma pausa. Volto a responder em '+Math.ceil((RO.calma-Date.now())/1000)+' segundos.');bubHide(4000)}return}
   const d=key(today()),c=JSON.parse(localStorage.getItem('rn_micn')||'{}'),n=(c[d]||0)+1;localStorage.setItem('rn_micn',JSON.stringify({[d]:n}));
   if(n>2000&&!toque){micPausa('Hoje teve muita conversa perto de mim, então pausei o microfone para não acabar o limite grátis. Toque em mim para eu voltar a ouvir.');return}
-  roFala(x,{k,t0,toque,sob,niv})}
+  roFala(x,{k,t0,toque,sob,niv,eco})}
 // manda a fala e toca a resposta conforme ela chega
 async function roFala(x,op){
   if(roDemo()){if(op.toque){bub('Na demonstração eu não respondo perguntas. No site publicado eu respondo e faço o que você mandar.');bubHide(5000)}return}
-  const T={x,k:op.k||1,t0:op.t0,toque:op.toque,sob:op.sob,niv:op.niv,pd:RO.faz?null:RO.pd};
+  const T={x,k:op.k||1,t0:op.t0,toque:op.toque,sob:op.sob,niv:op.niv,eco:op.eco,pd:RO.faz?null:RO.pd};
   const ha=RO.fim?Math.max(0,Math.round((T.t0-RO.fim)/1000)):-1;T.perto=!!(T.toque||(ha>=0&&ha<=60)||T.pd);
   return roTurno(T,{fala:wavB64([pcm16(x)],16000),hist:RO.faz&&RO.pd?[...roHist(),{q:'pode fazer',a:'(fazendo agora: '+RO.pd.cartao.join(', ')+')'}]:roHist(),pd:T.pd||undefined,...(T.pd&&RO.frio?{frio:1}:{}),pode:1,...(ha>=0?{ha}:{}),...(T.toque?{toque:true}:{}),...(T.sob&&RO.dito?{eco:RO.dito}:{})})} // eco: o que ela estava dizendo, para não confundir a própria voz com a da dona
 // ela conta com as palavras dela o que aconteceu: feito, falhou, ou o bom dia ao abrir o painel
@@ -2444,7 +2450,7 @@ async function roTurno(T,body){ // devolve true se ela respondeu
   clearTimeout(to);RO.voo=RO.voo.filter(y=>y!==T);petLook();
   if(erro==='trocada'||T.velho)return false;const f=T.fim||{};
   if((erro||f.t==='erro')&&!T.tocou&&!T.fez){if(RO.toca===T)roCala();if(T.conta)return false;roErro(erro||f.e,T.perto);return false}
-  if(f.t==='quieta'){if(RO.toca===T){roCala();if(RO.pd)pdMostra();else bubHide(1)}if(f.nada&&T.sob)ecoGuarda((MIC.el.length?MIC.el:[.02]).map(x=>Math.min(.4,x*1.5))); // ouviu só a própria voz: da próxima vez exige mais
+  if(f.t==='quieta'){if(RO.toca===T){roCala();if(RO.pd)pdMostra();else bubHide(1)}if(f.nada&&T.sob)ecoGuarda((MIC.el.length?MIC.el:[T.eco||.1]).map(x=>Math.min(9,Math.max(x*1.2,T.eco||0)))); // ouviu só a própria voz (aumentaram o volume?): o que mediu nessa gravação passa a ser o de costume
     if(!f.nada&&RO.pd&&T.pd===RO.pd)RO.frio=1;if(f.nada&&!T.sob)barulho();if(T.toque&&f.nada&&!RO.toque)RO.toque=Date.now();RO.nota=f.nada?0:Date.now();somVol(1);petLook();setTimeout(petLook,2600);return false}
   if(!vale())return false;
   const txt=f.texto||T.txt;roGuarda(T.conta?'':f.ouviu,txt||(T.outro?'(não fiz: esse pedido já tinha saído da tela)':T.fez?'(fiz o que ela pediu)':''));if(txt&&!T.leu)RO.frio=1;if(txt&&!RO.pd&&!PET.tour)bub(txt); // com o pedido na tela, falaram de outra coisa: um "sim" depois disso não vale sem ela ler de novo
