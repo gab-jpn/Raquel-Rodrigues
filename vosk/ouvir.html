@@ -17,12 +17,14 @@ function load(sr){if(loading)return loading;loading=(async()=>{
   // outras palavras comuns na lista: assim barulho e conversa não viram "robô" à força
   const W=['robô','[unk]','roupa','rosa','rodo','bobo','novo','povo','bom','boa','sim','não','oi','olha','obrigada','hoje','amanhã','agora','tudo','nada','cliente','unha','horário','quem','como','vem','aqui','ok','tá','né'];
   rec=new m.KaldiRecognizer(sr,JSON.stringify(W));rec.setWords(true);
-  rec.on('result',x=>{const r=x.result||{},ws=r.result||[];
+  rec.on('partialresult',x=>{const t=x.result&&x.result.partial;if(t)ouvi=t});
+  rec.on('result',x=>{const r=x.result||{},ws=r.result||[];if(r.text)ouvi=r.text+' ('+ws.map(w=>Math.round((w.conf||0)*100)).join(',')+')';
     const i=ws.findIndex(w=>w.word==='robô'&&(w.conf||0)>=0.9);
     if(i>=0&&Date.now()-last>2500){last=Date.now();say({robo:1,depois:ws.length-1-i})}});
   say({st:'pronto',primeira:!cached})})();loading.catch(e=>{loading=null;say({st:'erro',msg:String(e&&e.message||e)})});return loading}
 addEventListener('message',e=>{if(e.origin!==O)return;const d=e.data||{};
   if(d.start)load(d.sr);
-  else if(d.pcm&&rec){try{rec.acceptWaveformFloat(d.pcm,d.sr)}catch(x){}}});
+  else if(d.pcm&&rec){n++;try{rec.acceptWaveformFloat(d.pcm,d.sr)}catch(x){erro=String(x&&x.message||x)}}});
+let n=0,erro='',ouvi='';setInterval(()=>say({st:'vivo',n,erro,ouvi}),3000);
 say({st:'aberto'});
 </script></body></html>

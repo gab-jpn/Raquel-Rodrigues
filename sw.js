@@ -1,5 +1,5 @@
 // App da Raquel: sempre busca a versão nova na internet; sem internet, abre a última versão guardada.
-const C = 'raquel-app-v63';
+const C = 'raquel-app-v64';
 const SHELL = ['./', './index.html', './logo-rr.png', './logo-full.webp', './hero-nails.jpg?v=2', './instanails.png', './icon-192.png', './favicon.png', './badge-96.png', './supabase-2.120.0.js', './voz/novo.mp3', './voz/cancel.mp3', './voz/aviso.mp3', './voz/lembrete.mp3', './voz/rem5.mp3', './voz/rem10.mp3', './voz/rem15.mp3', './voz/rem60.mp3'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

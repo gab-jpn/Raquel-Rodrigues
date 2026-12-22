@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://sgxhwuwusibyohzllovl.supabase.co https://*.mzstatic.com; media-src 'self' data: blob: https://*.itunes.apple.com; connect-src 'self' https://sgxhwuwusibyohzllovl.supabase.co wss://sgxhwuwusibyohzllovl.supabase.co https://itunes.apple.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://sgxhwuwusibyohzllovl.supabase.co https://*.mzstatic.com; media-src 'self' data: blob: https://*.itunes.apple.com; connect-src 'self' data: https://sgxhwuwusibyohzllovl.supabase.co wss://sgxhwuwusibyohzllovl.supabase.co https://itunes.apple.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Raquel Rodrigues · Nails Designer</title>
 <link rel="icon" type="image/png" href="favicon.png">
@@ -620,7 +620,7 @@ img.fav,img.sav{object-fit:cover;padding:0;display:block}
 .pet .mouth{transform-box:fill-box;transform-origin:50% 0}.pet.talk .mouth{animation:ptalk .18s infinite alternate}@keyframes ptalk{from{transform:scaleY(1)}to{transform:scaleY(2.4)}}
 .pet.listen .ant,.pet.think .ant{animation:pant .7s ease-in-out infinite alternate}@keyframes pant{from{fill:#f3a6b8}to{fill:#8ee6d6}}
 .pbub{position:fixed;z-index:46;background:#f6efe4;color:#1d1a16;border-radius:16px;padding:10px 13px;font-size:15px;line-height:1.38;box-shadow:0 10px 28px rgba(0,0,0,.45);max-width:270px}
-.pbub p{margin:0}.pbb{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.pbb button{border:0;border-radius:999px;padding:7px 13px;font:inherit;font-size:14px;font-weight:600;background:#B89559;color:#1d1a16;cursor:pointer}.pbb button.g{background:transparent;border:1px solid #b9a88f;color:#5a4e40}
+.pbub p{margin:0;white-space:pre-line}.pbb{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.pbb button{border:0;border-radius:999px;padding:7px 13px;font:inherit;font-size:14px;font-weight:600;background:#B89559;color:#1d1a16;cursor:pointer}.pbb button.g{background:transparent;border:1px solid #b9a88f;color:#5a4e40}
 .rhl{outline:3px solid #f3a6b8!important;outline-offset:3px;border-radius:12px;animation:rhl 1s ease-in-out infinite}@keyframes rhl{0%,100%{box-shadow:0 0 0 0 rgba(243,166,184,.6)}50%{box-shadow:0 0 0 10px rgba(243,166,184,0)}}
 .aifab{position:fixed;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:31;width:60px;height:60px;border-radius:50%;border:0;background:linear-gradient(135deg,#D6C1A1,#B89559);color:#1d1a16;display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:pointer}
 .aimic{width:84px;height:84px;border-radius:50%;border:0;margin:8px auto 6px;display:grid;place-items:center;background:linear-gradient(135deg,#D6C1A1,#B89559);color:#1d1a16;cursor:pointer}
@@ -2273,7 +2273,14 @@ function rSay(k,text){
     if(!VOZ.on())return setTimeout(res,Math.min(7000,900+String(text).length*55));
     const a=VOZ.el();let done=false;
     const fin=()=>{if(done)return;done=true;clearTimeout(to);a.onended=a.onerror=null;PET.talking=false;PET.el&&PET.el.classList.remove('talk');wakeGo();res()};
-    try{a.pause();a.muted=false;a.volume=1;a.src=k.startsWith('data:')?k:'voz/robo/'+k+'.mp3'}catch(e){return res()}
+    const url=k.startsWith('data:')?k:'voz/robo/'+k+'.mp3';
+    if(isIOS()&&VK.ctx){PET.talking=true;PET.el&&PET.el.classList.add('talk');let ok=false;
+      const end=()=>{if(ok)return;ok=true;PET.talking=false;PET.el&&PET.el.classList.remove('talk');res()};
+      (VK.ctx.state!=='running'?VK.ctx.resume():Promise.resolve()).then(()=>fetch(url)).then(r=>r.arrayBuffer()).then(b=>new Promise((y,n)=>VK.ctx.decodeAudioData(b,y,n)))
+        .then(buf=>{const s=VK.ctx.createBufferSource();s.buffer=buf;const g=VK.ctx.createGain();g.gain.value=1;s.connect(g);g.connect(VK.ctx.destination);s.onended=end;s.start();setTimeout(end,buf.duration*1000+800)})
+        .catch(e=>{console.warn('som ipad',e);PET.pend=[k,text];end()});
+      return}
+    try{a.pause();a.muted=false;a.volume=1;a.src=url}catch(e){return res()}
     a.onended=fin;a.onerror=fin;PET.talking=true;PET.el&&PET.el.classList.add('talk');wakeStop(true);
     const to=setTimeout(fin,25000);
     const p=a.play();if(p&&p.catch)p.catch(err=>{if(err&&err.name==='NotAllowedError'){PET.pend=[k,text];bub(text)}fin()});
@@ -2323,6 +2330,7 @@ function vkFrame(){
   f.style.cssText='position:fixed;width:1px;height:1px;left:-10px;top:-10px;border:0;opacity:0;pointer-events:none';document.body.appendChild(f);VK.frame=f;
   VK.ready=new Promise(r=>{VK.onOpen=r});return f}
 addEventListener('message',e=>{if(e.origin!==location.origin||!VK.frame||e.source!==VK.frame.contentWindow)return;const d=e.data||{};
+  VK.dbg=Object.assign(VK.dbg||{},d.st==='vivo'?{n:d.n,erro:d.erro,ouvi:d.ouvi}:{st:d.st,msg:d.msg||''});
   if(d.st==='aberto')VK.onOpen&&VK.onOpen();
   else if(d.st==='baixando')bub('Estou aprendendo a te ouvir... isso só acontece na primeira vez (pode levar um minutinho).');
   else if(d.st==='pronto'){VK.ok=true;if(d.primeira){bub('Pronto! Agora é só dizer robô e a pergunta.');bubHide(4000)}}
@@ -2347,6 +2355,7 @@ async function vkStart(){
     if(e&&e.name==='NotAllowedError')bub('Para eu te ouvir quando você disser robô, permita o microfone. Ou é só tocar em mim.',[{t:'Permitir',f:()=>{bub('');vkStart()}}]);
     else{bub('Não consegui ligar o "robô" agora. Toque em mim para falar.');bubHide(6000)}}
 }
+function vkStat(){const g=VK.dbg||{};return 'microfone '+(VK.stream?'ligado':'desligado')+' · som '+(VK.ctx?VK.ctx.state:'—')+' · reconhecedor '+(VK.ok?'pronto':(g.st||'—'))+' · pedaços '+(g.n||0)+(g.ouvi?' · ouviu: '+g.ouvi:'')+(g.erro?' · erro: '+g.erro:'')+(g.msg?' · '+g.msg:'')}
 function vkStop(){VK.on=false;try{VK.src&&VK.src.disconnect()}catch(e){}try{VK.node&&VK.node.disconnect()}catch(e){}
   VK.node=VK.src=null;
   if(VK.stream){VK.stream.getTracks().forEach(t=>t.stop());VK.stream=null}}
@@ -2372,7 +2381,7 @@ function wav16(x,sr){const k=sr/16000,n=Math.floor(x.length/k),b=new ArrayBuffer
 // ouviu só "robô": grava a pergunta até ela parar de falar e manda para a IA (que transcreve e responde)
 function vkWake(){
   if(VK.cmd||PET.busy||PET.tour||!VK.stream)return;VK.cmd=true;petFreeze();clearTimeout(PET.t);PET.el.classList.add('listen');
-  bub('Oi! Pode falar...');
+  bub('Oi! Pode falar...'+(isIOS()?'\n\n🔧 '+vkStat():''));
   const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
   let mr;try{mr=new MediaRecorder(VK.stream,mt?{mimeType:mt}:{})}catch(e){VK.cmd=false;return}
   const ch=[],an=VK.ctx.createAnalyser();an.fftSize=512;try{VK.src.connect(an)}catch(e){}
