@@ -605,6 +605,23 @@ img.fav,img.sav{object-fit:cover;padding:0;display:block}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .ap.canc{opacity:.78;border-style:dashed}.ap.canc .h b{text-decoration:line-through;text-decoration-thickness:1px}.cwho{font-size:13px;font-weight:700;color:#e09a7a;margin:0 0 6px}.cwho.cli{color:#f0b08f}.ap.blk{border-color:#6b5a48;background:rgba(214,193,161,.06)}
 #days button.shut{opacity:.6}#days button.shut b{text-decoration:line-through;text-decoration-thickness:1px}#days button i{display:block;font-style:normal;font-size:9px;letter-spacing:.02em;color:#e09a7a;margin-top:1px}.bnote{background:rgba(214,193,161,.08);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14px;line-height:1.4}.bshut .why{display:block;font-size:19px;color:var(--pink);margin:6px 0 8px;font-weight:700}
+.pet{position:fixed;left:0;top:0;z-index:30;width:58px;height:72px;transition:transform 2.6s linear;will-change:transform}
+.pet.tour{z-index:45}.pet.tour .pbody{pointer-events:none}
+.pbody{all:unset;display:block;width:58px;height:72px;cursor:pointer;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+.pfl{display:block;animation:pbob 2.4s ease-in-out infinite}.pet.l .pfl svg{transform:scaleX(-1)}
+@keyframes pbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.pet .leg,.pet .arm{transform-box:fill-box;transform-origin:50% 8%}
+.pet.walk .leg.l{animation:plg .32s ease-in-out infinite alternate}.pet.walk .leg.r{animation:plg .32s ease-in-out infinite alternate-reverse}
+.pet.walk .arm.l{animation:plg .32s ease-in-out infinite alternate-reverse}.pet.walk .arm.r{animation:plg .32s ease-in-out infinite alternate}
+@keyframes plg{from{transform:rotate(16deg)}to{transform:rotate(-16deg)}}
+.pet.point .arm.r{animation:ppt .55s ease-in-out infinite alternate}@keyframes ppt{from{transform:rotate(-165deg)}to{transform:rotate(-145deg)}}
+.pet.point.down .arm.r{animation:pdn .55s ease-in-out infinite alternate}@keyframes pdn{from{transform:rotate(-25deg)}to{transform:rotate(-5deg) translateY(3px)}}
+.pet .eyes{transform-box:fill-box;transform-origin:50% 50%;animation:pblink 4.2s infinite}@keyframes pblink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.12)}}
+.pet .mouth{transform-box:fill-box;transform-origin:50% 0}.pet.talk .mouth{animation:ptalk .18s infinite alternate}@keyframes ptalk{from{transform:scaleY(1)}to{transform:scaleY(2.4)}}
+.pet.listen .ant,.pet.think .ant{animation:pant .7s ease-in-out infinite alternate}@keyframes pant{from{fill:#f3a6b8}to{fill:#8ee6d6}}
+.pbub{position:fixed;z-index:46;background:#f6efe4;color:#1d1a16;border-radius:16px;padding:10px 13px;font-size:15px;line-height:1.38;box-shadow:0 10px 28px rgba(0,0,0,.45);max-width:270px}
+.pbub p{margin:0}.pbb{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.pbb button{border:0;border-radius:999px;padding:7px 13px;font:inherit;font-size:14px;font-weight:600;background:#B89559;color:#1d1a16;cursor:pointer}.pbb button.g{background:transparent;border:1px solid #b9a88f;color:#5a4e40}
+.rhl{outline:3px solid #f3a6b8!important;outline-offset:3px;border-radius:12px;animation:rhl 1s ease-in-out infinite}@keyframes rhl{0%,100%{box-shadow:0 0 0 0 rgba(243,166,184,.6)}50%{box-shadow:0 0 0 10px rgba(243,166,184,0)}}
 .aifab{position:fixed;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:31;width:60px;height:60px;border-radius:50%;border:0;background:linear-gradient(135deg,#D6C1A1,#B89559);color:#1d1a16;display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:pointer}
 .aimic{width:84px;height:84px;border-radius:50%;border:0;margin:8px auto 6px;display:grid;place-items:center;background:linear-gradient(135deg,#D6C1A1,#B89559);color:#1d1a16;cursor:pointer}
 .aimic.on{animation:aipulse 1.1s ease-in-out infinite;background:#e09a7a}@keyframes aipulse{0%,100%{box-shadow:0 0 0 0 rgba(224,154,122,.55)}50%{box-shadow:0 0 0 16px rgba(224,154,122,0)}}
@@ -701,7 +718,6 @@ img.fav,img.sav{object-fit:cover;padding:0;display:block}
   <div class="bar" style="padding:14px 10px"><button class="circ" id="admBack" aria-label="Voltar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></button><h3 id="admTitle">Painel do estúdio</h3></div>
   <div class="admbar"><button class="circ" id="admPrev" aria-label="Dia anterior"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></button><input type="date" id="admDay" aria-label="Dia"><button class="circ" id="admNext" aria-label="Próximo dia"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <div id="admBody"></div>
-  <button class="aifab" id="aiFab" aria-label="Perguntar para a assistente"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
 </section>
 
 </div>
@@ -837,6 +853,7 @@ async function loadMine(){
     sb.from('waitlist').select('*').eq('client_id',U.id).order('day'),
     sb.from('payments').select('appointment_id,amount').eq('client_id',U.id)]);
   PF=p.data||{name:'',phone:'',is_admin:false};if(U){AV[U.id]=PF.avatar_path||null;if(PF.username_set&&PF.username){HD[U.id]=PF.username;HQ.add(U.id)}}
+  try{petSync()}catch(e){}
   const paid={};for(const x of pg.data||[])if(x.appointment_id)paid[x.appointment_id]=(paid[x.appointment_id]||0)+ +x.amount;
   APS=(a.data||[]).map(x=>({...mapAp(x),paid:paid[x.id]||0}));
   WAIT=w.data||[];
@@ -856,6 +873,7 @@ function go(v){
   if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
   scrollTo(0,0);
   if(needProfile())profileSheet();
+  try{petSync()}catch(e){}
 }
 function navLens(nv){const n=$('#nav'),l=n&&n.querySelector('.glens');if(!l)return;const k=[...n.querySelectorAll('button')].findIndex(b=>b.dataset.go===nv);l.classList.toggle('off',k<0);if(k>=0)n.style.setProperty('--i',k)}
 (()=>{const n=$('#nav');if(!n)return;const on=()=>n.classList.add('press'),off=()=>n.classList.remove('press');n.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(e=>n.addEventListener(e,off))})();
@@ -1976,7 +1994,9 @@ function notifSheet(){
    <p class="meta" style="font-size:15px;margin:0 0 12px"><b>${msg}</b></p>
    ${st==='default'||st==='granted'?`<button class="cta" id="nOn" style="width:100%;margin:0">${st==='granted'?'Atualizar este celular':'Ligar notificações'}</button>`:st==='ios'?'<button class="cta" id="nInst" style="width:100%;margin:0">Ver como instalar</button>':''}
    <label class="opt" style="display:flex;align-items:center;justify-content:space-between;margin:14px 0 0;cursor:pointer"><span>🔊 Falar os avisos em voz alta</span><input type="checkbox" id="nVoz" ${VOZ.on()?'checked':''} style="width:22px;height:22px;accent-color:var(--pink)"></label>
+   ${adm?`<label class="opt" style="display:flex;align-items:center;justify-content:space-between;margin:14px 0 0;cursor:pointer"><span>🤖 Robô escuta quando eu digo "robô" (com o painel aberto)</span><input type="checkbox" id="nRobo" ${roboOn()?'checked':''} style="width:22px;height:22px;accent-color:var(--pink);flex:none;margin-left:10px"></label>`:''}
    <button class="cta ghost" id="nTest" style="width:100%;margin:10px 0 0">Testar a voz</button>`);
+  if($('#nRobo'))$('#nRobo').onchange=e=>{localStorage.setItem('rn_robo',e.target.checked?'1':'0');if(!e.target.checked)wakeStop();WK.denied=false};
   if($('#nOn'))$('#nOn').onclick=async()=>{const p=askNotify();const r=await p;if(r!=='granted')return toast('As notificações foram bloqueadas. Libere nas configurações do celular.',1);
     try{await savePush();toast('Pronto! Notificações ligadas.');closeSheet()}catch(e){toast(errMsg(e),1)}};
   if($('#nInst'))$('#nInst').onclick=()=>installApp();
@@ -2149,8 +2169,11 @@ function aiPlay(b64){if(!b64||!VOZ.on())return false;try{const a=VOZ.el();a.paus
 function aiRender(){const el=$('#aiLog');if(!el)return;el.innerHTML=AI.log.map(m=>`<div class="${m.q?'q':'a'}">${esc(m.q||m.a)}</div>`).join('')||'<p class="meta" style="text-align:center;margin:0">Toque no microfone e pergunte, por exemplo:<br><b>"Quem está agendada amanhã às 14 horas?"</b><br><b>"Quanto entrou hoje no Pix?"</b><br><b>"Tenho horário livre sexta à tarde?"</b></p>';el.scrollTop=el.scrollHeight}
 const aiSt=t=>{const e=$('#aiSt');if(e)e.textContent=t};
 async function aiAsk(body,shown){
-  if(AI.busy)return;AI.busy=true;if(shown)AI.log.push({q:shown});aiRender();aiSt('Pensando...');
+  if(AI.busy)return;
+  const gl=body.text&&guiaLocal(body.text);if(gl){closeSheet();return runTour(gl,diaLocal(body.text))}
+  AI.busy=true;if(shown)AI.log.push({q:shown});aiRender();aiSt('Pensando...');
   const r=await aiCall(body);AI.busy=false;
+  if(r.guia&&TOURS[r.guia]&&cur()==='painel'){closeSheet();return runTour(r.guia,r.dia||(body.text&&diaLocal(body.text)))}
   if(r.error){aiSt('');AI.log.push({a:AIERR[r.error]||'Não consegui responder agora. Tente de novo.'});aiRender();return}
   if(!shown&&r.pergunta)AI.log.push({q:r.pergunta});
   AI.log.push({a:r.resposta});AI.log=AI.log.slice(-12);aiRender();
@@ -2177,16 +2200,219 @@ function aiListen(){
     mr.start();btn.classList.add('on');aiSt('Ouvindo... toque de novo quando terminar');mr._t=setTimeout(()=>{try{mr.stop()}catch(e){}},15000);
   }).catch(()=>toast('Libere o microfone nas configurações do celular.',1));
 }
-function aiSheet(){
+function aiSheet(noAuto){
   openSheet(`<h3 class="ah" style="text-align:center">Assistente</h3><p class="meta" style="text-align:center;margin:0">Pergunte sobre a agenda, horários livres e o caixa.</p>
    <button class="aimic" id="aiMic" aria-label="Falar"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
    <p class="aist" id="aiSt"></p><div class="ailog" id="aiLog"></div>
    <form class="aiask" id="aiForm"><input id="aiTxt" maxlength="300" placeholder="Ou digite sua pergunta" autocomplete="off"><button class="cta">Enviar</button></form>`);
   aiRender();$('#aiMic').onclick=aiListen;
   $('#aiForm').onsubmit=e=>{e.preventDefault();if(AI.rec){const r=AI.rec;AI.rec=null;r.onend=null;r.onstop&&(r.onstop=()=>{});try{r.abort?r.abort():r.stop()}catch(x){}$('#aiMic').classList.remove('on');aiSt('')}const t=$('#aiTxt').value.trim();if(!t)return;$('#aiTxt').value='';$('#aiTxt').blur();VOZ.ok=true;aiAsk({text:t},t)};
-  setTimeout(aiListen,250);
+  if(noAuto)setTimeout(()=>$('#aiTxt')&&$('#aiTxt').focus(),300);else setTimeout(aiListen,250);
 }
-$('#aiFab').onclick=aiSheet;
+
+// ===== Rô: robozinho assistente que anda pelo painel (só para a dona) =====
+// Toque nele para perguntar, ou diga "robô" e a pergunta com o painel aberto. Sem o "robô" ele fica quieto.
+// Quando a pergunta é "como faço...", ele leva até o botão, aponta e espera o toque (passo a passo).
+const RF={"intro": "Oi, Raquel! Eu sou a Rô, sua assistente virtual. Posso te contar quem está agendada, os horários livres e quanto entrou no caixa. E também te mostro como fazer as coisas aqui no painel. É só me tocar, ou dizer robô e a pergunta. Por exemplo: robô, quem vem amanhã?", "oi": "Oi! Pode falar.", "ok1": "Isso mesmo!", "ok2": "Perfeito!", "ok3": "Muito bem!", "fim": "Prontinho! Qualquer coisa, estou à disposição. É só dizer robô que eu respondo.", "repete": "Não entendi direito. Pode repetir?", "bloq1": "Para fechar a agenda, toque aqui, em bloquear horário ou folga.", "bloq2": "Agora escolha o dia aqui. Se for mais de um dia, toque em vários dias e escolha as datas logo abaixo.", "bloq3": "Agora escolha o horário: o dia inteiro, manhã, tarde, noite, ou escolha o horário que quiser.", "bloq4": "Se quiser, escolha o motivo. A cliente vê quando tentar marcar.", "bloq5": "Agora é só tocar em bloquear.", "desb1": "Para desbloquear um horário, toque aqui.", "desb2": "Aqui embaixo ficam os bloqueios marcados. Toque em desbloquear no que você quiser liberar.", "ag1": "Para agendar uma cliente, toque aqui.", "ag2": "Digite o nome da cliente aqui.", "ag3": "Agora escolha o serviço.", "ag4": "Escolha o dia, e depois um dos horários livres.", "ag5": "Confira tudo e toque aqui para agendar.", "pag1": "Para lançar um pagamento, toque aqui.", "pag2": "Coloque o valor e escolha a forma de pagamento.", "pag3": "Depois é só tocar em confirmar.", "av1": "Para mandar um aviso para todas as clientes, toque aqui.", "av2": "Escreva a mensagem aqui.", "av3": "Depois toque em enviar para todas. Eu peço para confirmar antes de mandar.", "fat1": "Para ver o faturamento, toque aqui.", "fat2": "Aqui você vê quanto entrou no dia, na semana e no mês, separado por Pix, cartão e dinheiro.", "sv1": "Para mudar os serviços e preços, toque aqui.", "sv2": "Agora toque no serviço que você quer mudar.", "agd1": "Para ver a agenda do dia, toque aqui.", "agd2": "Use as setinhas aqui em cima para trocar de dia.", "cli1": "Para ver suas clientes, toque aqui."};
+const PET={el:null,bub:null,x:0,y:0,t:0,busy:false,tour:null,talking:false};
+const SRc=window.SpeechRecognition||window.webkitSpeechRecognition;
+const WK={r:null,want:false,paused:0,denied:false,cmd:0};
+const roboOn=()=>localStorage.getItem('rn_robo')!=='0';
+const nrm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const ROBO_SVG=`<svg viewBox="0 0 64 80" width="58" height="72" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1e3c8"/><stop offset="1" stop-color="#B89559"/></linearGradient></defs>
+ <line x1="32" y1="5" x2="32" y2="13" stroke="#B89559" stroke-width="3"/><circle class="ant" cx="32" cy="5" r="4.2" fill="#f3a6b8"/>
+ <g class="leg l"><rect x="20" y="60" width="9" height="16" rx="4.5" fill="#8f7d6b"/></g><g class="leg r"><rect x="35" y="60" width="9" height="16" rx="4.5" fill="#8f7d6b"/></g>
+ <g class="arm l"><rect x="5" y="40" width="8" height="19" rx="4" fill="#B89559"/></g><g class="arm r"><rect x="51" y="40" width="8" height="19" rx="4" fill="#B89559"/><circle cx="55" cy="58" r="4.2" fill="#f1e3c8"/></g>
+ <rect x="13" y="37" width="38" height="28" rx="11" fill="url(#rg)"/><path d="M32 56l-4.2-4a2.6 2.6 0 0 1 4.2-3 2.6 2.6 0 0 1 4.2 3z" fill="#f3a6b8"/>
+ <rect x="7" y="12" width="50" height="30" rx="15" fill="url(#rg)"/><rect x="13" y="17.5" width="38" height="19" rx="9.5" fill="#1d1a16"/>
+ <g class="eyes"><ellipse cx="25" cy="26" rx="3.6" ry="4.6" fill="#8ee6d6"/><ellipse cx="39" cy="26" rx="3.6" ry="4.6" fill="#8ee6d6"/></g>
+ <path class="mouth" d="M28 31.5q4 3.2 8 0" stroke="#8ee6d6" stroke-width="1.9" fill="none" stroke-linecap="round"/><circle cx="18" cy="31" r="2" fill="#f3a6b8" opacity=".55"/><circle cx="46" cy="31" r="2" fill="#f3a6b8" opacity=".55"/></svg>`;
+function petMake(){
+  if(PET.el)return;
+  const p=document.createElement('div');p.className='pet';p.hidden=true;
+  p.innerHTML=`<button class="pbody" aria-label="Falar com a Rô, a assistente"><span class="pfl">${ROBO_SVG}</span></button>`;
+  const b=document.createElement('div');b.className='pbub';b.hidden=true;b.setAttribute('role','status');
+  document.body.append(p,b);PET.el=p;PET.bub=b;
+  p.querySelector('.pbody').onclick=()=>{VOZ.ok=true;if(PET.tour)return;if(PET.talking){try{VOZ.el().pause()}catch(e){}}petListen()};
+  PET.x=Math.max(8,innerWidth-90);PET.y=innerHeight-190;petPlace(0);
+}
+function petPlace(ms=2600){const p=PET.el;if(!p)return;
+  PET.x=Math.max(4,Math.min(innerWidth-62,PET.x));PET.y=Math.max(60,Math.min(innerHeight-150,PET.y));
+  p.style.transitionDuration=ms+'ms';p.style.transform=`translate(${PET.x}px,${PET.y}px)`;bubPos()}
+function petRoam(){clearTimeout(PET.t);if(!PET.el||PET.el.hidden)return;
+  PET.t=setTimeout(()=>{
+    if(PET.busy||PET.tour||PET.talking||sheet.classList.contains('on')||document.hidden)return petRoam();
+    const nx=8+Math.random()*(innerWidth-80),ny=innerHeight*.45+Math.random()*(innerHeight*.55-170),d=Math.hypot(nx-PET.x,ny-PET.y);
+    PET.el.classList.toggle('l',nx<PET.x);PET.el.classList.add('walk');PET.x=nx;PET.y=ny;const ms=Math.max(900,d*14);petPlace(ms);
+    setTimeout(()=>PET.el.classList.remove('walk'),ms);petRoam();
+  },3500+Math.random()*5000)}
+function petFreeze(){const p=PET.el;if(!p)return;const m=new DOMMatrix(getComputedStyle(p).transform);PET.x=m.m41;PET.y=m.m42;p.classList.remove('walk');petPlace(0)}
+// balão de fala: texto + botões opcionais [{t,f}]
+function bub(text,btns=[]){const b=PET.bub;if(!b)return;clearTimeout(b._t);
+  if(!text){b.hidden=true;return}
+  b.innerHTML='<p></p>'+(btns.length?'<div class="pbb">'+btns.map((x,i)=>`<button type="button" data-i="${i}"${x.ghost?' class="g"':''}>${esc(x.t)}</button>`).join('')+'</div>':'');
+  b.querySelector('p').textContent=text;b.hidden=false;
+  b.querySelectorAll('[data-i]').forEach(x=>x.onclick=e=>{e.stopPropagation();btns[+x.dataset.i].f()});bubPos()}
+function bubHide(ms){const b=PET.bub;if(!b)return;clearTimeout(b._t);b._t=setTimeout(()=>{if(!PET.tour&&!PET.busy)b.hidden=true},ms)}
+function bubPos(){const b=PET.bub;if(!b||b.hidden)return;const w=Math.min(270,innerWidth-16);b.style.maxWidth=w+'px';
+  const r=b.getBoundingClientRect(),h=r.height||60,bw=r.width||w;
+  let x=PET.x+29-bw/2;x=Math.max(8,Math.min(innerWidth-bw-8,x));
+  let y;const tr=PET.tour&&PET.tr;
+  if(tr){ // no passo a passo o balão nunca cobre o botão apontado
+    if(PET.down){y=PET.y-h-10;if(y<8)y=tr.bottom+12}else{y=PET.y+80;if(y+h>innerHeight-8)y=Math.max(8,tr.top-h-12)}
+    if(y<tr.bottom&&y+h>tr.top){x=tr.right+8+bw<innerWidth?tr.right+8:Math.max(8,tr.left-bw-8)}
+  }else{y=PET.down||PET.y>innerHeight*.42?PET.y-h-10:PET.y+80;if(y<8)y=PET.y+80;if(y+h>innerHeight-8)y=Math.max(8,PET.y-h-10)}
+  b.style.left=x+'px';b.style.top=y+'px'}
+// fala: frase gravada (chave) ou áudio da resposta (data:...). Resolve quando termina de falar.
+function rSay(k,text){
+  bub(text,PET.tour?tourBtns():[]);
+  return new Promise(res=>{
+    if(!VOZ.on())return setTimeout(res,Math.min(7000,900+String(text).length*55));
+    const a=VOZ.el();let done=false;
+    const fin=()=>{if(done)return;done=true;clearTimeout(to);a.onended=a.onerror=null;PET.talking=false;PET.el&&PET.el.classList.remove('talk');wakeGo();res()};
+    try{a.pause();a.muted=false;a.volume=1;a.src=k.startsWith('data:')?k:'voz/robo/'+k+'.mp3'}catch(e){return res()}
+    a.onended=fin;a.onerror=fin;PET.talking=true;PET.el&&PET.el.classList.add('talk');wakeStop(true);
+    const to=setTimeout(fin,25000);
+    const p=a.play();if(p&&p.catch)p.catch(err=>{if(err&&err.name==='NotAllowedError'&&!PET.tour)bub(text,[{t:'🔊 Ouvir',f:()=>rSay(k,text)}]);fin()});
+  })}
+// ----- ouvir -----
+function petListen(){
+  if(PET.busy)return;
+  if(!SRc){aiSheet(true);return}
+  wakeStop(true);petFreeze();clearTimeout(PET.t);PET.busy=true;PET.el.classList.add('listen');
+  const r=new SRc();r.lang='pt-BR';r.interimResults=true;r.maxAlternatives=1;let fin='',last='';
+  bub('Ouvindo... pode falar',[{t:'⌨️ Escrever',ghost:1,f:()=>{try{r.abort()}catch(e){}PET.busy=false;bub('');aiSheet(true)}}]);
+  r.onresult=e=>{let t='';for(const x of e.results){t+=x[0].transcript;if(x.isFinal)fin=t}last=t;const p=PET.bub.querySelector('p');if(p)p.textContent='“'+t+'”'};
+  r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')toast('Libere o microfone nas configurações do celular.',1)};
+  r.onend=()=>{PET.el.classList.remove('listen');PET.busy=false;const t=(fin||last).trim();if(t)petAsk(t);else{bub('');wakeGo();petRoam()}};
+  try{r.start()}catch(e){PET.busy=false;PET.el.classList.remove('listen');aiSheet(true)}
+}
+// "robô" sempre escutando enquanto o painel está aberto na tela
+function wakeGo(){
+  if(!SRc||!roboOn()||!WK.want||WK.r||WK.denied||PET.busy||PET.talking||PET.tour||document.hidden)return;
+  const r=new SRc();WK.r=r;r.lang='pt-BR';r.continuous=true;r.interimResults=false;
+  r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)heard(e.results[i][0].transcript)};
+  r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')WK.denied=true};
+  r.onend=()=>{if(WK.r===r)WK.r=null;setTimeout(wakeGo,500)};
+  try{r.start()}catch(e){WK.r=null}
+}
+function wakeStop(){const r=WK.r;WK.r=null;if(r){r.onend=null;try{r.abort()}catch(e){}}}
+function heard(t){
+  const n=nrm(t).trim();
+  if(WK.cmd&&Date.now()<WK.cmd){WK.cmd=0;return petAsk(t)}
+  const m=n.match(/\brob[o]+\b[\s,.!?]*(.*)$/);if(!m)return;
+  const rest=m[1].trim();
+  if(rest.length>3){wakeStop();petAsk(rest)}
+  else{WK.cmd=Date.now()+10000;rSay('oi',RF.oi).then(()=>bubHide(9000))}
+}
+// ----- perguntar -----
+async function petAsk(t){
+  if(PET.busy)return;petFreeze();clearTimeout(PET.t);
+  const g=guiaLocal(t);if(g)return runTour(g,diaLocal(t));
+  PET.busy=true;wakeStop();bub('Pensando...');PET.el.classList.add('think');
+  const r=await aiCall({text:t});PET.busy=false;PET.el.classList.remove('think');
+  AI.log.push({q:t});
+  if(r.error){const m=AIERR[r.error]||'Não consegui responder agora. Tente de novo.';AI.log.push({a:m});bub(m);bubHide(7000);wakeGo();return petRoam()}
+  AI.log.push({a:r.resposta});AI.log=AI.log.slice(-12);
+  if(r.guia&&TOURS[r.guia])return runTour(r.guia,r.dia||diaLocal(t));
+  if(r.audio&&VOZ.on())await rSay('data:audio/wav;base64,'+r.audio,r.resposta);
+  else{bub(r.resposta);await wait(Math.min(9000,1500+r.resposta.length*60))}
+  bubHide(4000);wakeGo();petRoam();
+}
+function guiaLocal(t){const n=nrm(t);
+  if(!/\b(como|onde|ensina|mostra|mostre|ajuda|faco|faz|quero)\b/.test(n))return null;
+  if(/desbloq|liberar|reabrir|tirar o bloqueio|abrir a agenda/.test(n))return 'desbloquear';
+  if(/bloque|fecha|fecho|folga|feriado|ferias|nao vou atender/.test(n))return 'bloquear';
+  if(/aviso|recado|avisar|mensagem pra todas|mensagem para todas/.test(n))return 'aviso';
+  if(/pagamento|lanc|recebimento|receber/.test(n))return 'pagamento';
+  if(/agend|marca|marco/.test(n)&&!/ver a agenda|vejo a agenda/.test(n))return 'agendar';
+  if(/faturamento|relatorio|caixa/.test(n))return 'faturamento';
+  if(/servico|preco/.test(n))return 'servicos';
+  if(/agenda/.test(n))return 'agenda';
+  if(/cliente/.test(n))return 'clientes';
+  return null}
+function diaLocal(t){const n=nrm(t),h=today();
+  if(/depois de amanha/.test(n))return nextDay(nextDay(key(h)));
+  if(/amanha/.test(n))return nextDay(key(h));
+  if(/\bhoje\b/.test(n))return key(h);
+  const m=n.match(/\bdia (\d{1,2})(?:\s*(?:\/|de)\s*(\d{1,2}))?/);if(!m)return null;
+  const dd=+m[1];if(dd<1||dd>31)return null;let mo=m[2]?+m[2]-1:h.getMonth(),y=h.getFullYear();
+  let d=new Date(y,mo,dd);if(key(d)<key(h))d=m[2]?new Date(y+1,mo,dd):new Date(y,mo+1,dd);return key(d)}
+// ----- passo a passo -----
+// t: onde apontar; k: frase; tap: espera tocar ali; in: espera escolher/preencher ali; info: só mostra
+const TOURS={
+  bloquear:[{t:'[data-blk]',k:'bloq1',tap:1},{t:'#bkQd',k:'bloq2',in:1,dia:1},{t:'#bkPer',k:'bloq3',in:1},{t:'#bkWq',k:'bloq4',in:1},{t:'#bkOk',k:'bloq5',tap:1}],
+  desbloquear:[{t:'[data-blk]',k:'desb1',tap:1},{t:()=>sheet.querySelector('[data-bx]')||[...sheet.querySelectorAll('h3')].pop(),k:'desb2',in:1}],
+  agendar:[{t:'[data-newap]',k:'ag1',tap:1},{t:'#nbName',k:'ag2',in:1},{t:'#nbSvc',k:'ag3',in:1},{t:'#nbDay',k:'ag4',in:1,dia:1},{t:'#nbOk',k:'ag5',tap:1}],
+  pagamento:[{t:'[data-pay="avulso"]',k:'pag1',tap:1},{t:'#plines',k:'pag2',in:1},{t:'#pOk',k:'pag3',tap:1}],
+  aviso:[{t:'[data-ann]',k:'av1',tap:1},{t:'#anB',k:'av2',in:1},{t:'#anOk',k:'av3',tap:1}],
+  faturamento:[{t:'.ov [data-am="fat"]',k:'fat1',tap:1},{t:'#admBody',k:'fat2',info:1}],
+  servicos:[{t:'.oacts [data-am="aj"]',k:'sv1',tap:1},{t:()=>$('#admBody [data-edit]'),k:'sv2',in:1}],
+  agenda:[{t:'h2.row [data-am="dia"]',k:'agd1',tap:1},{t:'.admbar',k:'agd2',info:1}],
+  clientes:[{t:'.ov [data-am="cli"]',k:'cli1',tap:1}],
+};
+let OKN=0;
+function tourBtns(){return [{t:'Próximo ›',f:()=>PET.next&&PET.next(true)},{t:'Parar',ghost:1,f:()=>tourEnd(true)}]}
+function findT(s){const f=typeof s==='function'?s:()=>$(s);return new Promise(res=>{let n=0;const k=()=>{const e=f();if(e&&e.getClientRects().length)return res(e);if(++n>25)return res(null);setTimeout(k,120)};k()})}
+async function pointAt(el){
+  el.scrollIntoView({block:'center',behavior:'smooth'});await wait(450);
+  const r=el.getBoundingClientRect(),cx=r.left+Math.min(r.width/2,140),below=r.bottom+80<innerHeight-70;
+  PET.down=!below;PET.el.classList.toggle('down',!below);PET.el.classList.remove('l');
+  PET.x=cx-50;PET.y=below?r.bottom-6:r.top-76;PET.el.classList.add('walk');petPlace(700);await wait(720);
+  PET.tr=el.getBoundingClientRect();PET.el.classList.remove('walk');PET.el.classList.add('point');el.classList.add('rhl');PET.hl=el}
+function stepWait(el,st){return new Promise(res=>{
+  const typ=el.matches('input:not([type=date]):not([type=time]),textarea'),evs=typ?['change']:st.tap?['click']:['click','change'];
+  const h=e=>{if(el.contains(e.target)||e.target===el){off();setTimeout(()=>res(true),typ?0:st.tap?60:250)}};
+  const off=()=>{evs.forEach(v=>document.removeEventListener(v,h,true));PET.next=null};
+  evs.forEach(v=>document.addEventListener(v,h,true));
+  PET.next=v=>{off();res(v)};
+  if(st.info)setTimeout(()=>PET.next&&PET.next(true),9000);
+})}
+async function runTour(name,dia){
+  const steps=TOURS[name];if(!steps||PET.tour)return;
+  PET.tour=name;wakeStop();clearTimeout(PET.t);PET.el.classList.add('tour');
+  if(cur()!=='painel')go('painel');
+  if(sheet.classList.contains('on'))closeSheet();
+  if(admMode!=='home'){if(history.state?.adm)history.back();admMode='home';await rAdmin()}
+  await wait(300);
+  for(let i=0;i<steps.length&&PET.tour===name;i++){
+    const st=steps[i],el=await findT(st.t);
+    if(!el||PET.tour!==name)break;
+    if(st.dia&&dia){const a=$('#bkFrom'),b=$('#bkTo'),c=$('#nbDay');
+      if(a&&b){a.value=dia;b.value=dia;a.dispatchEvent(new Event('change',{bubbles:true}))}
+      if(c&&st.k==='ag4'){c.value=dia;c.dispatchEvent(new Event('change',{bubbles:true}))}}
+    await pointAt(el);
+    let txt=RF[st.k];if(st.dia&&dia){const d=parse(dia);txt='Já deixei marcado o dia '+d.getDate()+'/'+(d.getMonth()+1)+'. '+txt}
+    const w=stepWait(el,st);
+    rSay(st.k,txt);
+    const ok=await w;
+    el.classList.remove('rhl');PET.el.classList.remove('point');
+    if(!ok||PET.tour!==name)break;
+    if(st.tap||st.in){try{VOZ.el().pause()}catch(e){}const k='ok'+(OKN++%3+1);await rSay(k,RF[k])}
+    await wait(st.tap?450:150);
+  }
+  if(PET.tour===name)tourEnd(false);
+}
+function tourEnd(stop){
+  if(PET.hl)PET.hl.classList.remove('rhl');PET.hl=null;PET.next&&PET.next(false);PET.next=null;
+  PET.tour=null;PET.down=false;PET.el.classList.remove('tour','point','down');
+  if(stop){try{VOZ.el().pause()}catch(e){}bub('Tudo bem! Se precisar, é só dizer robô.');bubHide(4000);wakeGo();return petRoam()}
+  rSay('fim',RF.fim).then(()=>{bubHide(3000);petRoam()});
+}
+// aparece só no painel; apresenta-se uma vez por dia
+function petSync(){
+  petMake();
+  const show=cur()==='painel'&&!!PF?.is_admin&&!document.hidden;
+  if(!show){PET.el.hidden=true;PET.bub.hidden=true;WK.want=false;wakeStop();clearTimeout(PET.t);if(PET.tour)tourEnd(true);return}
+  if(!PET.el.hidden&&WK.want)return;
+  PET.el.hidden=false;WK.want=true;petPlace(0);petRoam();
+  const d=key(today());
+  if(localStorage.getItem('rn_intro')!==d){localStorage.setItem('rn_intro',d);setTimeout(()=>rSay('intro',RF.intro).then(()=>{bubHide(5000);wakeGo()}),900)}
+  else wakeGo();
+}
+document.addEventListener('visibilitychange',()=>{if(PET.el)petSync()});
+addEventListener('resize',()=>{if(PET.el&&!PET.el.hidden)petPlace(0)});
 
 // ===== painel do estúdio (só para a dona) =====
 const PM={pix:['Pix','#B89559'],credito:['Crédito','#D6C1A1'],debito:['Débito','#8f7d6b'],dinheiro:['Dinheiro','#e9e1d4']};
