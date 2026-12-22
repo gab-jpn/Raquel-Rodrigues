@@ -30,7 +30,7 @@ async function ponte(body: unknown): Promise<Response> {
     ws.binaryType = "arraybuffer";
     const end = (why: string, extra = {}) => { if (done) return; done = true; clearTimeout(to); try { ws.close(); } catch (_) { /* */ } ok({ why, ms: Date.now() - t0, ...extra }); };
     const to = setTimeout(() => end("tempo"), timeout);
-    let tOpen = 0, idle = 0;
+    let tOpen = 0, idle: ReturnType<typeof setTimeout> | undefined;
     ws.onopen = () => { tOpen = Date.now() - t0; log.push(["aberto", tOpen]); ws.send(JSON.stringify({ setup })); };
     ws.onerror = (e) => { log.push(["erro", Date.now() - t0, String((e as ErrorEvent).message || "").replace(key, "***").slice(0, 300)]); };
     ws.onclose = (e) => end("fechou", { code: e.code, reason: String(e.reason).replace(key, "***").slice(0, 500) });
