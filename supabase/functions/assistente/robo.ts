@@ -543,7 +543,7 @@ function historico(h: unknown) {
   return "\n\nCONVERSA DE AGORA HÁ POUCO (para entender perguntas como \"e depois?\"; não repita):\n" + l.join("\n");
 }
 
-async function chave() {
+export async function chave() {
   // a chave fica nos segredos do Supabase ou na área trancada do banco (push_config, só o servidor lê)
   const k = Deno.env.get("GEMINI_API_KEY"); if (k) return k;
   const srv = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -565,13 +565,23 @@ async function dona(auth: string, comDados: boolean): Promise<Quem> {
   return { d };
 }
 
+type Corpo = { text?: string; audio?: string; mime?: string; tts?: string; voz?: boolean; fala?: string; hist?: unknown; mudo?: boolean; diag?: unknown; v?: string; ag?: Partial<Ag> | null; pode?: number; ha?: number; toque?: boolean };
+// monta as instruções e as funções que a IA recebe neste pedido
+export function preparar(d: Dados, body: Corpo) {
+  const pode = body.pode === 1 && d.sv.length > 0, pend = pode && body.ag && typeof body.ag === "object" ? body.ag : null;
+  const ha = typeof body.ha === "number" && body.ha >= 0 ? Math.round(body.ha) : null, toque = body.toque === true, atento = !!pend || toque || (ha != null && ha <= 60);
+  const falado = !!(body.fala || body.audio), miolo = BASE + (pode ? AGENDAR + andamento(pend) : SO_TELA) + (falado ? ouvir(ha, toque) : "");
+  const dados = "\n\nMANUAL DO SITE E DO APLICATIVO:\n" + MANUAL + "\n\nDADOS DO ESTÚDIO:\n" + contexto(d) + historico(body.hist);
+  const op: Ferr = { funcoes: funcoes(d, pend, pode, falado && !toque), agendar: pode ? (a) => agendar(d, a, pend) : undefined, pend, atento };
+  return { pode, pend, ha, toque, sis: miolo + MOSTRA + dados, sisB: miolo + porEscrito(pode) + dados, op };
+}
 const junta = (l: Uint8Array[]) => { const u = new Uint8Array(l.reduce((n, x) => n + x.length, 0)); let o = 0; for (const x of l) { u.set(x, o); o += x.length; } return u; };
 // "entrar" e "chave" só são trocados na função de teste (agenda de mentira)
 export const servir = (cfg: { entrar?: (auth: string, comDados: boolean) => Promise<Quem>; chave?: () => Promise<string>; semVoz?: () => boolean } = {}) => async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "método" }, 405);
   const t0 = Date.now();
-  let body: { text?: string; audio?: string; mime?: string; tts?: string; voz?: boolean; fala?: string; hist?: unknown; mudo?: boolean; diag?: unknown; v?: string; ag?: Partial<Ag> | null; pode?: number; ha?: number; toque?: boolean } = {};
+  let body: Corpo = {};
   try { body = await req.json(); } catch (_) { return json({ error: "pedido" }, 400); }
   if ((body.fala || body.audio || "").length > 1_500_000) return json({ error: "audio_grande" }, 400);
 
@@ -581,13 +591,7 @@ export const servir = (cfg: { entrar?: (auth: string, comDados: boolean) => Prom
   if (!key) return json({ error: "sem_chave" }, 503);
   if (body.tts) return json({ audio: await falar(key, String(body.tts).slice(0, 400)) });
 
-  const d = quem.d!, pode = body.pode === 1 && d.sv.length > 0, pend = pode && body.ag && typeof body.ag === "object" ? body.ag : null;
-  const ha = typeof body.ha === "number" && body.ha >= 0 ? Math.round(body.ha) : null, toque = body.toque === true, atento = !!pend || toque || (ha != null && ha <= 60);
-  const falado = !!(body.fala || body.audio), tCtx = Date.now() - t0;
-  const miolo = BASE + (pode ? AGENDAR + andamento(pend) : SO_TELA) + (falado ? ouvir(ha, toque) : "");
-  const dados = "\n\nMANUAL DO SITE E DO APLICATIVO:\n" + MANUAL + "\n\nDADOS DO ESTÚDIO:\n" + contexto(d) + historico(body.hist);
-  const sis = miolo + MOSTRA + dados, sisB = miolo + porEscrito(pode) + dados;
-  const op: Ferr = { funcoes: funcoes(d, pend, pode, falado && !toque), agendar: pode ? (a) => agendar(d, a, pend) : undefined, pend, atento };
+  const d = quem.d!, { pode, pend, ha, toque, sis, sisB, op } = preparar(d, body), tCtx = Date.now() - t0;
   const vivo = (ent: { pcm?: Uint8Array; rate?: number; texto?: string }, out: Out, sinal?: AbortSignal) => (cfg.semVoz?.() ? Promise.resolve(null) : conversar(key, sis, ent, out, sinal, op));
   // plano B: transforma a resposta escrita na mesma forma da conversa ao vivo
   const planoB = async (parts: unknown[]) => {
