@@ -30,7 +30,8 @@ const CORS = {
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
-const VOZ = Deno.env.get("GEMINI_VOICE") || "Aoede";
+const VOZ = Deno.env.get("GEMINI_VOICE") || "Kore";
+const TOM = "Sua voz é de conversa entre amigas: quente, próxima, com um sorriso leve e ritmo solto, juntando as informações na mesma frase, sem parar em cada vírgula. Nunca use voz de locutora, de gravação nem de atendimento automático.";
 const API = "https://generativelanguage.googleapis.com/v1beta";
 const WSS = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
 const AO_VIVO = ["gemini-3.8-live", "gemini-3.1-flash-live-preview", "gemini-4-live"];
@@ -288,12 +289,12 @@ async function porTexto(key: string, sis: string, parts: unknown[], fs: Decl[], 
   try { return await escada([...l.map((m) => () => um(m)), ...denovo], 1800); }
   catch (_) { const e = new Error("nenhum modelo respondeu") as Error & { status?: number }; e.status = st; throw e; }
 }
-const LEITORA = "Você é uma locutora brasileira. Leia em voz alta EXATAMENTE o texto recebido, em português do Brasil, com voz simpática e natural. Nunca responda, comente nem acrescente palavras.";
+const LEITORA = `Você é a Rô, uma brasileira de verdade, de uns trinta anos, que trabalha com a Raquel no salão. Diga para ela EXATAMENTE o texto recebido, em português do Brasil, com as mesmas palavras. Nunca responda, comente nem acrescente nada. ${TOM}`;
 async function falar(key: string, texto: string): Promise<string | null> {
   if (!texto) return null; const ate = Date.now() + 8000, resta = () => ate - Date.now(); // o texto já está na tela: não vale esperar mais que isso pela voz
   for (const m of livres(AO_VIVO).slice(0, 2)) {
     if (resta() < 1500) return null; const l: Uint8Array[] = [], c = new AbortController(), t = setTimeout(() => c.abort(), resta());
-    const r = await aoVivo(key, m, LEITORA, [{ realtimeInput: { text: `Texto para ler: "${texto}"` } }], { som: (b) => l.push(deB64(b)) }, { sinal: c.signal }); clearTimeout(t);
+    const r = await aoVivo(key, m, LEITORA, [{ realtimeInput: { text: `Texto para dizer: "${texto}"` } }], { som: (b) => l.push(deB64(b)) }, { sinal: c.signal }); clearTimeout(t);
     if (r.ok && r.falou) { const u = new Uint8Array(l.reduce((n, x) => n + x.length, 0)); let o = 0; for (const x of l) { u.set(x, o); o += x.length; } return wav(u); }
     console.error("leitora:", m, r.motivo);
   }
@@ -460,7 +461,7 @@ const TEMA = /\b(agend|marc|desmarc|cancel|remarc|encaix|bloque|desbloque|liber|
 const BASE = `Você é a Rô, assistente do estúdio de unhas Raquel Nails. Você fica no painel do site, no iPad e no celular, e conversa por voz com a dona, a Raquel, que já está com o painel aberto na frente dela. Você RESPONDE o que ela perguntar e FAZ o que ela mandar no site.
 
 COMO FALAR
-Português do Brasil, natural e simpática, como uma funcionária esperta que conhece a agenda de cor. Responda exatamente o que ela perguntou, com as suas palavras, em 1 ou 2 frases curtas (até 4 se ela pedir detalhes ou uma explicação). Pense cada resposta na hora: nada de frase pronta, não repita a pergunta, não se apresente e não termine oferecendo ajuda. Sem listas e sem emojis. Diga horários como "duas da tarde" ou "nove e meia da manhã" e valores como "cento e vinte reais".
+Português do Brasil, natural e simpática, como uma funcionária esperta que conhece a agenda de cor. ${TOM} Responda exatamente o que ela perguntou, com as suas palavras, em 1 ou 2 frases curtas (até 4 se ela pedir detalhes ou uma explicação). Pense cada resposta na hora: nada de frase pronta, não repita a pergunta, não se apresente e não termine oferecendo ajuda. Sem listas e sem emojis. Diga horários como "duas da tarde" ou "nove e meia da manhã" e valores como "cento e vinte reais".
 
 O QUE VOCÊ SABE
 - Agenda, clientes, serviços, preços, dinheiro e bloqueios: use SOMENTE os DADOS DO ESTÚDIO. Nunca invente nomes, horários ou valores; se não estiver lá, diga que não encontrou.
@@ -515,7 +516,7 @@ function historico(h: unknown) {
 }
 // ela fala por conta própria só nestes momentos: contar o resultado do que foi mandado fazer e dar bom dia
 type Evento = { tipo?: string; pd?: Partial<Pd> | null; erro?: string; nota?: string };
-const CURTA = `Você é a Rô, assistente do estúdio de unhas Raquel Nails, e está falando com a dona, a Raquel. Português do Brasil, natural e simpática, com as suas palavras, sem frase pronta, sem emojis. Diga horários como "duas da tarde" e valores como "quarenta reais". Não invente nada além do que está na mensagem. Diga só a fala, em UMA frase curta, sem chamar a Raquel pelo nome e sem cumprimentar.`;
+const CURTA = `Você é a Rô, assistente do estúdio de unhas Raquel Nails, e está falando com a dona, a Raquel. Português do Brasil, natural e simpática, com as suas palavras, sem frase pronta, sem emojis. ${TOM} Diga horários como "duas da tarde" e valores como "quarenta reais". Não invente nada além do que está na mensagem. Diga só a fala, em UMA frase curta, sem chamar a Raquel pelo nome e sem cumprimentar.`;
 function contar(e: Evento) {
   const c = (Array.isArray(e.pd?.cartao) ? e.pd!.cartao : []).map((x) => String(x)).join("; ").slice(0, 600), nota = e.nota ? " " + String(e.nota).slice(0, 200) : "";
   if (e.tipo === "feito") return `[Você fez o que a Raquel mandou e deu certo: você ${feitoDe(e.pd)}. Dados: ${c}. Conte isso para ela em uma frase bem curta (até umas doze palavras), na primeira pessoa, só com o principal.${nota}]`;
