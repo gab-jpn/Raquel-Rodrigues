@@ -1744,7 +1744,7 @@ showInstall();
   let reg=null,H0=null,last=0,pend=false;
   const hash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h};
   const ver=()=>fetch('./index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>t?hash(t):null).catch(()=>null);
-  const busy=()=>sheet.classList.contains('on')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
+  const busy=()=>(typeof RO!=='undefined'&&!!(RO.pd||RO.faz||RO.voo.length||PET.talking))||sheet.classList.contains('on')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
   const reload=()=>{if(busy()){pend=true;return}pend=false;location.reload()};
   const check=async()=>{
     if(Date.now()-last<60000)return;last=Date.now();
@@ -1779,7 +1779,7 @@ const VOZ={
 (()=>{const unlock=()=>{if(VOZ.ok)return;VOZ.ok=true;try{const a=VOZ.el();a.src='voz/aviso.mp3';a.muted=true;const p=a.play();if(p&&p.then)p.then(()=>{a.pause();a.currentTime=0;a.muted=false}).catch(()=>{a.muted=false})}catch(e){}};
   addEventListener('pointerdown',()=>{try{if(typeof VK!=='undefined'&&VK.ctx&&VK.ctx.state!=='running')VK.ctx.resume()}catch(e){}},{capture:true});
   addEventListener('pointerdown',unlock,{capture:true});
-  addEventListener('pointerup',()=>{if(typeof PET!=='undefined'&&PET.pend){const [k,t]=PET.pend;PET.pend=null;rSay(k,t).then(()=>{RO.fim=Date.now();bubHide(4000)})}});addEventListener('keydown',unlock,{capture:true});})();
+  addEventListener('pointerup',()=>{if(typeof PET!=='undefined'&&PET.pend){const [k,t]=PET.pend;PET.pend=null;rSay(k,t,{mudo:1,pd:1}).then(()=>{RO.fim=Date.now();bubHide(4000)})}});addEventListener('keydown',unlock,{capture:true});})();
 function vozCard(title,text,voz){
   const d=document.createElement('div');d.className='vozc';
   d.innerHTML=`<div><b></b><p></p></div><button class="cta ghost" data-v style="margin:0;width:auto">🔊 Ouvir</button><button class="x" aria-label="Fechar">✕</button>`;
@@ -1791,7 +1791,7 @@ function vozCard(title,text,voz){
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{
   const m=e.data||{};if(m.type!=='say'||!m.text)return;
   vozCard(m.title,m.text,m.voz);if(!VOZ.ok)return;
-  if(PF?.is_admin&&m.say&&!DEMO&&VOZ.on()){aiCall({tts:m.say}).then(r=>{if(!r||!r.audio)VOZ.play(m.voz);else if(MIC.on&&MIC.want)rSay('b64:'+r.audio,m.text,{mudo:1});else aiPlay(r.audio)});return}
+  if(PF?.is_admin&&m.say&&!DEMO&&VOZ.on()){if(RO.pd)RO.frio=1;aiCall({tts:m.say}).then(r=>{if(!r||!r.audio)VOZ.play(m.voz);else if(MIC.on&&MIC.want)(async()=>{for(let i=0;i<75&&(PET.talking||RO.toca||RO.faz);i++)await wait(200);rSay('b64:'+r.audio,m.text,{mudo:1})})();else aiPlay(r.audio)});return}
   VOZ.play(m.voz);
 });
 // aberto ao tocar numa notificação: mostra a mensagem e tenta falar
@@ -2176,7 +2176,7 @@ function aiPlay(b64){if(!b64||!VOZ.on())return false;try{const a=VOZ.el();a.paus
 function aiRender(){const el=$('#aiLog');if(!el)return;el.innerHTML=AI.log.map(m=>`<div class="${m.q?'q':'a'}">${esc(m.q||m.a)}</div>`).join('')||'<p class="meta" style="text-align:center;margin:0">Por exemplo:<br><b>"Quem está agendada amanhã às 14 horas?"</b><br><b>"Agenda a Maria sexta às 14h, manicure"</b><br><b>"Passa a Júlia para quinta às 10h"</b><br><b>"Quanto entrou este mês?"</b></p>';el.scrollTop=el.scrollHeight}
 const aiSt=t=>{const e=$('#aiSt');if(e)e.textContent=t};
 async function aiAsk(t){
-  if(AI.busy)return;AI.busy=true;AI.log.push({q:t});aiRender();aiSt('Pensando...');const pd=RO.pd;
+  if(AI.busy)return;AI.busy=true;AI.log.push({q:t});aiRender();aiSt('Pensando...');const pd=RO.faz?null:RO.pd;
   const r=await aiCall({text:t,hist:roHist(),pd:pd||undefined,...(pd&&RO.frio?{frio:1}:{}),pode:1,voz:false,v:roVer()});AI.busy=false;aiSt('');
   if(r.error||roDemo()){const gl=cur()==='painel'&&guiaLocal(t);if(gl){closeSheet();return runTour(gl,diaLocal(t))}
     AI.log.push({a:r.error?AIERR[r.error]||'Não consegui responder agora. Tente de novo.':r.resposta});AI.log=AI.log.slice(-12);return aiRender()}
@@ -2240,7 +2240,7 @@ function petRoam(){clearTimeout(PET.t);if(!PET.el||PET.el.hidden)return;
 function petFreeze(){const p=PET.el;if(!p)return;const m=new DOMMatrix(getComputedStyle(p).transform);PET.x=m.m41;PET.y=m.m42;p.classList.remove('walk');petPlace(0)}
 // balão de fala: texto + botões opcionais [{t,f}]
 function bub(text,btns=[],tit=''){const b=PET.bub;if(!b)return;clearTimeout(b._t);
-  if(!text){b.hidden=true;return}
+  if(!text||PET.el.hidden){b.hidden=true;return}
   b.innerHTML=(tit?`<b class="pbt">${esc(tit)}</b>`:'')+'<p></p>'+(btns.length?'<div class="pbb">'+btns.map((x,i)=>x.href?`<a data-i="${i}" href="${esc(x.href)}" target="_blank" rel="noopener">${esc(x.t)}</a>`:`<button type="button" data-i="${i}"${x.ghost?' class="g"':''}>${esc(x.t)}</button>`).join('')+'</div>':'');
   b.querySelector('p').textContent=text;b.hidden=false;
   b.querySelectorAll('[data-i]').forEach(x=>x.onclick=e=>{e.stopPropagation();btns[+x.dataset.i].f()});bubPos()}
@@ -2277,7 +2277,8 @@ function tocaEl(url,v){return new Promise((ok,no)=>{const a=VOZ.el();let f=0;con
   const to=setTimeout(()=>fim(),40000),iv=setInterval(()=>{if(SOM.v!==v)fim()},150);
   a.pause();a.muted=false;a.volume=1;a.src=url;a.onended=()=>fim();a.onerror=()=>fim(new Error('audio'));const p=a.play();if(p&&p.catch)p.catch(fim)})}
 // fala uma frase gravada (k) ou um áudio pronto ('b64:...'). Sempre termina, mesmo se o som falhar.
-async function rSay(k,text,op={}){
+async function rSay(k,text,op={}){ // op.pd: é a leitura do próprio pedido
+  if(RO.pd&&!op.pd)RO.frio=1; // falou de outra coisa com um pedido na tela: o "sim" seguinte pode ser para isto, então ela lê o pedido de novo
   roCala();const v=SOM.v;RO.dito=text;if(PET.tour)PET.txt=text;if(!op.mudo)bub(text,op.b||(PET.tour?tourBtns():[]));
   if(!VOZ.on())return wait(Math.min(7000,900+String(text).length*55));
   const b64=k.startsWith('b64:')?k.slice(4):'';falando(true);
@@ -2295,7 +2296,9 @@ async function rSay(k,text,op={}){
 // ----- microfone aberto: percebe quando alguém começa e termina de falar e manda a frase para a IA -----
 // A IA decide se era com ela. Continua ouvindo enquanto pensa e enquanto fala, para não perder a próxima pergunta.
 const VK={ctx:null,stream:null,src:null,node:null,sr:48000,ult:0,jeito:''};
-const MIC={on:false,want:false,starting:false,neg:false,surdo:false,sp:false,conf:false,ring:[],fr:[],h:[],he:[],q:0,fl:0,n:0,voz:0,sil:0,niv:0,on0:0,t0:0,dt:.021,zero:0,eco:0,junta:null,re:[],nr:0,saiu:0};
+const MIC={on:false,want:false,starting:false,neg:false,surdo:false,sp:false,conf:false,ring:[],fr:[],h:[],hr:[],he:[],q:0,fl:0,ra:0,rk:1.35,fu:0,fsr:0,nv:[],wj:[],fd:0,qf:0,n:0,voz:0,sil:0,niv:0,on0:0,t0:0,dt:.021,zero:0,eco:0,junta:null,re:[],nr:0,saiu:0,el:[],e1:0};
+try{const l=JSON.parse(localStorage.getItem('rn_eco')||'[]');if(Array.isArray(l))MIC.el=l.filter(x=>x>0&&x<1).slice(-5)}catch(e){} // volume com que a voz dela volta pelo microfone neste aparelho
+const ecoGuarda=l=>{MIC.el=l.slice(-5);try{localStorage.setItem('rn_eco',JSON.stringify(MIC.el.map(x=>+x.toFixed(4))))}catch(e){}};
 const micOn=()=>localStorage.getItem('rn_mic')!=='0';
 const micPaused=()=>sessionStorage.getItem('rn_pausa')==='1';
 try{caches.delete('raquel-vosk-v1')}catch(e){} // limpa o reconhecedor antigo do "robô"
@@ -2306,10 +2309,10 @@ async function micStart(forca){
   if(MIC.on||MIC.starting||!MIC.want||!micOn()||document.hidden||!navigator.mediaDevices||(MIC.neg&&!forca))return;MIC.starting=true;petLook();
   try{
     if(!VK.stream||!VK.stream.getAudioTracks().some(t=>t.readyState==='live'))VK.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
-    MIC.neg=false;
+    MIC.neg=false;if(document.hidden&&!MIC.want&&!isIOS()){MIC.starting=false;return micStop()}
     if(!VK.ctx||VK.ctx.state==='closed'){VK.ctx=new (window.AudioContext||window.webkitAudioContext)();VK.wl=0}
     if(!ctxOk())VK.ctx.resume().catch(()=>{});
-    VK.sr=VK.ctx.sampleRate;micZera();MIC.h=[];
+    VK.sr=VK.ctx.sampleRate;micZera();MIC.h=[];MIC.hr=[];MIC.nv=[];MIC.wj=[];MIC.ra=MIC.fd=MIC.fsr=0;
     VK.src=VK.ctx.createMediaStreamSource(VK.stream);
     let wk=null;try{if(VK.ctx.audioWorklet){if(!VK.wl){await comTempo(VK.ctx.audioWorklet.addModule('captura-robo.js'),6000);VK.wl=1}wk=new AudioWorkletNode(VK.ctx,'captura-robo')}}catch(e){wk=null}
     const mute=VK.ctx.createGain();mute.gain.value=0;VK.jeito=wk?'worklet':'antigo';
@@ -2326,51 +2329,71 @@ function micStop(){MIC.on=false;micZera();micNos();if(VK.stream){VK.stream.getTr
 function micSolta(){MIC.want=false;MIC.saiu=Date.now();micZera();micLiga(false);clearTimeout(MIC.tS);if(document.hidden&&!isIOS())return micStop();MIC.tS=setTimeout(()=>{if(!MIC.want)micStop()},300000)}
 async function micVolta(){MIC.want=true;clearTimeout(MIC.tS);if(MIC.on&&MIC.saiu&&Date.now()-MIC.saiu>300000)micStop();MIC.saiu=0;
   if(!MIC.on)return micStart();micLiga(!micPaused());VK.ult=Date.now();if(!ctxOk())VK.ctx.resume().catch(()=>{});petLook()}
-async function micRefaz(m){ // o som parou de chegar: refaz as ligações; se repetir, refaz tudo
-  const a=Date.now();MIC.re=MIC.re.filter(x=>a-x<180000);if(MIC.starting||MIC.re.length>2)return;MIC.re.push(a);roDiag('refez: '+m);MIC.on=false;micZera();micNos();
-  if(MIC.re.length>1&&VK.ctx){const c=VK.ctx;VK.ctx=null;c.close().catch(()=>{})}
-  if((MIC.re.length>2||m==='acabou')&&VK.stream){VK.stream.getTracks().forEach(t=>t.stop());VK.stream=null}
-  await micStart()}
+async function micRefaz(m){ // o som parou de chegar: refaz as ligações; se repetir (ou se ela tocou), refaz tudo
+  const a=Date.now(),tudo=m==='toque';MIC.re=tudo?[]:MIC.re.filter(x=>a-x<180000);if(MIC.starting||MIC.re.length>2)return micParou('desisti: '+m);MIC.re.push(a);roDiag('refez: '+m);MIC.on=false;micZera();micNos();
+  if((tudo||MIC.re.length>1)&&VK.ctx){roCala();const c=VK.ctx;VK.ctx=null;c.close().catch(()=>{})} // a fala que estava tocando morre junto com o som antigo
+  if((tudo||MIC.re.length>2||m==='acabou')&&VK.stream){VK.stream.getTracks().forEach(t=>t.stop());VK.stream=null}
+  await micStart(tudo)}
+const faixa=()=>VK.stream&&VK.stream.getAudioTracks()[0],micBom=()=>{const t=faixa();return MIC.on&&ctxOk()&&!!t&&t.readyState==='live'&&!t.muted&&MIC.zero*MIC.dt<6};
+function micParou(m){if(++MIC.nr!==3)return;MIC.surdo=true;petLook();if(!RO.pd&&!RO.faz&&!PET.tour)bub('Não estou ouvindo nada. Toque em mim para eu voltar a ouvir.');roDiag(m)}
 setInterval(()=>{ // vigia: nada pode deixar a Rô surda ou muda sem avisar
   if(!PET.el||PET.el.hidden)return;telaLigada();
   if(PET.talking&&!SOM.l.length&&!RO.toca&&VOZ.el().paused){if(++SOM.vz>2)falando(false)}else SOM.vz=0;
-  if(!MIC.want||!MIC.on||micPaused())return;const t=VK.stream&&VK.stream.getAudioTracks()[0];
+  if(Date.now()<RO.calma+2600)petLook();
+  if(!MIC.want||!MIC.on||micPaused())return;const t=faixa();
   if(!t||t.readyState==='ended')return micRefaz('acabou');
-  if(!ctxOk()){VK.ctx.resume().catch(()=>{});if(++MIC.nr===3){MIC.surdo=true;petLook();bub('Toque em mim para eu voltar a ouvir.');roDiag('parado')}return}
+  if(!ctxOk()){VK.ctx.resume().catch(()=>{});return micParou('parado')}
+  if(t.muted)return micParou('mudo'); // uma ligação ou outro aplicativo pegou o microfone: volta sozinho quando ele soltar
+  if(Date.now()-VK.ult>4000)return micRefaz('sem som');
+  if(MIC.zero*MIC.dt>6){if(MIC.z0)return micParou('silêncio total');MIC.z0=1;return micRefaz('silêncio total')}
   MIC.nr=0;if(MIC.surdo){MIC.surdo=false;bubHide(1);petLook()}
-  if(t.muted)return;if(Date.now()-VK.ult>4000)return micRefaz('sem som');
-  if(MIC.zero*MIC.dt>6&&!MIC.z0){MIC.z0=1;micRefaz('silêncio total')}
 },2500);
 async function telaLigada(){try{if(MIC.on&&!micPaused()&&Date.now()-PET.uso<1200000){if(!PET.wl||PET.wl.released)PET.wl=await navigator.wakeLock.request('screen')}else if(PET.wl){PET.wl.release();PET.wl=null}}catch(e){}}
 addEventListener('pointerdown',()=>{PET.uso=Date.now()},{capture:true,passive:true});
 // estado escrito embaixo dela; a bolinha cresce com a voz, para dar para ver que está ouvindo
 function petLook(){const p=PET.el;if(!p)return;const z=micPaused(),pensa=RO.voo.some(T=>!T.tocou);
-  const e=!micOn()?'':MIC.starting?'ligando…':!MIC.on||MIC.surdo?'toque em mim':z?'pausado':PET.talking?'falando':MIC.conf?'te escutando…':pensa?'pensando…':Date.now()-RO.nota<2500?'não era comigo':'ouvindo';
+  const e=!micOn()?'':MIC.starting?'ligando…':!MIC.on||MIC.surdo?'toque em mim':z?'pausado':PET.talking?'falando':Date.now()<RO.calma?'volto em '+Math.ceil((RO.calma-Date.now())/1000)+' s':MIC.conf?'te escutando…':pensa?'pensando…':Date.now()-RO.nota<2500?'não era comigo':'ouvindo';
   p.classList.toggle('mic',MIC.on&&!z);p.classList.toggle('pausa',MIC.on&&z);p.classList.toggle('think',pensa&&!PET.talking);
   PET.pst.hidden=!e;PET.pst.lastChild.textContent=e}
 function micFeed(a){
   VK.ult=Date.now();if(!MIC.want||micPaused())return;const N=1024;MIC.dt=N/VK.sr;let mx=0;
-  for(let o=0;o+N<=a.length;o+=N){const b=a.subarray(o,o+N);let e=0;for(let k=0;k<N;k++)e+=b[k]*b[k];e=Math.sqrt(e/N);if(e>mx)mx=e;bloco(b,e)}
+  for(let o=0;o+N<=a.length;o+=N){const b=a.subarray(o,o+N);const e=forca(b);if(e>mx)mx=e;bloco(b,e)}
   if(PET.pst)PET.pst.style.setProperty('--n',PET.talking?0:Math.min(1,mx*9).toFixed(2));
 }
+const mede=()=>{MIC.ra=pct(MIC.hr,.9);MIC.rk=MIC.ra<pct(MIC.hr,.15)*1.35?1.2:1.35},aprende=()=>{MIC.hr=MIC.h.slice();mede()},barulho=()=>{if(!MIC.sp&&!PET.talking&&Date.now()-MIC.eco>3000&&MIC.h.length>40)aprende()}; // o servidor disse que não era fala: aprende que isso é o barulho do lugar
 const pct=(l,p)=>{const s=l.slice().sort((x,y)=>x-y);return s[Math.floor(s.length*p)]||0};
+// volume da voz: tira os graves (batida de música, motor, pancada na mesa) antes de medir
+function forca(b){
+  if(MIC.fsr!==VK.sr){const w=6.2832*250/VK.sr,c=Math.cos(w),a=Math.sin(w)/1.4142,n=1+a;MIC.fsr=VK.sr;MIC.fc=[(1+c)/2/n,-2*c/n,(1-a)/n];MIC.fz=[0,0]}
+  const [g,a1,a2]=MIC.fc;let [z1,z2]=MIC.fz,e=0,r=0;
+  for(let k=0;k<b.length;k++){const x=b[k],y=g*x+z1;z1=-2*g*x-a1*y+z2;z2=g*x-a2*y;e+=y*y;r+=x*x}
+  MIC.fz=[Math.abs(z1)<1e-12?0:z1,Math.abs(z2)<1e-12?0:z2];MIC.zero=r===0?MIC.zero+1:0;return Math.sqrt(e/b.length)}
 function bloco(b,e){ // b = ~20 ms de som, e = volume
-  const dt=MIC.dt,fal=PET.talking||Date.now()<MIC.eco;MIC.zero=e===0?MIC.zero+1:0;
-  MIC.h.push(e);if(MIC.h.length>150)MIC.h.shift();if(MIC.n++%12===0)MIC.fl=pct(MIC.h,.15); // barulho de fundo dos últimos 3 s
-  let on=Math.max(.007,MIC.fl*2.5+.002);
-  if(fal&&!MIC.sp){MIC.he.push(e);if(MIC.he.length>90)MIC.he.shift();on=MIC.he.length<18?9:Math.max(on*1.4,pct(MIC.he,.92)*1.9,.018)} // a voz dela mesma não conta
-  else if(!fal&&MIC.he.length)MIC.he=[];
+  const dt=MIC.dt,fal=PET.talking||Date.now()<MIC.eco;
+  MIC.h.push(e);if(MIC.h.length>150)MIC.h.shift();
+  if(!MIC.sp&&!fal){MIC.hr.push(e);if(MIC.hr.length>150)MIC.hr.shift()} // barulho do lugar: só o que toca quando ninguém está falando
+  if(!fal&&MIC.wj.push(e)>=20){MIC.nv.push(pct(MIC.wj,.85));MIC.wj=[];if(MIC.nv.length>40)MIC.nv.shift();MIC.fd=MIC.nv.length>8?pct(MIC.nv,.45):0} // volume de costume do lugar nos últimos 17 s, com quem estiver conversando em volta
+  if(MIC.n++%12===0){MIC.fl=pct(MIC.h,.15);MIC.fu=MIC.fl*(MIC.fl>pct(MIC.h,.03)*1.3?4.5:1.5);if(MIC.hr.length>24)mede();else MIC.ra=0}
+  let on=MIC.ra?Math.max(.0055,MIC.ra*MIC.rk+.001):Math.max(.0055,MIC.fl*2.5+.002);
+  if(fal&&!MIC.sp){ // a voz dela mesma não conta. No começo da resposta vale o eco de costume deste aparelho, senão ela ficaria surda nesse primeiro segundo
+    const n=MIC.he.push(e);if(n===18)MIC.e1=pct(MIC.he,.92);if(n>90)MIC.he.shift();
+    const k=MIC.el.length?pct(MIC.el,.7):.02,h=pct(MIC.he.slice(0,-5),.92);on=Math.max(on*1.4,(n<23?k:n<60?Math.min(h,k*1.3):h)*1.9,.015)}
+  else if(!fal&&MIC.he.length){if(MIC.e1)ecoGuarda([...MIC.el,Math.min(MIC.e1,(MIC.el.length?pct(MIC.el,.5):.02)*1.3)]);MIC.e1=0;MIC.he=[]} // sobe devagar: se a dona falou por cima, a voz dela não pode virar "eco"
   if(!MIC.sp){
     MIC.ring.push(b);if(MIC.ring.length*dt>.55)MIC.ring.shift();
     MIC.q=(MIC.q<<1|(e>on?1:0))&31;let c=0;for(let k=MIC.q;k;k>>=1)c+=k&1;
-    if(c>2){MIC.sp=true;MIC.conf=false;MIC.sob=fal;MIC.fr=MIC.ring;MIC.ring=[];MIC.voz=c;MIC.sil=0;MIC.niv=e;MIC.on0=on;MIC.t0=Date.now()}
+    if(c>2){if(fal){if(MIC.he.length<60)MIC.e1=0;MIC.he=MIC.he.slice(0,-5)}MIC.sp=true;MIC.conf=false;MIC.sob=fal;MIC.fr=MIC.ring;MIC.ring=[];MIC.voz=c;MIC.sil=0;MIC.niv=e;MIC.on0=Math.max(on*.6,MIC.ra*(MIC.rk-.15));MIC.t0=Date.now();MIC.qf=0}
     return}
-  MIC.fr.push(b);MIC.niv=Math.max(MIC.niv*.997,e);const s=MIC.fr.length*dt;
-  if(e>Math.max(MIC.on0*.6,MIC.niv*.13)){MIC.voz++;MIC.sil=0}else MIC.sil++;
-  if(!MIC.conf&&MIC.voz*dt>=.24){MIC.conf=true;vozComecou()}
-  const chiado=s>3.5&&MIC.fl>MIC.niv*.45; // som constante (motor, secador): não é fala
+  MIC.fr.push(b);if(fal)MIC.sob=true;MIC.niv=Math.max(MIC.niv*.997,e);const s=MIC.fr.length*dt;
+  // alguém bem mais perto começou a falar por cima da conversa de fundo: a frase começa aqui
+  if(MIC.qf!==-1&&MIC.fd){MIC.qf=(MIC.qf<<1|(e>MIC.fd*3?1:0))&31;let c=0;for(let k=MIC.qf;k;k>>=1)c+=k&1;if(c>2){MIC.qf=-1;if(s>1.2){MIC.fr=MIC.fr.slice(-22);MIC.t0=Date.now()-450;MIC.niv=e;MIC.junta=null}}}
+  const a=Math.max(MIC.on0,MIC.niv*Math.min(.35,.2+Math.max(0,s-5)*.03));MIC.q=(MIC.q<<1|(e>a?1:0))&31;const q=MIC.q&15; // precisa de 2 em 4: um estalo ou uma batida não segura a frase aberta
+  if((q&1)&&(q&14)){MIC.voz++;if(e>Math.max(Math.min(MIC.niv*.5,MIC.fu),MIC.fd&&MIC.niv>MIC.fd*3?MIC.fd*1.35:0))MIC.sil=0;else MIC.sil++}else MIC.sil++; // conversa ao fundo, bem mais baixa que a voz principal, também não segura
+  if(!MIC.conf&&MIC.voz*dt>=.2){MIC.conf=true;vozComecou()}
+  const chiado=s>3.5&&MIC.fl>MIC.niv*.6; // som constante (motor, secador): não é fala
   if(chiado||s>15||MIC.sil*dt>(RO.pd&&RO.pd.pronto?.6:.8)){
     const fr=MIC.fr.slice(0,Math.max(1,MIC.fr.length-Math.max(0,MIC.sil-9))),ok=MIC.conf&&!chiado,t0=MIC.t0,j=MIC.junta;MIC.sp=MIC.conf=false;MIC.fr=[];MIC.q=0;MIC.junta=null;
+    if(chiado&&!fal)aprende(); // aprende o barulho novo na hora
     if(ok)vozAcabou(para16(fr,VK.sr),t0,j);else if(j)roFala(j.x,j);petLook()}
 }
 function para16(l,sr){const n=l.reduce((s,x)=>s+x.length,0),a=new Float32Array(n);let o=0;for(const x of l){a.set(x,o);o+=x.length}
@@ -2381,29 +2404,30 @@ function wavB64(l,sr){const n=l.reduce((s,x)=>s+x.length,0),u=new Uint8Array(44+
   let o=44;for(const x of l){u.set(x,o);o+=x.length}let b='';for(let i=0;i<u.length;i+=0x8000)b+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(b)}
 // voltou a falar antes da resposta: junta as duas partes numa pergunta só
 function vozComecou(){PET.uso=Date.now();const T=RO.voo[RO.voo.length-1];if(PET.talking)somVol(.4);
-  if(T&&!T.tocou&&!T.fez&&T.x&&T.k<3&&T.x.length<256000){T.velho=1;T.ac.abort();RO.voo=RO.voo.filter(y=>y!==T);MIC.junta={x:T.x,k:T.k,t0:T.t0,toque:T.toque,sob:T.sob}}petLook()}
+  if(T&&!T.tocou&&!T.fez&&T.x&&T.k<3&&T.x.length<160000&&MIC.niv>(T.niv||0)*.4){T.velho=1;T.ac.abort();RO.voo=RO.voo.filter(y=>y!==T);MIC.junta={x:T.x,k:T.k,t0:T.t0,toque:T.toque,sob:T.sob,niv:T.niv}}petLook()}
 function vozAcabou(x,t0,j){
-  let k=1,sob=MIC.sob,toque=!!RO.toque&&t0-RO.toque<15000;
+  let k=1,niv=MIC.niv,sob=MIC.sob,toque=!!RO.toque&&t0-RO.toque<15000;
   if(j){const y=new Float32Array(j.x.length+4000+x.length);y.set(j.x);y.set(x,j.x.length+4000);x=y;k=j.k+1;t0=j.t0;toque=toque||j.toque;sob=sob||j.sob}
-  if(toque)RO.toque=0;else if(Date.now()<RO.calma)return;
+  if(toque)RO.toque=0;else if(Date.now()<RO.calma){if(!RO.pd&&!PET.tour){bub('O Google pediu uma pausa. Volto a responder em '+Math.ceil((RO.calma-Date.now())/1000)+' segundos.');bubHide(4000)}return}
   const d=key(today()),c=JSON.parse(localStorage.getItem('rn_micn')||'{}'),n=(c[d]||0)+1;localStorage.setItem('rn_micn',JSON.stringify({[d]:n}));
   if(n>2000&&!toque){micPausa('Hoje teve muita conversa perto de mim, então pausei o microfone para não acabar o limite grátis. Toque em mim para eu voltar a ouvir.');return}
-  roFala(x,{k,t0,toque,sob})}
+  roFala(x,{k,t0,toque,sob,niv})}
 // manda a fala e toca a resposta conforme ela chega
 async function roFala(x,op){
   if(roDemo()){if(op.toque){bub('Na demonstração eu não respondo perguntas. No site publicado eu respondo e faço o que você mandar.');bubHide(5000)}return}
-  const T={x,k:op.k||1,t0:op.t0,toque:op.toque,sob:op.sob,pd:RO.pd};
+  const T={x,k:op.k||1,t0:op.t0,toque:op.toque,sob:op.sob,niv:op.niv,pd:RO.faz?null:RO.pd};
   const ha=RO.fim?Math.max(0,Math.round((T.t0-RO.fim)/1000)):-1;T.perto=!!(T.toque||(ha>=0&&ha<=60)||T.pd);
-  return roTurno(T,{fala:wavB64([pcm16(x)],16000),hist:roHist(),pd:RO.pd||undefined,...(RO.pd&&RO.frio?{frio:1}:{}),pode:1,...(ha>=0?{ha}:{}),...(T.toque?{toque:true}:{}),...(T.sob&&RO.dito?{eco:RO.dito}:{})})} // eco: o que ela estava dizendo, para não confundir a própria voz com a da dona
+  return roTurno(T,{fala:wavB64([pcm16(x)],16000),hist:RO.faz&&RO.pd?[...roHist(),{q:'pode fazer',a:'(fazendo agora: '+RO.pd.cartao.join(', ')+')'}]:roHist(),pd:T.pd||undefined,...(T.pd&&RO.frio?{frio:1}:{}),pode:1,...(ha>=0?{ha}:{}),...(T.toque?{toque:true}:{}),...(T.sob&&RO.dito?{eco:RO.dito}:{})})} // eco: o que ela estava dizendo, para não confundir a própria voz com a da dona
 // ela conta com as palavras dela o que aconteceu: feito, falhou, ou o bom dia ao abrir o painel
 const roConta=(tipo,pd,mais={})=>roTurno({conta:tipo,pd:null,perto:false},{evento:{tipo,...(pd?{pd:{tipo:pd.tipo,cartao:pd.cartao,x:{o_que:pd.x&&pd.x.o_que}}}:{}),...mais}});
 async function roTurno(T,body){ // devolve true se ela respondeu
   Object.assign(T,{id:++RO.id,ac:new AbortController(),txt:'',v:-1,fim:null});RO.voo.push(T);RO.nota=0;petLook();
   let to,erro='';const arma=ms=>{clearTimeout(to);to=setTimeout(()=>{T.lento=1;T.ac.abort()},ms)},bt=()=>PET.tour?tourBtns():[];
   const vale=()=>{if(RO.toca===T)return true;if(T.velho||(RO.toca&&RO.toca.id>T.id))return false;roCala();T.v=SOM.v;RO.toca=T;petFreeze();return true};
+  const fora=()=>PET.el.hidden&&!T.conta; // ela saiu do painel antes da resposta: não fala nem mostra nada lá fora
   const pega=e=>{if(T.velho||T.ac.signal.aborted)return;
-    if(e.t==='som'){if(vale())somPoe(T,b64u8(e.b),e.r||24000)}
-    else if(e.t==='texto'){T.txt=e.x;if(vale()){RO.dito=T.txt;if(!RO.pd&&!PET.tour)bub(T.txt)}}
+    if(e.t==='som'){if(!fora()&&vale())somPoe(T,b64u8(e.b),e.r||24000)}
+    else if(e.t==='texto'){T.txt=e.x;if(!fora()&&vale()){RO.dito=T.txt;if(!RO.pd&&!PET.tour)bub(T.txt)}}
     else if(e.t==='fim'||e.t==='quieta'||e.t==='erro')T.fim=e;
     else if(e.t!=='ok'&&vale()){T.fez=1;roFaz(e,T)}};
   const linhas=t=>{for(const l of t)if(l.startsWith('data:')){let e=null;try{e=JSON.parse(l.slice(5))}catch(_){}if(e)pega(e)}};
@@ -2420,9 +2444,10 @@ async function roTurno(T,body){ // devolve true se ela respondeu
   clearTimeout(to);RO.voo=RO.voo.filter(y=>y!==T);petLook();
   if(erro==='trocada'||T.velho)return false;const f=T.fim||{};
   if((erro||f.t==='erro')&&!T.tocou&&!T.fez){if(RO.toca===T)roCala();if(T.conta)return false;roErro(erro||f.e,T.perto);return false}
-  if(f.t==='quieta'){if(T.toque&&f.nada&&!RO.toque)RO.toque=Date.now();RO.nota=f.nada?0:Date.now();somVol(1);petLook();setTimeout(petLook,2600);return false}
+  if(f.t==='quieta'){if(RO.toca===T){roCala();if(RO.pd)pdMostra();else bubHide(1)}if(f.nada&&T.sob)ecoGuarda((MIC.el.length?MIC.el:[.02]).map(x=>Math.min(.4,x*1.5))); // ouviu só a própria voz: da próxima vez exige mais
+    if(!f.nada&&RO.pd&&T.pd===RO.pd)RO.frio=1;if(f.nada&&!T.sob)barulho();if(T.toque&&f.nada&&!RO.toque)RO.toque=Date.now();RO.nota=f.nada?0:Date.now();somVol(1);petLook();setTimeout(petLook,2600);return false}
   if(!vale())return false;
-  const txt=f.texto||T.txt;roGuarda(T.conta?'':f.ouviu,txt||(T.fez?'(fiz o que ela pediu)':''));if(txt&&!T.leu)RO.frio=1;if(txt&&!RO.pd&&!PET.tour)bub(txt); // com o pedido na tela, falaram de outra coisa: um "sim" depois disso não vale sem ela ler de novo
+  const txt=f.texto||T.txt;roGuarda(T.conta?'':f.ouviu,txt||(T.outro?'(não fiz: esse pedido já tinha saído da tela)':T.fez?'(fiz o que ela pediu)':''));if(txt&&!T.leu)RO.frio=1;if(txt&&!RO.pd&&!PET.tour)bub(txt); // com o pedido na tela, falaram de outra coisa: um "sim" depois disso não vale sem ela ler de novo
   if(T.tocou)await somAcaba(T.v);
   else if(T.pcm&&VOZ.on()){falando(true);await tocaEl('data:audio/wav;base64,'+wavB64(T.pcm,T.r),T.v).catch(e=>{if(e&&e.name==='NotAllowedError')PET.pend=['b64:'+wavB64(T.pcm,T.r),txt]})}
   else if(txt)await wait(Math.min(9000,1500+txt.length*55));
@@ -2430,15 +2455,17 @@ async function roTurno(T,body){ // devolve true se ela respondeu
   if(T.depois){T.depois();return true}
   if(PET.tour)bub(PET.txt||'',tourBtns());else if(!RO.pd&&!RO.faz)bubHide(5000);petRoam();return true;
 }
-function roErro(e,perto){
+async function roErro(e,perto){
   const m=AIERR[e]||'Não consegui responder agora. Pode perguntar de novo?';if(e==='limite')RO.calma=Date.now()+45000;roDiag('erro '+e);
-  if(PET.talking||PET.tour)return;const z=()=>{if(RO.pd)pdMostra();else bubHide(5000)};
+  for(const n=RO.id;PET.talking;await wait(150))if(RO.id!==n)return;if(PET.tour||PET.el.hidden)return;const z=()=>{if(RO.pd)pdMostra();else bubHide(5000)};
   if(perto&&(e==='falha'||e==='lento'))rSay('falha',m).then(z);else{bub(m);z()}
 }
 // o que o servidor mandou o aplicativo fazer
 function roFaz(e,T){
+  if(PET.el.hidden&&/^(abre|guia)$/.test(e.t))return; // já está em outra tela por conta própria
   if(e.t==='pedido'){T.leu=1;return pdPoe(e.pd)}
-  if(e.t==='confirma'){if(RO.pd&&(!T.pd||RO.pd===T.pd))pdFaz();return}
+  if(e.t==='confirma'){if(RO.faz)return;if(RO.pd&&(!T.pd||RO.pd===T.pd))return pdFaz();
+    T.outro=1;if(RO.pd){RO.frio=1;pdMostra()}else{bub('Esse pedido já tinha saído da tela. Me fala de novo o que você quer.');bubHide(7000)}return}
   if(e.t==='desiste'){if(!RO.faz){pdLimpa();bub('')}return}
   if(e.t==='pausa'){micSurda();T.depois=micAviso;if(!T.id)T.depois();return}
   if(e.t==='abre')return roAbre(e,T).catch(x=>console.warn('abrir',x));
@@ -2466,49 +2493,77 @@ async function roAbre(e,T){
 }
 // ----- ordens: o servidor confere e pergunta o que falta; quem grava é aqui, só depois do "sim" dela ou do botão do cartão -----
 function pdLimpa(){clearTimeout(RO.pdT);RO.pd=null}
-function pdPoe(p){if(RO.faz)return;pdLimpa();RO.pd=p;RO.frio=0;RO.pdT=setTimeout(()=>{if(RO.pd===p&&!RO.faz){RO.pd=null;bub('')}},180000);petFreeze();pdMostra()}
+function pdPoe(p){if(RO.faz){RO.prox=p;return}pdLimpa();RO.pd=p;RO.frio=0;RO.pdT=setTimeout(()=>{if(RO.pd===p&&!RO.faz){RO.pd=null;bub('')}},180000);petFreeze();pdMostra()}
 function pdMostra(){const p=RO.pd;if(!p)return;const nao={t:p.pronto?'Não':'Cancelar',ghost:1,f:pdNao};
   if(!p.pronto)return bub(p.diga,[...(p.tipo==='agendar'?[{t:'Abrir formulário',ghost:1,f:pdForm}]:[]),nao]);
-  const zap=p.tipo==='whatsapp'&&waLink(p.x.tel);
+  const zap=p.tipo==='whatsapp'&&waLink(p.x.tel);if(p.tipo==='whatsapp'&&!zap)return bub('O telefone de '+p.x.nome+' está sem o DDD, então não consigo abrir a conversa.',[nao],p.cartao[0]);
   bub([...p.cartao.slice(1),p.aviso&&'⚠️ '+p.aviso[0].toUpperCase()+p.aviso.slice(1)].filter(Boolean).join('\n'),
     [zap?{t:p.botao,href:zap+'?text='+encodeURIComponent(p.x.texto),f:()=>{roGuarda('abrir o WhatsApp','(abri a conversa com '+p.x.nome+' com a mensagem pronta)');pdLimpa();setTimeout(()=>bub(''),400)}}:{t:p.botao||'Confirmar',f:()=>pdFaz()},
      ...(p.tipo==='agendar'?[{t:'Abrir formulário',ghost:1,f:pdForm}]:[]),nao],p.cartao[0]);
 }
 function pdForm(){const x=RO.pd&&RO.pd.x;if(!x)return;roCala();pdLimpa();bub('');openNewAp({client:x.cli,name:x.nome,phone:x.tel,day:x.dia,svc:x.serv,add:x.adic,t:x.hora?t2m(x.hora):null,obs:x.obs})}
 function pdNao(){if(RO.faz)return;roCala();pdLimpa();bub('');RO.fim=Date.now();petRoam()}
-const um=async q=>{const {data,error}=await q;if(error)throw error;return data},achou=(d,m)=>{if(d&&!d.length)throw new Error(m)};
+// st 0 ou 5xx sem código: a resposta se perdeu no caminho, mas o banco pode ter gravado
+const um=async q=>{if(RO.corta&&q.abortSignal)q=q.abortSignal(RO.corta.signal);const {data,error,status}=await q;if(error){if(status===0||(status>=500&&!error.code))error.duvida=1;throw error}return data},achou=(d,m)=>{if(d&&!d.length)throw new Error(m)};
+const uid=()=>{const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');return [h.slice(0,8),h.slice(8,12),h.slice(12,16),h.slice(16,20),h.slice(20)].join('-')};
 const PDF={
   agendar:x=>um(sb.rpc('admin_book_appointment',{p_client:x.cli||null,p_guest_name:x.cli?'':x.nome,p_guest_phone:x.cli?'':x.tel||'',p_service:x.serv,p_professional:x.pro,p_starts_at:iso(x.dia,t2m(x.hora)),p_addons:x.adic||[],p_notes:x.obs||''})),
   // só muda se o horário ainda estiver como a Rô viu: se a cliente cancelou nesse meio tempo, avisa em vez de mexer
-  mudar:async x=>achou(await um(sb.from('appointments').update(x.row).eq('id',x.id).in('status',x.o_que==='voltar'?['cancelled','no_show','done']:['booked']).select('id')),'Esse horário mudou nesse meio tempo. Confira na agenda.'),
-  receber:async x=>{const at=x.quando||new Date().toISOString();await um(sb.from('payments').insert(x.linhas.map(l=>({appointment_id:l.appointment_id||null,client_id:l.client_id||null,amount:l.amount,method:l.method,description:l.description||'',paid_at:at}))));
-    if(x.conclui)await sb.from('appointments').update({status:'done'}).eq('id',x.conclui).in('status',['booked'])},
+  mudar:async x=>achou(await um(sb.from('appointments').update(x.row).eq('id',x.id).in('status',x.st?[x.st]:x.o_que==='voltar'?['cancelled','no_show','done']:['booked']).select('id')),'Esse horário mudou nesse meio tempo. Confira na agenda.'),
+  receber:x=>{const at=x.quando||new Date().toISOString();return um(sb.from('payments').insert(x.linhas.map(l=>({id:l.id=l.id||uid(),appointment_id:l.appointment_id||null,client_id:l.client_id||null,amount:l.amount,method:l.method,description:l.description||'',paid_at:at}))))},
   apagar_pagamento:async x=>achou(await um(sb.from('payments').delete().eq('id',x.id).select('id')),'Esse pagamento já não estava mais lá.'),
-  bloquear:x=>um(sb.from('time_blocks').insert(x.rows)),
+  bloquear:x=>um(sb.from('time_blocks').insert(x.rows.map(r=>({id:r.id=r.id||uid(),...r})))),
   desbloquear:async x=>{if(x.repor&&x.repor.length)await um(sb.from('time_blocks').insert(x.repor));for(const id of x.ids)await um(sb.from('time_blocks').delete().eq('id',id))},
-  aviso:x=>um(sb.from('announcements').insert({title:x.title,body:x.body})),
+  aviso:x=>um(sb.from('announcements').insert({id:x.id=x.id||uid(),title:x.title,body:x.body})),
   servico:async x=>{const t=x.tab==='addons'?'addons':'services',sv=t==='services';
-    if(x.o_que==='criar'){const l=await um(sb.from(t).select('id,sort'));await um(sb.from(t).insert({...x.row,id:slug(x.row.name)+'-'+Math.random().toString(36).slice(2,6),sort:Math.max(0,...(l||[]).map(v=>v.sort||0))+1,active:true,...(sv?{category:CATS[1],description:''}:{})}))}
+    if(x.o_que==='criar'){const l=await um(sb.from(t).select('id,sort'));x.id=x.id||slug(x.row.name)+'-'+Math.random().toString(36).slice(2,6);await um(sb.from(t).insert({...x.row,id:x.id,sort:Math.max(0,...(l||[]).map(v=>v.sort||0))+1,active:true,...(sv?{category:CATS[1],description:''}:{})}))}
     else if(x.o_que==='apagar')await um(sv?sb.rpc('admin_delete_service',{p_id:x.id}):sb.from(t).delete().eq('id',x.id));
-    else await um(sb.from(t).update(x.row).eq('id',x.id));
-    await loadCatalog()},
+    else await um(sb.from(t).update(x.row).eq('id',x.id))},
 };
+// o que falta depois de gravar; se isto falhar, o principal já está feito
+const PDD={
+  receber:async(x,p)=>{if(x.conclui)await um(sb.from('appointments').update({status:'done'}).eq('id',x.conclui).in('status',['booked'])).catch(e=>{console.warn('concluir',e);p.nota='O pagamento entrou, mas não consegui marcar o atendimento como concluído: diga para ela concluir na agenda.'})},
+  servico:()=>loadCatalog().catch(()=>{}),
+};
+// a internet caiu ou demorou na hora de gravar: olha no banco se ficou feito, em vez de adivinhar (repetir um pagamento ou um aviso seria pior)
+const igual=(a,b,k)=>/_at$/.test(k)?+new Date(a)===+new Date(b):typeof b==='number'?Number(a)===b:JSON.stringify(a??null)===JSON.stringify(b??null),
+  tem=(t,ids)=>um(sb.from(t).select('id').in('id',ids)).then(l=>l.length),ficou=(l,row)=>!!l[0]&&Object.keys(row).every(k=>igual(l[0][k],row[k],k));
+const PDC={
+  agendar:async x=>(await um(sb.from('appointments').select('client_id,guest_name').eq('professional_id',x.pro).eq('starts_at',iso(x.dia,t2m(x.hora))).eq('status','booked'))).some(a=>x.cli?a.client_id===x.cli:nrm(a.guest_name).trim()===nrm(x.nome).trim()),
+  mudar:async x=>ficou(await um(sb.from('appointments').select('*').eq('id',x.id)),x.row),
+  receber:async x=>await tem('payments',x.linhas.map(l=>l.id))>0,
+  apagar_pagamento:async x=>!await tem('payments',[x.id]),
+  bloquear:async x=>await tem('time_blocks',x.rows.map(r=>r.id))>0,
+  desbloquear:async x=>!await tem('time_blocks',x.ids),
+  aviso:async x=>await tem('announcements',[x.id])>0,
+  servico:async x=>{const l=await um(sb.from(x.tab==='addons'?'addons':'services').select('*').eq('id',x.id));return x.o_que==='criar'?!!l.length:x.o_que==='apagar'?!l.length||!!l[0].deleted_at:ficou(l,x.row)},
+};
+async function pdConfere(p){ // true: ficou feito; false: não ficou; null: a internet não voltou
+  for(let i=0,ate=Date.now()+180000;Date.now()<ate;i++){await wait(i?4000:1500);RO.corta=new AbortController();const to=setTimeout(()=>RO.corta&&RO.corta.abort(),8000);
+    try{return !!await PDC[p.tipo](p.x)}catch(e){if(!i)pdDiz(p,'SEM INTERNET','A internet caiu bem na hora. Assim que ela voltar eu confiro se ficou feito.',1)}finally{clearTimeout(to);RO.corta=null}}
+  return null}
+const pdDiz=(p,tit,m,ruim)=>PET.el.hidden?toast(m||'Feito!',ruim):bub(p.cartao.slice(1).join('\n')+(m?'\n'+m:''),[],tit); // fora do painel o balão não aparece: usa o aviso de baixo
 async function pdFaz(){
   const p=RO.pd;if(!p||!p.pronto||RO.faz)return;
   if(p.tipo==='whatsapp')return pdMostra(); // abrir outro aplicativo só com o toque dela
-  if(!PDF[p.tipo])return;RO.faz=true;clearTimeout(RO.pdT);roCala();bub(p.cartao.slice(1).join('\n'),[],'FAZENDO...');let erro=null;
-  try{await comTempo(PDF[p.tipo](p.x),20000)}catch(e){erro=e}
-  RO.faz=false;pdLimpa();for(const k in BUSY)delete BUSY[k];PBT=0;
-  const demora=erro&&erro.message==='tempo',m=erro?demora?'a internet demorou e não deu para saber se foi feito; ela precisa conferir na tela':/sem_conflito/.test(erro.message||'')?'esse horário já tem outra cliente':errMsg(erro):'';
+  if(!PDF[p.tipo])return;RO.faz=true;RO.prox=null;clearTimeout(RO.pdT);roCala();if(!PET.el.hidden)bub(p.cartao.slice(1).join('\n'),[],'FAZENDO...');let erro=null,ok=true;
+  const c=RO.corta=new AbortController(),to=setTimeout(()=>c.abort(),20000);
+  try{await comTempo(PDF[p.tipo](p.x),24000)}catch(e){erro=e;ok=false}
+  clearTimeout(to);RO.corta=null;
+  if(erro&&(erro.duvida||erro.message==='tempo')){roDiag('ordem '+p.tipo+' sem resposta');ok=await pdConfere(p).catch(()=>null);roDiag('conferi: '+ok);erro=ok?null:{message:ok===false?'A internet caiu bem na hora e não ficou gravado.':'A internet não voltou e não deu para saber se ficou feito. Confira na tela.'}}
+  if(ok&&PDD[p.tipo])await comTempo(Promise.resolve(PDD[p.tipo](p.x,p)),12000).catch(()=>{});
+  const q=RO.prox;RO.faz=false;RO.prox=null;pdLimpa();for(const k in BUSY)delete BUSY[k];PBT=0;
+  const m=erro?/sem_conflito/.test(erro.message||'')?'Esse horário já tem outra cliente.':errMsg(erro):'';
   pdTela(p);
   const oc=/sem_conflito|já tem (outra )?cliente|ocupado/i.test(m+(erro&&erro.message||''))&&(p.tipo==='agendar'||p.x.o_que==='remarcar'); // horário tomado: só falta outro horário
-  if(oc)pdPoe({...p,a:{...p.a,[p.tipo==='agendar'?'hora':'nova_hora']:''},pronto:false,falta:['hora'],aviso:'',diga:'Esse horário já tem outra cliente. Que horas você quer?'});
+  if(oc&&!q)pdPoe({...p,a:{...p.a,[p.tipo==='agendar'?'hora':'nova_hora']:''},pronto:false,falta:['hora'],aviso:'',diga:'Esse horário já tem outra cliente. Que horas você quer?'});
   if(erro){console.warn('ordem',p.tipo,erro);roDiag('ordem '+p.tipo+' falhou: '+String(erro.code||'')+' '+String(erro.message||'').slice(0,80));
-    if(!oc)bub(p.cartao.slice(1).join('\n')+'\n'+(demora?'A internet demorou. Confira na tela se ficou feito.':m[0].toUpperCase()+m.slice(1)),[],'NÃO DEU');
-    if(!await roConta('falhou',p,{erro:m}))bubHide(9000);return}
-  toast('Feito!');bub(p.cartao.slice(1).join('\n'),[],'✓ FEITO');roGuarda('pode fazer','(feito: '+p.cartao.join(', ')+')',1);
-  const nota=p.tipo==='mudar'&&p.x.tem&&/cancelar|remarcar/.test(p.x.o_que)?'O aplicativo não avisa a cliente sozinho: ofereça preparar um WhatsApp para ela.':'';
-  if(!await roConta('feito',p,nota?{nota}:{}))bubHide(5000);
+    if(!oc||q||PET.el.hidden)pdDiz(p,ok===null?'NÃO SEI SE DEU':'NÃO DEU',m[0].toUpperCase()+m.slice(1),1);
+    if(ok===null)return q&&pdPoe(q);if(!await roConta('falhou',p,{erro:m}))bubHide(9000);if(q)pdPoe(q);return}
+  toast('Feito!');roGuarda('pode fazer','(feito: '+p.cartao.join(', ')+')',1);if(q)return pdPoe(q); // já veio outro pedido: mostra ele, sem falar por cima
+  pdDiz(p,'✓ FEITO');
+  const nota=p.nota||(p.tipo==='mudar'&&p.x.tem&&/cancelar|remarcar/.test(p.x.o_que)?'O aplicativo não avisa a cliente sozinho: ofereça preparar um WhatsApp para ela.':'');
+  if(!await roConta('feito',p,nota?{nota}:{}))bubHide(p.nota?12000:5000);
 }
 // mostra na tela o que mudou
 function pdTela(p){
@@ -2525,9 +2580,10 @@ function micPausa(t){micSurda();roCala();micAviso(t)}
 async function petTap(){
   VOZ.ok=true;if(PET.tour)return;if(!micOn())return aiSheet();roCala();petFreeze();
   if(micPaused()){sessionStorage.removeItem('rn_pausa');micLiga(true);VK.ult=Date.now()}
-  if(!MIC.on){bub('Ligando o microfone...');MIC.want=true;await micStart(1);if(!MIC.on)return;bub('')}
-  else if(!ctxOk()){await comTempo(VK.ctx.resume(),1200).catch(()=>{});if(!ctxOk())await micRefaz('toque')}
-  MIC.surdo=false;RO.toque=RO.fim=Date.now();petLook();if(RO.pd)return pdMostra();
+  if(MIC.on&&!ctxOk())await comTempo(VK.ctx.resume(),1200).catch(()=>{});
+  if(!micBom()){bub('Ligando o microfone...');MIC.want=true;if(MIC.on)await micRefaz('toque');else await micStart(1);if(!MIC.on)return; // o aviso do que houve já está no balão
+    if(!micBom()){MIC.surdo=true;petLook();return bub('Outro aplicativo está usando o microfone. Quando ele soltar, toque em mim de novo.',[{t:'⌨️ Escrever',ghost:1,f:()=>{bub('');aiSheet()}}])}}
+  MIC.nr=0;MIC.surdo=false;RO.calma=0;RO.toque=RO.fim=Date.now();petLook();if(RO.pd)return pdMostra();
   bub('Pode falar!',[{t:'⌨️ Escrever',ghost:1,f:()=>{bub('');aiSheet()}},{t:'Pausar microfone',ghost:1,f:micPausa}]);bubHide(9000);petRoam();
 }
 function guiaLocal(t){const n=nrm(t);
@@ -2612,10 +2668,10 @@ function tourEnd(stop){ // stop: true = ela parou; 2 = em silêncio (vai fazer o
 function petSync(){
   petMake();
   if(!(cur()==='painel'&&!!PF?.is_admin&&!document.hidden)){
-    if(!PET.el.hidden){PET.el.hidden=true;clearTimeout(PET.t);if(PET.tour)tourEnd(2);roCala();PET.bub.hidden=true;if(PET.wl){PET.wl.release().catch(()=>{});PET.wl=null}}
+    if(!PET.el.hidden){PET.el.hidden=true;clearTimeout(PET.t);if(PET.tour)tourEnd(2);roCala();if(RO.pd)RO.frio=1;PET.bub.hidden=true;if(PET.wl){PET.wl.release().catch(()=>{});PET.wl=null}}
     if(MIC.want)micSolta();return}
   if(!PET.el.hidden){if(!MIC.want||!MIC.on)micVolta();return}
-  PET.el.hidden=false;PET.uso=Date.now();petPlace(0);petRoam();petLook();
+  PET.el.hidden=false;PET.uso=Date.now();petPlace(0);petRoam();petLook();if(RO.pd)pdMostra(); // o pedido continua esperando: mostra de novo
   const d=key(today())+'c',novo=localStorage.getItem('rn_intro')!==d; // uma vez por dia ela dá bom dia e conta o que importa no dia
   const oi=()=>{if(RO.pd||PET.tour||PET.talking||RO.toca||RO.voo.length||MIC.neg||PET.el.hidden)return;if(!micOn())return bubHide(5000);
     bub(MIC.on?(micPaused()?'Microfone pausado. Toque em mim para eu voltar a ouvir.':'Estou ouvindo. É só falar comigo!'):'Toque em mim para eu começar a ouvir.');bubHide(6000)};
