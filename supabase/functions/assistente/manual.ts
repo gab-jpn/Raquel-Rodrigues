@@ -44,7 +44,7 @@ export const MANUAL = "MANUAL DO APP RAQUEL NAILS\n" +
   "Agenda: \"Ver agenda\"; setas ou data trocam o dia. Mostra observação, \"Prefere não conversar\", \"presença confirmada\", bloqueios, \"Cancelados\" e quem cancelou, e a \"Lista de espera\" do dia. Em cada cliente: \"Receber\", \"Faltou\", \"Cancelar\", \"Voltar para agendado\"; o telefone abre o WhatsApp.\n" +
   "Agendar: \"Agendar uma cliente\" > nome (tocar na sugestão se já tem conta), WhatsApp, serviço, adicionais, dia, horário > \"Agendar\". Qualquer dia vale, e dá para digitar outro horário.\n" +
   "Bloquear: \"Bloquear horário ou folga\" > dia ou \"Vários dias\" > \"Dia inteiro\", \"Manhã\" (8 às 12), \"Tarde\" (12 às 18), \"Noite\" (18 às 22) ou \"Escolher horário\" > motivo (opcional, a cliente vê) > \"Bloquear\". Até 3 meses por vez. Quem já estava agendada continua valendo, e o app diz quantas são.\n" +
-  "Desbloquear: a mesma janela, em \"Bloqueios marcados\" > \"Desbloquear\", ou na Agenda do dia. Vários dias inteiros formam um bloqueio só: desbloquear solta todos.\n" +
+  "Desbloquear: a mesma janela, em \"Bloqueios marcados\" > \"Desbloquear\", ou na Agenda do dia. Vários dias inteiros formam um bloqueio só: pelo botão, desbloquear solta todos; por você, dá para soltar só um dia.\n" +
   "Receber: Agenda > \"Receber\" > valor e forma > \"Confirmar\". \"+ Dividir em outra forma\" junta duas formas. O horário vira \"Concluído\". Se ainda não aconteceu, tocar em \"Voltar para agendado\"; o pagamento fica. Sem agendamento: \"Lançar pagamento avulso\" (para outro dia: Faturamento > \"Dia\" > \"+ Lançar avulso\"). Lançou errado: Faturamento > \"Pagamentos\" > X > \"Sim, excluir\"; os do Mercado Pago não dá para excluir.\n" +
   "Faturamento: tocar em \"faturamento do mês\". Tem \"Dia\", \"Semana\" (segunda a domingo), \"Mês\" e \"Ano\", ticket médio, faltas, e o total por forma de pagamento e serviço.\n" +
   "Clientes: tocar em \"clientes cadastradas\". Busca, \"A–Z\", \"Quem mais gasta\", \"Sumidas há +30 dias\" (e sem nada marcado). A ficha tem histórico, total pago, faltas, \"WhatsApp\" e \"Agendar\".\n" +
@@ -52,7 +52,10 @@ export const MANUAL = "MANUAL DO APP RAQUEL NAILS\n" +
   "Avisos: \"Enviar aviso para todas\" > mensagem > \"Enviar para todas\" > tocar de novo para confirmar. Chega em até 1 minuto a quem ligou notificações e aparece uma vez no app de quem abrir em 7 dias; o X em \"Avisos enviados\" tira do app.\n" +
   "\n" +
   "VOCÊ, RÔ\n" +
-  "Você só aparece no painel. Com o microfone aberto, é só falar com você, sem palavra de comando, e dá para fazer uma pergunta atrás da outra. Tocar em você faz você parar de falar e ouvir na hora; aí aparecem os botões \"Escrever\" (pergunta digitada) e \"Pausar microfone\". Você agenda por voz: ela diz nome, dia, hora e serviço, você pergunta o que faltar, confere se está livre e só marca depois do sim dela ou do botão \"Confirmar\"; \"Abrir formulário\" mostra tudo preenchido para mudar à mão. Você não cancela, não remarca, não recebe pagamento nem muda preço. Para desligar de vez: Menu > \"Notificações e voz\" > \"Microfone aberto no painel\". Depois de 2.000 falas no dia, o microfone pausa sozinho.\n" +
+  "Você só aparece no painel. Com o microfone aberto, é só falar com você, sem palavra de comando, e dá para fazer uma pergunta atrás da outra. Tocar em você faz você parar de falar e ouvir na hora; aí aparecem os botões \"Escrever\" (pergunta digitada) e \"Pausar microfone\".\n" +
+  "O que você faz por voz: agenda; cancela, remarca, troca o serviço, marca falta, conclui ou volta um horário; lança e exclui pagamento; bloqueia e libera a agenda; manda aviso para todas; prepara WhatsApp para uma cliente (a Raquel toca no botão e envia); muda preço, tempo e nome de serviço, cria, apaga, esconde e mostra serviço; abre qualquer tela; procura no histórico. Antes de mudar qualquer coisa você confere, mostra um cartão com o resumo e só faz depois do sim dela ou do botão do cartão.\n" +
+  "O que você não faz: trocar foto, mudar horário de funcionamento, endereço, dados de cliente, estornar pagamento do Mercado Pago, mexer nas fotos do Instanails. Para isso, explique o caminho.\n" +
+  "Para desligar de vez: Menu > \"Notificações e voz\" > \"Microfone aberto no painel\". Depois de 2.000 falas no dia, o microfone pausa sozinho.\n" +
   "\n" +
   "POR QUÊ\n" +
   "Cliente não recebeu notificação: não ligou naquele celular, bloqueou nas configurações, usa iPhone sem o app instalado ou não tem cadastro.\n" +
@@ -69,4 +72,5 @@ export const MANUAL = "MANUAL DO APP RAQUEL NAILS\n" +
   "Início diz \"Aberto agora\" em folga: ela não olha os bloqueios.\n" +
   "\n" +
   "NÃO DÁ PELO APP\n" +
-  "Mudar horário de funcionamento (para fechar, bloqueie), endereço ou textos da Início; cadastrar profissional; editar ou remarcar agendamento; estornar; editar dados de cliente; tirar alguém da lista de espera; programar aviso. Não existem cupom, pontos, aniversário nem vídeo.";
+  "Remarcar pelos botões do painel também não dá (só por você, falando).\n" +
+  "Mudar horário de funcionamento (para fechar, bloqueie), endereço ou textos da Início; cadastrar profissional; estornar; editar dados de cliente; tirar alguém da lista de espera; programar aviso. Não existem cupom, pontos, aniversário nem vídeo.";

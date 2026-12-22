@@ -9,8 +9,7 @@ const confere = async (s: string, hash: string) => hex(await crypto.subtle.diges
 export const bancada = (hash: string) => async (req: Request): Promise<Response> => {
   const x = req.headers.get("x-teste") || "";
   if (x.length > 20) return await confere(x, hash) ? ponte(await req.json()) : new Response("não encontrado", { status: 404 });
-  // deno-lint-ignore no-explicit-any
-  const d = dadosTeste(noDia as any) as any;
+  const d = dadosTeste(noDia);
   return await servir({
     entrar: async (auth) => (await confere(auth.replace("Bearer ", ""), hash) ? { d } : { erro: new Response("não encontrado", { status: 404 }) }),
     semVoz: () => x === "planob",
