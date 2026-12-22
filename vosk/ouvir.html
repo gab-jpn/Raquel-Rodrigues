@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self'">
+<title>Reconhecedor do robô</title></head><body>
+<script>
+// Página escondida do painel (iPhone/iPad): roda o reconhecedor de voz Vosk no próprio aparelho, só para a palavra "robô".
+// Recebe o som do microfone já capturado pela página principal e avisa quando ouvir "robô". Fica separada para
+// que a regra de segurança mais solta que o Vosk precisa valha só aqui, e não no site inteiro.
+const O=location.origin,say=m=>parent.postMessage(m,O);let rec=null,last=0,loading=null;
+async function blob(path,type){const c=await caches.open('raquel-vosk-v1');let r=await c.match(path);
+  if(!r){const f=await fetch(path,{cache:'no-store'});if(!f.ok)throw new Error('baixar '+path);await c.put(path,f.clone());r=f}
+  return URL.createObjectURL(new Blob([await r.arrayBuffer()],{type}))}
+function load(sr){if(loading)return loading;loading=(async()=>{
+  const cached=!!(await caches.open('raquel-vosk-v1').then(c=>c.match('pt.tar.gz')));say({st:cached?'carregando':'baixando'});
+  const u=await blob('vosk.js','text/javascript');await new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+  const m=await Vosk.createModel(await blob('pt.tar.gz','application/gzip'));
+  rec=new m.KaldiRecognizer(sr,JSON.stringify(['robô','[unk]']));
+  const hit=t=>{if(/rob[oô]/.test(t||'')&&Date.now()-last>2500){last=Date.now();say({robo:1})}};
+  rec.on('partialresult',x=>hit(x.result&&x.result.partial));rec.on('result',x=>hit(x.result&&x.result.text));
+  say({st:'pronto',primeira:!cached})})();loading.catch(e=>{loading=null;say({st:'erro',msg:String(e&&e.message||e)})});return loading}
+addEventListener('message',e=>{if(e.origin!==O)return;const d=e.data||{};
+  if(d.start)load(d.sr);
+  else if(d.pcm&&rec){try{rec.acceptWaveformFloat(d.pcm,d.sr)}catch(x){}}});
+say({st:'aberto'});
+</script></body></html>

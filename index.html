@@ -1777,6 +1777,7 @@ const VOZ={
     try{const a=VOZ.el();a.pause();a.muted=false;a.volume=1;a.src='voz/'+k+'.mp3';const p=a.play();if(p&&p.catch)p.catch(()=>{});return true}catch(e){return false}}
 };
 (()=>{const unlock=()=>{if(VOZ.ok)return;VOZ.ok=true;try{const a=VOZ.el();a.src='voz/aviso.mp3';a.muted=true;const p=a.play();if(p&&p.then)p.then(()=>{a.pause();a.currentTime=0;a.muted=false}).catch(()=>{a.muted=false})}catch(e){}};
+  addEventListener('pointerdown',()=>{try{if(typeof VK!=='undefined'&&VK.ctx&&VK.ctx.state!=='running')VK.ctx.resume()}catch(e){}},{capture:true});
   addEventListener('pointerdown',unlock,{capture:true});addEventListener('keydown',unlock,{capture:true});})();
 function vozCard(title,text,voz){
   const d=document.createElement('div');d.className='vozc';
@@ -1994,9 +1995,9 @@ function notifSheet(){
    <p class="meta" style="font-size:15px;margin:0 0 12px"><b>${msg}</b></p>
    ${st==='default'||st==='granted'?`<button class="cta" id="nOn" style="width:100%;margin:0">${st==='granted'?'Atualizar este celular':'Ligar notificações'}</button>`:st==='ios'?'<button class="cta" id="nInst" style="width:100%;margin:0">Ver como instalar</button>':''}
    <label class="opt" style="display:flex;align-items:center;justify-content:space-between;margin:14px 0 0;cursor:pointer"><span>🔊 Falar os avisos em voz alta</span><input type="checkbox" id="nVoz" ${VOZ.on()?'checked':''} style="width:22px;height:22px;accent-color:var(--pink)"></label>
-   ${adm&&SRc&&!isIOS()?`<label class="opt" style="display:flex;align-items:center;justify-content:space-between;margin:14px 0 0;cursor:pointer"><span>🤖 Robô escuta quando eu digo "robô" (com o painel aberto)</span><input type="checkbox" id="nRobo" ${roboOn()?'checked':''} style="width:22px;height:22px;accent-color:var(--pink);flex:none;margin-left:10px"></label>`:''}
+   ${adm&&(isIOS()||SRc)?`<label class="opt" style="display:flex;align-items:center;justify-content:space-between;margin:14px 0 0;cursor:pointer"><span>🤖 Robô escuta quando eu digo "robô" (com o painel aberto)</span><input type="checkbox" id="nRobo" ${(isIOS()?iosWake():roboOn())?'checked':''} style="width:22px;height:22px;accent-color:var(--pink);flex:none;margin-left:10px"></label>`:''}
    <button class="cta ghost" id="nTest" style="width:100%;margin:10px 0 0">Testar a voz</button>`);
-  if($('#nRobo'))$('#nRobo').onchange=e=>{localStorage.setItem('rn_robo',e.target.checked?'1':'0');WK.denied=false;if(!e.target.checked)wakeStop();else wakeGo()};
+  if($('#nRobo'))$('#nRobo').onchange=e=>{localStorage.setItem('rn_robo',e.target.checked?'1':'0');WK.denied=false;if(!e.target.checked){wakeStop();vkStop()}else{wakeGo();vkStart()}};
   if($('#nOn'))$('#nOn').onclick=async()=>{const p=askNotify();const r=await p;if(r!=='granted')return toast('As notificações foram bloqueadas. Libere nas configurações do celular.',1);
     try{await savePush();toast('Pronto! Notificações ligadas.');closeSheet()}catch(e){toast(errMsg(e),1)}};
   if($('#nInst'))$('#nInst').onclick=()=>installApp();
@@ -2279,6 +2280,7 @@ function rSay(k,text){
 // ----- ouvir -----
 function petListen(){
   if(PET.busy)return;
+  if(isIOS()&&VK.on&&VK.stream)return vkWake();
   if(!SRc||isIOS())return petRecord();
   wakeStop(true);petFreeze();clearTimeout(PET.t);PET.busy=true;PET.el.classList.add('listen');
   const r=new SRc();r.lang='pt-BR';r.interimResults=true;r.maxAlternatives=1;let fin='',last='';
@@ -2310,7 +2312,59 @@ function petRecord(){
     bub('Ouvindo... pode falar. Quando terminar, é só parar de falar.',[{t:'⌨️ Escrever',ghost:1,f:()=>{mr.onstop=null;try{mr.stop()}catch(e){}clearInterval(iv);stream.getTracks().forEach(t=>t.stop());PET.rec=null;PET.busy=false;PET.el.classList.remove('listen');bub('');aiSheet(true)}}]);
   }).catch(()=>{PET.busy=false;bub('Preciso do microfone para te ouvir. Toque em Permitir quando o aparelho perguntar, ou use Escrever.',[{t:'⌨️ Escrever',f:()=>{bub('');aiSheet(true)}}]);bubHide(9000)});
 }
-// "robô" sempre escutando enquanto o painel está aberto na tela (só se ela ligar)
+// iPhone/iPad: o aparelho não tem o reconhecimento de voz do Android. Então um reconhecedor que roda
+// no próprio aparelho (Vosk, sem internet, sem gastar limite) fica esperando só a palavra "robô".
+// Ouviu "robô": grava o que vem depois e manda para a IA. Baixa o modelo uma vez e guarda no aparelho.
+const VK={on:false,model:null,ctx:null,stream:null,node:null,src:null,rec:null,loading:null,cmd:false,last:0};
+const iosWake=()=>isIOS()&&!!window.WebAssembly&&!!navigator.mediaDevices&&localStorage.getItem('rn_robo')!=='0';
+function vkFrame(){
+  if(VK.frame)return VK.frame;const f=document.createElement('iframe');f.src='vosk/ouvir.html';f.title='Reconhecedor do robô';f.setAttribute('aria-hidden','true');
+  f.style.cssText='position:fixed;width:1px;height:1px;left:-10px;top:-10px;border:0;opacity:0;pointer-events:none';document.body.appendChild(f);VK.frame=f;
+  VK.ready=new Promise(r=>{VK.onOpen=r});return f}
+addEventListener('message',e=>{if(e.origin!==location.origin||!VK.frame||e.source!==VK.frame.contentWindow)return;const d=e.data||{};
+  if(d.st==='aberto')VK.onOpen&&VK.onOpen();
+  else if(d.st==='baixando')bub('Estou aprendendo a te ouvir... isso só acontece na primeira vez (pode levar um minutinho).');
+  else if(d.st==='pronto'){VK.ok=true;if(d.primeira){bub('Pronto! Agora é só dizer robô e a pergunta.');bubHide(4000)}}
+  else if(d.st==='erro'){console.warn('robô ipad',d.msg);bub('Não consegui ligar o "robô" agora. Toque em mim para falar.');bubHide(6000)}
+  else if(d.robo&&VK.on)vkWake()});
+async function vkStart(){
+  if(VK.on||!WK.want||!iosWake()||document.hidden)return;VK.on=true;
+  try{
+    const live=VK.stream&&VK.stream.getAudioTracks().some(t=>t.readyState==='live');
+    if(!live)VK.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}});
+    if(!VK.on)return vkStop();
+    if(!VK.ctx)VK.ctx=new (window.AudioContext||window.webkitAudioContext)();
+    VK.ctx.resume&&VK.ctx.resume().catch(()=>{});
+    vkFrame();await VK.ready;const w=VK.frame.contentWindow,sr=VK.ctx.sampleRate;w.postMessage({start:1,sr},location.origin);
+    const node=VK.ctx.createScriptProcessor(4096,1,1);VK.node=node;
+    node.onaudioprocess=e=>{if(!VK.ok||VK.cmd||PET.talking||PET.busy||PET.tour)return;const a=new Float32Array(e.inputBuffer.getChannelData(0));w.postMessage({pcm:a,sr},location.origin,[a.buffer])};
+    VK.src=VK.ctx.createMediaStreamSource(VK.stream);VK.src.connect(node);node.connect(VK.ctx.destination);
+  }catch(e){VK.on=false;console.warn('robô ipad',e);
+    if(e&&e.name==='NotAllowedError')bub('Para eu te ouvir quando você disser robô, permita o microfone. Ou é só tocar em mim.',[{t:'Permitir',f:()=>{bub('');vkStart()}}]);
+    else{bub('Não consegui ligar o "robô" agora. Toque em mim para falar.');bubHide(6000)}}
+}
+function vkStop(){VK.on=false;try{VK.src&&VK.src.disconnect()}catch(e){}try{VK.node&&VK.node.disconnect()}catch(e){}
+  VK.node=VK.src=null;
+  if(VK.stream){VK.stream.getTracks().forEach(t=>t.stop());VK.stream=null}}
+// ouviu "robô": grava a pergunta até ela parar de falar e manda para a IA (que transcreve e responde)
+function vkWake(){
+  if(VK.cmd||PET.busy||PET.tour||!VK.stream)return;VK.cmd=true;petFreeze();clearTimeout(PET.t);PET.el.classList.add('listen');
+  bub('Oi! Pode falar...');
+  const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+  let mr;try{mr=new MediaRecorder(VK.stream,mt?{mimeType:mt}:{})}catch(e){VK.cmd=false;return}
+  const ch=[],an=VK.ctx.createAnalyser();an.fftSize=512;try{VK.src.connect(an)}catch(e){}
+  const buf=new Uint8Array(an.fftSize),t0=Date.now();let spoke=Date.now(),loud=0;
+  const iv=setInterval(()=>{an.getByteTimeDomainData(buf);let m=0;for(const v of buf)m=Math.max(m,Math.abs(v-128));
+    if(m>16){spoke=Date.now();loud++}
+    if((loud>3&&Date.now()-spoke>1400)||(!loud&&Date.now()-t0>6000)||Date.now()-t0>15000)try{mr.stop()}catch(e){}},120);
+  mr.ondataavailable=e=>e.data.size&&ch.push(e.data);
+  mr.onstop=()=>{clearInterval(iv);try{VK.src.disconnect(an)}catch(e){}VK.cmd=false;PET.el.classList.remove('listen');
+    const bl=new Blob(ch,{type:mr.mimeType||mt||'audio/mp4'});
+    if(!loud||bl.size<2500){rSay('repete',RF.repete).then(()=>{bubHide(3000);petRoam()});return}
+    const fr=new FileReader();fr.onload=()=>petAsk(null,{audio:String(fr.result).split(',')[1],mime:bl.type});fr.readAsDataURL(bl)};
+  mr.start();
+}
+// "robô" sempre escutando enquanto o painel está aberto na tela (Android, só se ela ligar)
 function wakeGo(){
   if(!SRc||!roboOn()||!WK.want||WK.r||WK.denied||PET.busy||PET.talking||PET.tour||document.hidden)return;
   const r=new SRc();WK.r=r;r.lang='pt-BR';r.continuous=true;r.interimResults=false;
@@ -2427,14 +2481,14 @@ function tourEnd(stop){
 function petSync(){
   petMake();
   const show=cur()==='painel'&&!!PF?.is_admin&&!document.hidden;
-  if(!show){PET.el.hidden=true;PET.bub.hidden=true;WK.want=false;wakeStop();clearTimeout(PET.t);if(PET.tour)tourEnd(true);return}
+  if(!show){PET.el.hidden=true;PET.bub.hidden=true;WK.want=false;wakeStop();vkStop();clearTimeout(PET.t);if(PET.tour)tourEnd(true);return}
   if(!PET.el.hidden&&WK.want)return;
   PET.el.hidden=false;WK.want=true;petPlace(0);petRoam();
   const d=key(today());
   const offer=()=>{if(!SRc||isIOS()||roboOn()||localStorage.getItem('rn_robo')==='0'){bubHide(5000);return}
     bub('Quer que eu fique escutando quando você disser "robô"? O celular vai pedir o microfone uma vez.',[{t:'Sim, ligar',f:()=>{localStorage.setItem('rn_robo','1');bub('Pronto! É só dizer robô e a pergunta.');bubHide(4000);wakeGo()}},{t:'Agora não',ghost:1,f:()=>{localStorage.setItem('rn_robo','0');bub('Tudo bem! É só tocar em mim quando precisar.');bubHide(4000)}}])};
-  if(localStorage.getItem('rn_intro')!==d){localStorage.setItem('rn_intro',d);setTimeout(()=>rSay('intro',RF.intro).then(offer),900)}
-  else wakeGo();
+  if(localStorage.getItem('rn_intro')!==d){localStorage.setItem('rn_intro',d);setTimeout(()=>rSay('intro',RF.intro).then(()=>{offer();vkStart()}),900)}
+  else{wakeGo();vkStart()}
 }
 document.addEventListener('visibilitychange',()=>{if(PET.el)petSync()});
 addEventListener('resize',()=>{if(PET.el&&!PET.el.hidden)petPlace(0)});
