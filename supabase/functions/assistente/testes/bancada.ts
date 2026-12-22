@@ -12,7 +12,7 @@ export const bancada = (hash: string) => async (req: Request): Promise<Response>
   const d = dadosTeste(noDia);
   return await servir({
     entrar: async (auth) => (await confere(auth.replace("Bearer ", ""), hash) ? { d } : { erro: new Response("não encontrado", { status: 404 }) }),
-    semVoz: () => x === "planob",
+    semVoz: () => x.includes("planob"), semTexto: () => x.includes("som"), // força os caminhos de reserva
   })(req);
 };
 
