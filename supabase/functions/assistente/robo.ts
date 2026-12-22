@@ -439,6 +439,11 @@ const semEco = (t: string, dela: string) => {
 };
 // contou que já fez: sem ter feito nada, não pode falar isso
 const FEZ = /\b(cancelei|desmarquei|marquei|agendei|anotei|remarquei|mudei|troquei|passei|confirmei|lancei|registrei|bloqueei|desbloqueei|liberei|apaguei|exclui|mandei|enviei|escondi|criei|abri)\b|^\s*(pronto|prontinho|feito)\b/;
+// ordem para mexer na agenda, no caixa ou nos serviços: isso tem que virar um pedido na tela, conversar não basta
+const INICIO = "(?:^|[.!?,;:]\\s*|\\b(?:ro|robo|por favor|favor|entao|agora|ja|ai|oi|ei|olha|e|me|quero|queria|gostaria de|preciso|precisa|vamos|vou|pode|poderia|consegue|tem como|da pra|da para|voce)\\s+)";
+const VERBO_ORDEM = "(?:agende|agendar|agenda(?!\\s+(?:de|da|do|das|dos|hoje|amanha|esta|ta|cheia|vazia|livre|toda)\\b)|marque|marcar|marca(?!\\s+(?:de|da|do)\\b)|desmarc\\w+|desmarqu\\w+|cancel(?:a|e|ar)|remarc(?:a|ar)|remarque|encaix(?:a|e|ar)|desbloque\\w+|bloque(?:ia|ie|ar)|liber(?:a|e|ar)|lanc(?:a|e|ar)|registr(?:a|e|ar)|anot(?:a|e|ar)|mud(?:a|e|ar)|troc(?:a|ar)|troque|pass(?:a|e|ar)|adi(?:a|e|ar)|antecip(?:a|e|ar)|aument(?:a|e|ar)|diminu(?:i|a|ir)|apag(?:a|ar|ue)|exclu(?:i|a|ir)|remov(?:e|a|er)|escond(?:e|a|er)|cri(?:a|e|ar)|cadastr(?:a|e|ar)|adicion(?:a|e|ar)|mand(?:a|e|ar)|envi(?:a|e|ar)|avis(?:a|e|ar)|receb(?:e|a|er))";
+const MANDA = new RegExp(INICIO + VERBO_ORDEM + "\\b"), FATO = /\b(faltou|nao (veio|apareceu)|pagou|acertou|recebi|nao vou (trabalhar|atender|abrir)|vou folgar)\b/;
+const mandou = (t: string) => { const x = semAcento(t).trim(); return !/^(e )?(como|quem|quant|qual|quais|onde|por que|porque)/.test(x) && (MANDA.test(x) || (FATO.test(x) && !t.includes("?"))); };
 const VOCE = /\bvoces?\b/, NAO_VALE = /^(outra coisa|conversa|corrigiu)$/; // "você" costuma ser com outra pessoa: confere
 const NOME = /\b(ro|robo|robozinho|assistente)\b/; // chamou por ela
 // palavras que ajudam a transcrever certo: as clientes, os serviços e o nome dela
@@ -644,11 +649,12 @@ export const servir = (cfg: { entrar?: (auth: string, comDados: boolean) => Prom
         return await eraComigo(key, ouvi ? { text: `Fala: "${ouvi}"` } : audio, p.extra) ?? (!!pend || (p.atento && seg < 4));
       };
       // Enquanto se confere para quem foi a fala, o que o modelo ao vivo já respondeu espera aqui: só sai se for mesmo para ela.
+      let segura = false; // ela deu uma ordem: a conversa do modelo ao vivo só sai se vier o pedido junto
       let preso: { k: string; f: () => void }[] | null = null, viu: (e: Ev | null) => void = () => {}, segue: (e: Entrada) => void = () => {};
       const primeiro = new Promise<Ev | null>((ok) => { viu = ok; }), entra = new Promise<Entrada>((ok) => { segue = ok; }), fora = { ...out };
       const passa = (k: string, f: () => void) => { if (preso) preso.push({ k, f }); else f(); }, solta = () => { const l = preso || []; preso = null; for (const x of l) x.f(); };
       out.som = (b) => { viu(null); passa("som", () => { tSom ||= ms(); fora.som!(b); }); }; out.texto = (x) => passa("texto", () => fora.texto!(x));
-      out.ev = (e) => { if (!pode) return; if (preso && e.t === "pedido") preso = preso.filter((x) => x.k === "ev"); viu(e); passa("ev", () => { if (e.t !== "confirma" || !NAO_VALE.test(vale)) fora.ev!(e); }); }; // aparelho com versão antiga recebe tudo no fim
+      out.ev = (e) => { if (!pode) return; if (preso && e.t === "pedido") preso = preso.filter((x) => x.k === "ev"); viu(e); passa("ev", () => { if (e.t !== "confirma" || !NAO_VALE.test(vale)) fora.ev!(e); }); if (segura) { segura = false; solta(); } }; // aparelho com versão antiga recebe tudo no fim
       const abre = () => vindo ||= vivo(entra, out, { duvida, sinal: corta.signal, manual: true });
 
       // 1. o que foi dito. No meio de uma conversa, o modelo ao vivo já vai abrindo enquanto isso
@@ -674,7 +680,8 @@ export const servir = (cfg: { entrar?: (auth: string, comDados: boolean) => Prom
         if (palavras(t!).length < 2) return quieta("palavra solta");
         const s = await eraComigo(key, parte, ""); if (s === false) return quieta("conversa"); certeza = !!s;
       }
-      if (doPedido || (incerta && p.atento)) preso = [];
+      const ordem = pode && !!t && mandou(t); segura = ordem && !pend;
+      if (doPedido || (incerta && p.atento) || segura) preso = [];
       segue(t ? { texto: t } : w); abre().then(() => viu(null), () => viu(null));
       if (pend && !doPedido && !t) vale = "outra coisa"; // fala comprida que ninguém transcreveu não é um sim
       if (doPedido) {
@@ -688,9 +695,10 @@ export const servir = (cfg: { entrar?: (auth: string, comDados: boolean) => Prom
           const pd = await pedido(d, ordemDo(String(pend!.tipo)), a, pend, ouvi), e = await espera(), mudou = e?.t === "pedido" && JSON.stringify(e.pd.a) !== JSON.stringify(pend!.a);
           if (!mudou || (!t && seg <= 3.5 && JSON.stringify(e!.pd.a) !== JSON.stringify(pd.a))) return await le(pd.tipo, pd);
         } else if (vale === "desistiu" && (await espera())?.t !== "desiste") return await direto("desiste", [{ t: "desiste" }], curta("desistiu"));
-        if (vale || !falta) solta();
-      } else if (preso) { const s = await eraComigo(key, parte, p.extra); if (s === false) return quieta("conversa"); certeza = !!s; solta(); }
-      if (preso) { // não deu para conferir o que ela respondeu ao pedido: espera o modelo ao vivo terminar
+        if (vale === "outra coisa" && ordem && !(preso || []).some((x) => x.k === "ev")) segura = true; // no meio de um pedido, mandou fazer outra coisa
+        else if (vale || !falta) solta();
+      } else if (preso && incerta) { const s = await eraComigo(key, parte, p.extra); if (s === false) return quieta("conversa"); certeza = !!s; if (!segura) solta(); }
+      if (preso && !segura) { // não deu para conferir o que ela respondeu ao pedido: espera o modelo ao vivo terminar
         const r = await vindo!; if (r?.ok && r.evs.every((e) => e.t === "confirma") && curto && simClaro(ouvi || r.ouviu, pend!, eco)) return await aceitou(); // vale um "sim" bem claro
         if (r?.ok && !r.evs.length && FEZ.test(semAcento(r.disse))) return await le("leu o pedido de novo", denovo().pd); // ia contar que fez sem ter feito
       }
@@ -701,7 +709,12 @@ export const servir = (cfg: { entrar?: (auth: string, comDados: boolean) => Prom
         modelo = r.modelo; if (r.duvidou) nota += " (segunda opinião)"; const guia = r.evs.find((e) => e.t === "guia");
         if ((negou && !r.evs.length && (preso || toque || vale === "corrigiu")) || (soConfirma && (vale === "corrigiu" || (!vale && !ouvi)))) return await le("leu o pedido de novo", denovo().pd); // entendeu um sim, mas ninguém conferiu: melhor repetir
         if (r.quieta || (negou && !r.evs.length) || (soConfirma && NAO_VALE.test(vale))) return quieta("não era com ela");
-        ouvi ||= r.ouviu; solta();
+        ouvi ||= r.ouviu;
+        if (segura && !r.evs.length) { // mandou fazer e o modelo ao vivo só conversou: o outro modelo prepara o pedido
+          segura = false; const o = await planoB([{ text: ouvi }]).catch(() => null);
+          if (o?.evs.length && !sinal.aborted) { preso = null; modelo = o.modelo; nota += " (só tinha conversado)"; for (const e of o.evs) manda(e); if (o.resposta) { manda({ t: "texto", x: o.resposta }); await voz(o.resposta); } manda({ t: "fim", ouviu: ouvi, texto: o.resposta }); return linha(conta(o.evs)); }
+        }
+        solta();
         if (!pode && guia) { manda({ ...guia, ouviu: ouvi }); return linha("guia " + guia.guia); }
         const ult = r.evs[r.evs.length - 1]?.t === "confirma"; let dito = r.disse || (ult ? "" : r.diga);
         if (r.mudo && r.diga && !ult) { nota += " (outra voz)"; manda({ t: "texto", x: r.diga }); await voz(r.diga); }
@@ -740,6 +753,7 @@ export const servir = (cfg: { entrar?: (auth: string, comDados: boolean) => Prom
     };
     const escreve = () => texto ? planoB([{ text: texto }]) : planoB([{ inlineData: { mimeType: (body.mime || "audio/webm").split(";")[0], data: body.audio } }, { text: POR_AUDIO }], true);
     const o = await escada(ent ? [aoVivoPrimeiro, escreve] : [escreve], 4500); corta.abort();
+    if (pode && texto && !o.evs.length && !negou && mandou(texto)) { const b = await planoB([{ text: texto }]).catch(() => null); if (b?.evs.length) { Object.assign(o, b); audio = null; } } // mandou fazer e só veio conversa
     if (negou && !o.evs.length) return await le(denovo()); // parecia um sim, mas veio com outra coisa junto: lê o pedido de novo
     const guia = o.evs.find((e) => e.t === "guia"); if (guia && !pode) o.resposta = "Claro, vou te mostrar!";
     if (!audio && o.resposta && !guia && body.voz !== false) audio = await falar(key, o.resposta);

@@ -2388,7 +2388,7 @@ function bloco(b,e){ // b = ~20 ms de som, e = volume
   if(!MIC.sp){
     MIC.ring.push(b);if(MIC.ring.length*dt>.55)MIC.ring.shift();
     MIC.q=(MIC.q<<1|(e>on?1:0))&31;let c=0;for(let k=MIC.q;k;k>>=1)c+=k&1;
-    if(c>2){if(fal){if(MIC.he.length<60)MIC.e1=0;MIC.he=MIC.he.slice(0,-5)}MIC.sp=true;MIC.conf=false;MIC.sob=fal;MIC.fr=MIC.ring;MIC.ring=[];MIC.hs=[];MIC.voz=c;MIC.sil=0;MIC.niv=e;MIC.on0=Math.max(on*.6,MIC.ra*(MIC.rk-.15));MIC.t0=Date.now();MIC.qf=0}
+    if(c>2){if(fal){if(MIC.he.length<60)MIC.e1=0;MIC.he=MIC.he.slice(0,-5)}MIC.sp=true;MIC.conf=false;MIC.sob=fal;MIC.fr=MIC.ring;MIC.ring=[];MIC.hs=[];MIC.voz=c;MIC.sil=0;MIC.niv=e;MIC.on0=Math.max(on*.6,MIC.ra*(MIC.rk-.15));MIC.t0=Date.now();MIC.qf=MIC.fd?0:-1}
     return}
   MIC.fr.push(b);if(fal){MIC.sob=true;if(SOM.em>.008)MIC.hs.push(e/SOM.em)}MIC.niv=Math.max(MIC.niv*.997,e);const s=MIC.fr.length*dt;
   // alguém bem mais perto começou a falar por cima da conversa de fundo: a frase começa aqui
@@ -2545,8 +2545,8 @@ const PDC={
   servico:async x=>{const l=await um(sb.from(x.tab==='addons'?'addons':'services').select('*').eq('id',x.id));return x.o_que==='criar'?!!l.length:x.o_que==='apagar'?!l.length||!!l[0].deleted_at:ficou(l,x.row)},
 };
 async function pdConfere(p){ // true: ficou feito; false: não ficou; null: a internet não voltou
-  for(let i=0,ate=Date.now()+180000;Date.now()<ate;i++){await wait(i?4000:1500);RO.corta=new AbortController();const to=setTimeout(()=>RO.corta&&RO.corta.abort(),8000);
-    try{return !!await PDC[p.tipo](p.x)}catch(e){if(!i)pdDiz(p,'SEM INTERNET','A internet caiu bem na hora. Assim que ela voltar eu confiro se ficou feito.',1)}finally{clearTimeout(to);RO.corta=null}}
+  for(let i=0,nao=0,ate=Date.now()+180000;Date.now()<ate;i++){await wait(i?4000:1500);RO.corta=new AbortController();const to=setTimeout(()=>RO.corta&&RO.corta.abort(),8000);
+    try{if(await PDC[p.tipo](p.x))return true;if(++nao>1)return false}catch(e){nao=0;if(!i)pdDiz(p,'SEM INTERNET','A internet caiu bem na hora. Assim que ela voltar eu confiro se ficou feito.',1)}finally{clearTimeout(to);RO.corta=null}}
   return null}
 const pdDiz=(p,tit,m,ruim)=>PET.el.hidden?toast(m||'Feito!',ruim):bub(p.cartao.slice(1).join('\n')+(m?'\n'+m:''),[],tit); // fora do painel o balão não aparece: usa o aviso de baixo
 async function pdFaz(){
