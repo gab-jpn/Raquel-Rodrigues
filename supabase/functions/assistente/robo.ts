@@ -141,7 +141,7 @@ function aoVivo(key: string, modelo: string, sis: string, enviar: unknown[] | Pr
         if (u.ev) { r.evs.push(u.ev); out.ev?.(u.ev); } if (u.diga) r.diga = u.diga; if (u.fim) acaba = true;
         l.push({ id: f.id, name: f.name, response: u.resp || {} });
       }
-      if (acaba) return fim(true); responde(l, 5000);
+      if (acaba) return fim(true); responde(l, r.evs.length ? 2800 : 5000); // com o pedido pronto, não precisa esperar tanto pela voz deste modelo
     };
     ws.onmessage = (e) => {
       if (acabou) return;
@@ -365,39 +365,50 @@ const usarDe = (d: Dados, pend: Partial<Pd> | null, pode: boolean) => async (nom
   return { resp: { erro: "função desconhecida" } };
 };
 
-// ---------- segunda opinião: "será que era comigo?" ----------
-// Só é usada quando o modelo ao vivo decidiu ficar quieto. Ouve de novo a fala, com um modelo de texto, que erra menos nisso.
+// ---------- juiz: para quem foi a fala, e o que ela respondeu a um pedido ----------
+// Recebe a fala já escrita e só classifica, sem falar. Modelos ao vivo respondem em meio segundo e quase nunca estão cheios.
 const JUIZ = `O microfone de um estúdio de unhas fica sempre aberto. A dona, Raquel, tem uma assistente de voz, a Rô, que responde sobre agenda, clientes, horários livres, serviços, preços, dinheiro e o aplicativo, e que faz coisas no site quando ela manda. O mesmo microfone pega a Raquel conversando com clientes, telefone, música e TV.
 Diga para quem é a fala.
 "assistente": pergunta sobre a agenda, as clientes, o dinheiro ou o aplicativo ("Quem vem amanhã?", "E no sábado?", "Quanto entrou?"); ordem para o site ("bloqueia sexta", "cancela a Bia"); chamar a assistente; resposta ao que ela acabou de perguntar.
 "outra pessoa": conversa ou pedido para uma pessoa (café, cor do esmalte, ventilador, vida pessoal), a cliente falando ou pedindo horário para ela mesma, comentário, telefone, música, TV, barulho, ou fala que não dá para entender.`;
-export const JUIZES = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-4-helium"];
+export const JUIZES = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-4-helium"], JUIZES_VIVO = ["gemini-3.1-flash-live-preview", "gemini-4-live"];
+type Parte = { text?: string; inlineData?: unknown };
 type Consulta = { ouviu: string; escolha: string; args?: Args };
-async function consulta(key: string, sis: string, parte: unknown, opcoes: string[], campos?: Record<string, unknown>): Promise<Consulta | null> { // null = não deu para saber
+async function consulta(key: string, sis: string, parte: Parte, opcoes: string[], campos?: Record<string, unknown>): Promise<Consulta | null> { // null = não deu para saber
+  const vivo = async (m: string): Promise<Consulta> => {
+    let a: Args | null = null; const c = new AbortController(), t = setTimeout(() => c.abort(), 3000);
+    const r = await aoVivo(key, m, sis + "\n\nResponda SEMPRE chamando a função classificar, uma única vez. Nunca fale nada.", [{ realtimeInput: { text: parte.text } }], { som: () => c.abort() }, {
+      manual: true, sinal: c.signal, usar: (_n, x) => { a = x; return Promise.resolve({ fim: true }); },
+      funcoes: [{ name: "classificar", description: "Registra o que é a fala.", parameters: { type: "OBJECT", properties: { escolha: { type: "STRING", enum: opcoes }, ...(campos || {}) }, required: ["escolha"] } }],
+    });
+    clearTimeout(t); const { escolha, ...args } = (a || {}) as Args;
+    if (!opcoes.includes(escolha)) { if (/quota|exceed|429|resource/i.test(r.motivo)) semLimite(m, r.motivo); console.error("juiz:", m, r.motivo.slice(0, 80) || "não classificou"); throw new Error("sem resposta"); }
+    return { ouviu: "", escolha, args };
+  };
   const um = async (m: string) => {
     try {
       const j = await gemini(key, m, { systemInstruction: { parts: [{ text: sis }] }, contents: [{ role: "user", parts: [parte] }], generationConfig: { temperature: 0, maxOutputTokens: campos ? 500 : 200, responseMimeType: "application/json", responseSchema: { type: "OBJECT", properties: { ouviu: { type: "STRING", description: "a fala, palavra por palavra" }, escolha: { type: "STRING", enum: opcoes }, ...(campos ? { args: { type: "OBJECT", properties: campos } } : {}) }, required: ["ouviu", "escolha"] } } }, 3000);
       const o = JSON.parse((j?.candidates?.[0]?.content?.parts || []).map((p: { text?: string }) => p.text || "").join("")); if (!opcoes.includes(o.escolha)) throw new Error("resposta estranha"); return o as Consulta;
     } catch (e) { const c = (e as { status?: number }).status; if (c === 429) semLimite(m, String((e as Error).message)); else if (c !== 400) PAUSA[m] = Date.now() + (c === 404 ? 3600e3 : 15e3); console.error("consulta:", m, c || "", String((e as Error).message).slice(0, 80)); throw e; }
   };
-  // o seguinte só entra se o anterior falhar ou passar de 0,9 s; sem ninguém até 3,6 s, segue sem ela
+  // o seguinte só entra se o anterior falhar ou passar de 0,9 s; sem ninguém até 3,6 s, segue sem ele
   let tm: ReturnType<typeof setTimeout> | undefined; const tarde = new Promise<null>((r) => { tm = setTimeout(() => r(null), 3600); });
-  const l = livres(JUIZES);
-  return await Promise.race([escada([...l.map((m) => () => um(m)), async () => { await dorme(300); return await um(l[0]); }], 900).catch(() => null), tarde]).finally(() => clearTimeout(tm));
+  const l = livres(JUIZES), v = parte.text ? livres(JUIZES_VIVO) : [];
+  return await Promise.race([escada([...v.map((m) => () => vivo(m)), ...l.map((m) => () => um(m)), async () => { await dorme(300); return await um(l[0]); }], 900).catch(() => null), tarde]).finally(() => clearTimeout(tm));
 }
-export const eraComigo = async (key: string, parte: unknown, extra: string) => { const r = await consulta(key, JUIZ + extra, parte, ["assistente", "outra pessoa"]); return r ? r.escolha === "assistente" : null; };
-// O que ela respondeu a um pedido em andamento. Vai por aqui porque fala de uma palavra só ("Manicure.", "Sim.") o modelo ao vivo
-// às vezes ouve errado, e é este "sim" que libera mexer na agenda.
-export function sobrePedido(key: string, parte: unknown, d: Dados, p: Partial<Pd>) {
+export const eraComigo = async (key: string, parte: Parte, extra: string) => { const r = await consulta(key, JUIZ + extra, parte, ["assistente", "outra pessoa"]); return r ? r.escolha === "assistente" : null; };
+// O que ela respondeu a um pedido em andamento. O modelo da conversa às vezes responde sem mexer no pedido, ou toma por "sim" uma conversa com a cliente.
+export function sobrePedido(key: string, parte: Parte, d: Dados, p: Partial<Pd>) {
   const o = ordemDo(String(p.tipo)), sim = esperaSim(p), dias = Array.from({ length: 9 }, (_, i) => addDays(d.hoje, i)).map((k, i) => `${i ? WD[wdOf(k)] : "hoje"} ${k}`).join(", ");
   return consulta(key, `Uma assistente de voz de estúdio de unhas, a Rô, está montando um pedido com a dona, a Raquel. O microfone fica aberto e também pega a Raquel conversando com clientes.
 Dias: ${dias}.
 PEDIDO: ${ORDENS[o].nome}. Já se sabe: ${sabe(p) || "nada ainda"}. A Rô acabou de dizer a ela: "${String(p.diga || "").slice(0, 400)}"
-Diga o que é a fala:
-${sim ? `"aceitou": a fala INTEIRA é só ela concordando em fazer (sim, pode, isso, confirma, ok, beleza, manda, faz, pode marcar).${p.x?.o_que === "cancelar" ? ' O pedido É cancelar um horário: "cancela" ou "pode cancelar" quer dizer que ela aceitou.' : ""}
-"corrigiu": ela muda ou acrescenta algo ao pedido ("não, às três", "isso, mas às três", "é a outra Maria", "anota que ela tem alergia"). Preencha em "args" só o que ela disse agora.` : `"respondeu": ela responde ao que a Rô perguntou, ou completa ou corrige o pedido, mesmo com uma palavra só ("Manicure", "às três", "amanhã", "no Pix"). Preencha em "args" só o que ela disse agora.`}
-"desistiu": ela não quer mais (não, deixa, esquece).
-"outra coisa": pergunta, outra ordem, conversa com outra pessoa, mesmo que comece com sim, isso ou pode ("sim, amiga, fica à vontade", "isso, bem curtinha", "pode passar o vermelho"), música, barulho ou fala que não dá para entender.`, parte, [sim ? "aceitou" : "", sim ? "corrigiu" : "respondeu", "desistiu", "outra coisa"].filter(Boolean), ORDENS[o].decl(d).properties);
+Diga em "escolha" o que é a fala:
+${sim ? `"aceitou": a fala INTEIRA é só ela concordando em fazer (sim, pode, isso, confirma, ok, beleza, manda, faz, pode marcar).${p.x?.o_que === "cancelar" ? ' O pedido É cancelar um horário: "cancela", "pode cancelar" ou "pode tirar" quer dizer que ela aceitou.' : ""}
+"corrigiu": ela muda ou acrescenta algo ao pedido ("não, às três", "isso, mas às três", "é a outra Maria", "anota que ela tem alergia"). Preencha nos outros campos só o que ela disse agora.` : `"respondeu": ela responde ao que a Rô perguntou, ou completa ou corrige o pedido, mesmo com uma palavra só ("Manicure", "às três", "amanhã", "no Pix"). Preencha nos outros campos só o que ela disse agora.`}
+"desistiu": ela não quer mais o pedido (não, deixa, esquece, depois eu vejo).
+"outra coisa": pergunta ou outra ordem para a Rô ("quem vem amanhã?", "quanto é a manicure?", "abre a agenda").
+"conversa": fala com outra pessoa, mesmo que comece com sim, isso ou pode ("sim, amiga, fica à vontade", "isso, bem curtinha", "pode passar o vermelho"), comentário, música, barulho ou fala que não dá para entender.`, parte, [sim ? "aceitou" : "", sim ? "corrigiu" : "respondeu", "desistiu", "outra coisa", "conversa"].filter(Boolean), ORDENS[o].decl(d).properties);
 }
 const semAcento = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const palavras = (t: string) => semAcento(t).split(/[^a-z0-9]+/).filter(Boolean), grupo = (t: string) => new Set(t.split(" "));
@@ -418,6 +429,7 @@ const semEco = (t: string, dela: string) => {
   while (i < w.length) { let n = 0; for (let k = w.length - i; k > 2 && !n; k--) if (a.includes(tr(i, k))) n = k; if (n) i += n; else f.push(w[i++]); }
   return f.join(" ");
 };
+const VOCE = /\bvoces?\b/, NAO_VALE = /^(outra coisa|conversa)$/; // "você" costuma ser com outra pessoa: confere
 const NOME = /\b(ro|robo|robozinho|assistente)\b/; // chamou por ela
 // palavras que ajudam a transcrever certo: as clientes, os serviços e o nome dela
 const nomesDe = (d: Dados) => [...new Set(["Rô", "Raquel", "Instanails", ...d.sv.map((x) => x.name), ...d.ad.map((x) => x.name), ...d.cl.map((x) => x.name), ...d.ap.map(nomeAp)])].filter(Boolean).slice(0, 300) as string[];
@@ -514,7 +526,7 @@ async function dona(auth: string, comDados: boolean): Promise<Quem> {
   return { d };
 }
 
-type Corpo = { eco?: string; text?: string; audio?: string; mime?: string; tts?: string; voz?: boolean; fala?: string; evento?: Evento; hist?: unknown; mudo?: boolean; diag?: unknown; v?: string; pd?: Partial<Pd> | null; pode?: number; ha?: number; toque?: boolean };
+type Corpo = { eco?: string; frio?: number; text?: string; audio?: string; mime?: string; tts?: string; voz?: boolean; fala?: string; evento?: Evento; hist?: unknown; mudo?: boolean; diag?: unknown; v?: string; pd?: Partial<Pd> | null; pode?: number; ha?: number; toque?: boolean };
 // monta as instruções e as funções que a IA recebe neste pedido
 export function preparar(d: Dados, body: Corpo) {
   const pode = body.pode === 1 && d.sv.length > 0, pend = pode && body.pd && typeof body.pd === "object" && ordemDo(String(body.pd.tipo || "")) ? body.pd : null;
@@ -571,9 +583,16 @@ export const servir = (cfg: { entrar?: (auth: string, comDados: boolean) => Prom
   }
 
   const d = quem.d!, p = preparar(d, body), { pode, pend, ha, toque } = p, tCtx = ms();
-  let ouvi = ""; // o que ela disse, por escrito
-  // o "sim" que libera mexer na agenda tem que parecer mesmo um sim
-  const usar = (nome: string, a: Args): Promise<Uso> => nome === "confirmar" && pend && ouvi && !pareceSim(ouvi, pend) ? Promise.resolve({ resp: { erro: "Essa fala não foi um sim para o pedido. Se era conversa com outra pessoa, chame ficar_quieta. Se era com você, atenda o que ela disse." } }) : p.usar(nome, a);
+  let ouvi = "", negou = false; // o que ela disse, por escrito; a IA tomou por "sim" algo que não era
+  // Só vale um "sim" logo depois de ela ouvir o pedido. Se falaram de outra coisa no meio, ou faz tempo, a Rô lê o pedido de novo.
+  const frio = !!body.frio || (!!body.fala && ha != null && ha > 60), denovo = () => ({ t: "pedido", pd: { ...pend, diga: String(pend!.diga || "").slice(0, 600) } }) as Ev;
+  const usar = (nome: string, a: Args): Promise<Uso> => {
+    if (nome === "confirmar" && esperaSim(pend)) {
+      if (ouvi && !pareceSim(ouvi, pend!)) { negou = true; return Promise.resolve({ fim: true }); }
+      if (frio) { const e = denovo(); return Promise.resolve({ ev: e, diga: e.pd.diga, resp: { situacao: "Faz tempo que ela ouviu o pedido, então leia de novo. NADA foi feito ainda.", diga: e.pd.diga, como: FALE + "." } }); }
+    }
+    return p.usar(nome, a);
+  };
   const vivo = (ent: Entrada | Promise<Entrada>, out: Out, op: { duvida?: (x: string) => Promise<boolean>; sinal?: AbortSignal; manual?: boolean } = {}) => (cfg.semVoz?.() ? Promise.resolve(null) : conversar(key, p.sis, ent, out, op.sinal, { funcoes: p.fs, usar, atento: p.atento, duvida: op.duvida, manual: op.manual }));
   // plano B: decide por escrito e faz a mesma coisa que a conversa ao vivo faria
   const planoB = async (parts: unknown[], ouvindo = false): Promise<Escrita & { evs: Ev[] }> => {
@@ -581,7 +600,7 @@ export const servir = (cfg: { entrar?: (auth: string, comDados: boolean) => Prom
     ouvi ||= o.pergunta; if (esperaSim(pend) && o.acao === "responder" && soSim(ouvi, pend!)) o.acao = "confirmar";
     if (o.acao === "ficar_quieta") return { ...o, resposta: "", evs };
     if (o.acao !== "responder") {
-      const u = await usar(o.acao, o.args); if (u.ev) evs.push(u.ev);
+      const u = await usar(o.acao, o.args); if (u.ev) evs.push(u.ev); if (negou) return { ...o, resposta: "", evs };
       if (u.fim) o.resposta = ""; else if (u.diga) o.resposta = u.diga;
       else if (u.resp?.resultado || u.resp?.erro || !o.resposta) o.resposta = (await porTexto(key, `${p.sisB}\n\nVocê já chamou ${o.acao} e o retorno foi:\n${JSON.stringify(u.resp)}\nAgora fale com ela.`, parts, [])).resposta;
     }
@@ -602,63 +621,67 @@ export const servir = (cfg: { entrar?: (auth: string, comDados: boolean) => Prom
       // responde sem esperar o modelo ao vivo
       const direto = async (x: string, evs: Ev[], diga?: () => Promise<string>) => { corta.abort(); for (const e of evs) manda(e); const d = diga ? await diga() : ""; manda({ t: "fim", ouviu: ouvi, texto: d }); linha(x); };
       const curta = (tipo: string) => async () => (await conversar(key, CURTA, { texto: contar({ tipo, pd: pend }) }, saidas(manda), sinal, {}))?.disse || "";
+      const le = (x: string, pd: Pd) => direto(x, [{ t: "pedido", pd }, { t: "texto", x: pd.diga }], async () => { await voz(pd.diga); return pd.diga; });
+      const aceitou = () => !falta ? direto("whatsapp: falta o toque dela", [], curta("toque")) : frio ? le("leu o pedido de novo", denovo().pd) : direto("confirma", [{ t: "confirma" }]);
       // o modelo ao vivo achou que não era com ela: confere antes de ficar muda
       const duvida = toque || seg > 14 ? undefined : async (x: string) => {
         const t = ouvi || x; if (certeza) return true;
         if (!p.atento && temFala(t) && !TEMA.test(semAcento(t))) return false; // conversa de salão: nem precisa conferir
         return await eraComigo(key, ouvi ? { text: `Fala: "${ouvi}"` } : audio, p.extra) ?? (!!pend || (p.atento && seg < 4));
       };
-      let segue: (e: Entrada) => void = () => {}; const entra = new Promise<Entrada>((ok) => { segue = ok; }), abre = () => { vindo ||= vivo(entra, out, { duvida, sinal: corta.signal, manual: true }); return vindo; };
-      out.som = ((som) => (b: string) => { tSom ||= ms(); som!(b); })(out.som); if (!pode) out.ev = () => {}; // aparelho com versão antiga recebe tudo no fim
+      // Enquanto se confere para quem foi a fala, o que o modelo ao vivo já respondeu espera aqui: só sai se for mesmo para ela.
+      let preso: { k: string; f: () => void }[] | null = null, vale = "", viu: (e: Ev | null) => void = () => {}, segue: (e: Entrada) => void = () => {};
+      const primeiro = new Promise<Ev | null>((ok) => { viu = ok; }), entra = new Promise<Entrada>((ok) => { segue = ok; }), fora = { ...out };
+      const passa = (k: string, f: () => void) => { if (preso) preso.push({ k, f }); else f(); }, solta = () => { const l = preso || []; preso = null; for (const x of l) x.f(); };
+      out.som = (b) => { viu(null); passa("som", () => { tSom ||= ms(); fora.som!(b); }); }; out.texto = (x) => passa("texto", () => fora.texto!(x));
+      out.ev = (e) => { if (!pode) return; if (preso && e.t === "pedido") preso = preso.filter((x) => x.k === "ev"); viu(e); passa("ev", () => { if (e.t !== "confirma" || !NAO_VALE.test(vale)) fora.ev!(e); }); }; // aparelho com versão antiga recebe tudo no fim
+      const abre = () => vindo ||= vivo(entra, out, { duvida, sinal: corta.signal, manual: true });
 
       // 1. o que foi dito. No meio de uma conversa, o modelo ao vivo já vai abrindo enquanto isso
       if (p.atento) abre();
       let t = cfg.semTexto?.() ? null : await transcreve(key, body.fala!, nomesDe(d)); tOuvi = ms();
       if (t === "") return quieta("não era fala", { nada: 1 });
       if (t && body.eco) { const l = semEco(t, String(body.eco).slice(0, 1200)); if (!/\p{L}{2}/u.test(l)) return quieta("a própria voz", { nada: 1 }); t = l; }
+      const plana = semAcento(t || ""), parte: Parte = t ? { text: `Fala: "${t}"` } : audio; ouvi = t || ""; if (!t) nota = " (pelo som)";
 
-      if (t) {
-        ouvi = t;
-        // 2. sim e não para o pedido que está na tela não precisam de IA. Depois de um tempo, um "tá bom" solto pode ser para a cliente
-        if (pend && soNao(t, pend)) return await direto("desiste", [{ t: "desiste" }], curta("desistiu"));
-        if (pend?.pronto && seg < 8 && soSim(t, pend) && (toque || ha == null || ha <= 60)) return falta ? await direto("confirma", [{ t: "confirma" }]) : await direto("whatsapp: falta o toque dela", [], curta("toque"));
-        // 3. ninguém estava falando com ela: uma palavra solta não conta, e conversa sem nada a ver com o estúdio é conferida antes
-        if (!p.atento && !NOME.test(semAcento(t))) {
-          if (palavras(t).length < 2) return quieta("palavra solta");
-          if (!TEMA.test(semAcento(t))) { const s = await eraComigo(key, { text: `Fala: "${t}"` }, ""); if (s === false) return quieta("conversa"); certeza = !!s; }
-        }
-        segue({ texto: t }); abre();
-      } else { // não deu para transcrever: vai o som, e com pedido em andamento a voz espera até saber o que ela respondeu
-        let preso: { k: string; f: () => void }[] | null = pend ? [] : null, vale = "", viu: (e: Ev | null) => void = () => {};
-        const primeiro = new Promise<Ev | null>((ok) => { viu = ok; }), { som, texto, ev } = out;
-        const passa = (k: string, f: () => void) => { if (preso) preso.push({ k, f }); else f(); }, solta = () => { const l = preso || []; preso = null; for (const x of l) x.f(); };
-        out.som = (b) => passa("som", () => som!(b)); out.texto = (x) => passa("texto", () => texto!(x));
-        out.ev = (e) => { if (preso && e.t === "pedido") preso = preso.filter((x) => x.k === "ev"); viu(e); passa("ev", () => { if (e.t !== "confirma" || vale !== "outra coisa") ev!(e); }); }; // falou antes de conferir: fica só a fala certa
-        segue(w); abre().then(() => viu(null), () => viu(null)); nota = " (pelo som)";
-        const troca = async (x: string, evs: Ev[], diga?: () => Promise<string>) => { preso = []; await direto(x, evs, diga); };
-        if (falta && seg >= 10) vale = "outra coisa"; // fala comprida não é um sim
-        if (pend && seg < 10) {
-          const v = await sobrePedido(key, audio, d, pend), a = v?.args && typeof v.args === "object" ? v.args : {}; vale = v?.escolha || ""; ouvi = v?.ouviu || "";
-          const espera = () => Promise.race([primeiro, dorme(2200).then(() => null)]);
-          if (vale === "aceitou" && seg < 6 && pareceSim(ouvi, pend)) return await troca("confirma", [{ t: "confirma" }]);
-          if (vale === "aceitou") vale = ""; // na dúvida, só vale se o modelo ao vivo também achar que ela aceitou
-          else if ((vale === "respondeu" || vale === "corrigiu") && Object.values(a).some((x) => x !== "" && x != null)) {
-            const pd = await pedido(d, ordemDo(String(pend.tipo)), a, pend), e = await espera();
-            if (!(e?.t === "pedido" && (seg > 3.5 || JSON.stringify(e.pd.a) === JSON.stringify(pd.a)))) return await troca(pd.tipo, [{ t: "pedido", pd }, { t: "texto", x: pd.diga }], async () => { await voz(pd.diga); return pd.diga; });
-          } else if (vale === "desistiu" && (await espera())?.t !== "desiste") return await troca("desiste", [{ t: "desiste" }], curta("desistiu"));
-          else if (!falta && pend.pronto && soSim(ouvi, pend)) return await troca("whatsapp: falta o toque dela", [], curta("toque"));
-          if (vale || !falta) solta();
-        }
-        const r = await vindo!;
-        if (falta && !vale && r?.ok && !r.evs.length && soSim(r.ouviu, pend!)) return await troca("confirma", [{ t: "confirma" }]); // a consulta falhou: vale um "sim" bem claro
-        solta(); if (vale === "outra coisa" && r?.ok && r.evs.length && r.evs.every((e) => e.t === "confirma")) return quieta("sim que não era para ela");
+      // 2. sim e não para o pedido que está na tela não precisam de IA
+      if (t && pend && soNao(t, pend)) return await direto("desiste", [{ t: "desiste" }], curta("desistiu"));
+      if (t && pend?.pronto && seg < 8 && soSim(t, pend)) return await aceitou();
+
+      // 3. para quem foi a fala? Pergunta ou ordem clara vai direto; o resto é conferido
+      const incerta = !!t && !toque && !NOME.test(plana) && (!TEMA.test(plana) || VOCE.test(plana)), doPedido = !!pend && seg < (t ? 14 : 10);
+      if (incerta && !p.atento) {
+        if (palavras(t!).length < 2) return quieta("palavra solta");
+        const s = await eraComigo(key, parte, ""); if (s === false) return quieta("conversa"); certeza = !!s;
+      }
+      if (doPedido || (incerta && p.atento)) preso = [];
+      segue(t ? { texto: t } : w); abre().then(() => viu(null), () => viu(null));
+      if (pend && !doPedido && !t) vale = "outra coisa"; // fala comprida que ninguém transcreveu não é um sim
+      if (doPedido) {
+        const v = await sobrePedido(key, parte, d, pend!), a = v?.args && typeof v.args === "object" ? v.args : {}; vale = v?.escolha || ""; ouvi ||= v?.ouviu || "";
+        const espera = () => Promise.race([primeiro, dorme(2200).then(() => null)]);
+        if (vale === "conversa" && !NOME.test(plana) && !(t && TEMA.test(plana) && !VOCE.test(plana)) && !toque) return quieta("conversa");
+        if (vale === "aceitou" && pareceSim(ouvi, pend!) && seg < 8) return await aceitou();
+        if (vale === "outra coisa") certeza = !!t; if (vale === "aceitou") vale = ""; // na dúvida, só vale se o modelo ao vivo também achar que ela aceitou
+        else if ((vale === "respondeu" || vale === "corrigiu") && Object.values(a).some((x) => x !== "" && x != null)) {
+          // a correção tem que entrar no pedido: se o modelo ao vivo só conversou, vale a do juiz
+          const pd = await pedido(d, ordemDo(String(pend!.tipo)), a, pend), e = await espera(), mudou = e?.t === "pedido" && JSON.stringify(e.pd.a) !== JSON.stringify(pend!.a);
+          if (!mudou || (!t && seg <= 3.5 && JSON.stringify(e!.pd.a) !== JSON.stringify(pd.a))) return await le(pd.tipo, pd);
+        } else if (vale === "desistiu" && (await espera())?.t !== "desiste") return await direto("desiste", [{ t: "desiste" }], curta("desistiu"));
+        if (vale || !falta) solta();
+      } else if (preso) { const s = await eraComigo(key, parte, p.extra); if (s === false) return quieta("conversa"); certeza = !!s; solta(); }
+      if (preso) { // não deu para conferir o que ela respondeu ao pedido: espera o modelo ao vivo terminar
+        const r = await vindo!; if (r?.ok && !r.evs.length && !negou && soSim(ouvi || r.ouviu, pend!)) return await aceitou(); // vale um "sim" bem claro
       }
 
       // 4. a resposta ao vivo
       const r = await vindo!;
       if (r?.ok) {
-        modelo = r.modelo; if (r.duvidou) nota += " (segunda opinião)"; const guia = r.evs.find((e) => e.t === "guia"); ouvi ||= r.ouviu;
-        if (r.quieta) return quieta("não era com ela");
+        modelo = r.modelo; if (r.duvidou) nota += " (segunda opinião)"; const guia = r.evs.find((e) => e.t === "guia");
+        const soConfirma = r.evs.length > 0 && r.evs.every((e) => e.t === "confirma");
+        if ((negou && !r.evs.length && (preso || toque)) || (soConfirma && !ouvi && !pareceSim(r.ouviu, pend!))) return await le("leu o pedido de novo", denovo().pd); // entendeu um sim, mas ninguém conferiu: melhor repetir
+        if (r.quieta || (negou && !r.evs.length) || (soConfirma && NAO_VALE.test(vale))) return quieta("não era com ela");
+        ouvi ||= r.ouviu; solta();
         if (!pode && guia) { manda({ ...guia, ouviu: ouvi }); return linha("guia " + guia.guia); }
         const ult = r.evs[r.evs.length - 1]?.t === "confirma";
         if (r.mudo && r.diga && !ult) { nota += " (outra voz)"; manda({ t: "texto", x: r.diga }); await voz(r.diga); }
@@ -678,7 +701,7 @@ export const servir = (cfg: { entrar?: (auth: string, comDados: boolean) => Prom
   try {
     const texto = String(body.text || "").trim().slice(0, 500), w = body.audio && /wav/i.test(body.mime || "") ? lerWav(body.audio) : null;
     if (!texto && !body.audio) return json({ error: "vazio" }, 400);
-    ouvi = texto; if (texto && esperaSim(pend) && soSim(texto, pend!)) return json({ modelo: "", pergunta: texto, resposta: "", evs: [{ t: "confirma" }], guia: null, dia: null, audio: null });
+    ouvi = texto; if (texto && esperaSim(pend) && soSim(texto, pend!) && !frio) return json({ modelo: "", pergunta: texto, resposta: "", evs: [{ t: "confirma" }], guia: null, dia: null, audio: null });
     // a conversa ao vivo entende melhor e quase nunca está cheia; se ela falhar ou demorar, entram os modelos de texto
     let audio: string | null = null; const corta = new AbortController(), ent = texto ? { texto } : w;
     const aoVivoPrimeiro = async (): Promise<Escrita & { evs: Ev[] }> => {

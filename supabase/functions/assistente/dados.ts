@@ -69,7 +69,7 @@ export function contexto(d: Dados) {
     }
   }
   const ag = d.ap.filter((a) => a.status === "booked"), ja = ag.filter((a) => new Date(a.starts_at) <= agora && new Date(a.ends_at) > agora), prox = ag.find((a) => new Date(a.starts_at) > agora);
-  T.push(`EM ATENDIMENTO AGORA: ${ja.map((a) => `${nomeAp(a)}, ${a.service_name}, até ${h2(a.ends_at)}`).join("; ") || "ninguém"}. PRÓXIMA CLIENTE A PARTIR DE AGORA: ${prox ? `${nomeAp(prox)}, ${nd(dKey(new Date(prox.starts_at)))} às ${h2(prox.starts_at)}, ${prox.service_name}` : "ninguém marcado"}.`);
+  T.push(`EM ATENDIMENTO AGORA: ${ja.map((a) => `${nomeAp(a)}, ${a.service_name}, até ${h2(a.ends_at)}`).join("; ") || "ninguém"}. PRÓXIMA CLIENTE A PARTIR DE AGORA ("quem é a próxima?", "que horas é a próxima?"): ${prox ? `${nomeAp(prox)}, ${nd(dKey(new Date(prox.starts_at)))} às ${h2(prox.starts_at)}, ${prox.service_name}` : "ninguém marcado"}.`);
   T.push("\nBLOQUEIOS (horários fechados):");
   for (const b of d.bl) T.push(`- de ${nd(dKey(new Date(b.starts_at)))} ${h2(b.starts_at)} até ${nd(dKey(new Date(b.ends_at)))} ${h2(b.ends_at)}${b.reason ? " — " + b.reason : ""}${multi ? " (" + (proN(b.professional_id) || "todas") + ")" : ""}`);
   if (!d.bl.length) T.push("- nenhum");

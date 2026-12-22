@@ -2177,13 +2177,13 @@ function aiRender(){const el=$('#aiLog');if(!el)return;el.innerHTML=AI.log.map(m
 const aiSt=t=>{const e=$('#aiSt');if(e)e.textContent=t};
 async function aiAsk(t){
   if(AI.busy)return;AI.busy=true;AI.log.push({q:t});aiRender();aiSt('Pensando...');const pd=RO.pd;
-  const r=await aiCall({text:t,hist:roHist(),pd:pd||undefined,pode:1,voz:false,v:roVer()});AI.busy=false;aiSt('');
+  const r=await aiCall({text:t,hist:roHist(),pd:pd||undefined,...(pd&&RO.frio?{frio:1}:{}),pode:1,voz:false,v:roVer()});AI.busy=false;aiSt('');
   if(r.error||roDemo()){const gl=cur()==='painel'&&guiaLocal(t);if(gl){closeSheet();return runTour(gl,diaLocal(t))}
     AI.log.push({a:r.error?AIERR[r.error]||'Não consegui responder agora. Tente de novo.':r.resposta});AI.log=AI.log.slice(-12);return aiRender()}
   const a=String(r.resposta||'').trim(),evs=r.evs||[],faz=evs.some(e=>e.t!=='desiste');AI.log.pop();
   roGuarda(t,a||(evs.length?'(fiz o que você pediu)':'Não entendi. Pode escrever de outro jeito?'));aiRender();
   if(faz){closeSheet();if(cur()!=='painel')go('painel')}
-  for(const e of evs)roFaz(e,{x:1,pd});
+  if(a)RO.frio=1;for(const e of evs)roFaz(e,{x:1,pd});
   if(!$('#aiLog')&&!RO.pd&&!PET.tour&&a){bub(a);bubHide(9000)}
 }
 function aiSheet(){
@@ -2201,7 +2201,7 @@ function aiSheet(){
 
 const RF={"fim": "Prontinho! Qualquer coisa, estou à disposição.", "bloq1": "Para fechar a agenda, toque aqui, em bloquear horário ou folga.", "bloq2": "Agora escolha o dia aqui. Se for mais de um dia, toque em vários dias e escolha as datas logo abaixo.", "bloq3": "Agora escolha o horário: o dia inteiro, manhã, tarde, noite, ou escolha o horário que quiser.", "bloq4": "Se quiser, escolha o motivo. A cliente vê quando tentar marcar.", "bloq5": "Agora é só tocar em bloquear.", "desb1": "Para desbloquear um horário, toque aqui.", "desb2": "Aqui embaixo ficam os bloqueios marcados. Toque em desbloquear no que você quiser liberar.", "ag1": "Para agendar uma cliente, toque aqui.", "ag2": "Digite o nome da cliente aqui.", "ag3": "Agora escolha o serviço.", "ag4": "Escolha o dia, e depois um dos horários livres.", "ag5": "Confira tudo e toque aqui para agendar.", "pag1": "Para lançar um pagamento, toque aqui.", "pag2": "Coloque o valor e escolha a forma de pagamento.", "pag3": "Depois é só tocar em confirmar.", "av1": "Para mandar um aviso para todas as clientes, toque aqui.", "av2": "Escreva a mensagem aqui.", "av3": "Depois toque em enviar para todas. Eu peço para confirmar antes de mandar.", "fat1": "Para ver o faturamento, toque aqui.", "fat2": "Aqui você vê quanto entrou no dia, na semana e no mês, separado por Pix, cartão e dinheiro.", "sv1": "Para mudar os serviços e preços, toque aqui.", "sv2": "Agora toque no serviço que você quer mudar.", "agd1": "Para ver a agenda do dia, toque aqui.", "agd2": "Use as setinhas aqui em cima para trocar de dia.", "cli1": "Para ver suas clientes, toque aqui.", "falha": "Não consegui responder agora. Pode perguntar de novo?"};
 const PET={el:null,bub:null,pst:null,x:0,y:0,t:0,tour:null,talking:false,uso:Date.now()};
-const RO={demo:null,id:0,voo:[],toca:null,hist:[],fim:0,toque:0,pd:null,pdT:0,faz:false,nota:0,calma:0,dg:0};
+const RO={demo:null,id:0,voo:[],toca:null,hist:[],fim:0,toque:0,dito:'',pd:null,pdT:0,faz:false,nota:0,calma:0,dg:0};
 const roDemo=()=>RO.demo??DEMO; // DEMO só existe mais abaixo no arquivo
 const roVer=()=>'v67 '+(isIOS()?'ios':/android/i.test(navigator.userAgent)?'android':'pc');
 const roHist=()=>{if(Date.now()-RO.fim>600000)RO.hist=[];return RO.hist};
@@ -2278,7 +2278,7 @@ function tocaEl(url,v){return new Promise((ok,no)=>{const a=VOZ.el();let f=0;con
   a.pause();a.muted=false;a.volume=1;a.src=url;a.onended=()=>fim();a.onerror=()=>fim(new Error('audio'));const p=a.play();if(p&&p.catch)p.catch(fim)})}
 // fala uma frase gravada (k) ou um áudio pronto ('b64:...'). Sempre termina, mesmo se o som falhar.
 async function rSay(k,text,op={}){
-  roCala();const v=SOM.v;if(PET.tour)PET.txt=text;if(!op.mudo)bub(text,op.b||(PET.tour?tourBtns():[]));
+  roCala();const v=SOM.v;RO.dito=text;if(PET.tour)PET.txt=text;if(!op.mudo)bub(text,op.b||(PET.tour?tourBtns():[]));
   if(!VOZ.on())return wait(Math.min(7000,900+String(text).length*55));
   const b64=k.startsWith('b64:')?k.slice(4):'';falando(true);
   try{
@@ -2363,7 +2363,7 @@ function bloco(b,e){ // b = ~20 ms de som, e = volume
   if(!MIC.sp){
     MIC.ring.push(b);if(MIC.ring.length*dt>.55)MIC.ring.shift();
     MIC.q=(MIC.q<<1|(e>on?1:0))&31;let c=0;for(let k=MIC.q;k;k>>=1)c+=k&1;
-    if(c>2){MIC.sp=true;MIC.conf=false;MIC.fr=MIC.ring;MIC.ring=[];MIC.voz=c;MIC.sil=0;MIC.niv=e;MIC.on0=on;MIC.t0=Date.now()}
+    if(c>2){MIC.sp=true;MIC.conf=false;MIC.sob=fal;MIC.fr=MIC.ring;MIC.ring=[];MIC.voz=c;MIC.sil=0;MIC.niv=e;MIC.on0=on;MIC.t0=Date.now()}
     return}
   MIC.fr.push(b);MIC.niv=Math.max(MIC.niv*.997,e);const s=MIC.fr.length*dt;
   if(e>Math.max(MIC.on0*.6,MIC.niv*.13)){MIC.voz++;MIC.sil=0}else MIC.sil++;
@@ -2381,20 +2381,20 @@ function wavB64(l,sr){const n=l.reduce((s,x)=>s+x.length,0),u=new Uint8Array(44+
   let o=44;for(const x of l){u.set(x,o);o+=x.length}let b='';for(let i=0;i<u.length;i+=0x8000)b+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(b)}
 // voltou a falar antes da resposta: junta as duas partes numa pergunta só
 function vozComecou(){PET.uso=Date.now();const T=RO.voo[RO.voo.length-1];if(PET.talking)somVol(.4);
-  if(T&&!T.tocou&&!T.fez&&T.x&&T.k<3&&T.x.length<256000){T.velho=1;T.ac.abort();RO.voo=RO.voo.filter(y=>y!==T);MIC.junta={x:T.x,k:T.k,t0:T.t0,toque:T.toque}}petLook()}
+  if(T&&!T.tocou&&!T.fez&&T.x&&T.k<3&&T.x.length<256000){T.velho=1;T.ac.abort();RO.voo=RO.voo.filter(y=>y!==T);MIC.junta={x:T.x,k:T.k,t0:T.t0,toque:T.toque,sob:T.sob}}petLook()}
 function vozAcabou(x,t0,j){
-  let k=1,toque=!!RO.toque&&t0-RO.toque<15000;
-  if(j){const y=new Float32Array(j.x.length+4000+x.length);y.set(j.x);y.set(x,j.x.length+4000);x=y;k=j.k+1;t0=j.t0;toque=toque||j.toque}
+  let k=1,sob=MIC.sob,toque=!!RO.toque&&t0-RO.toque<15000;
+  if(j){const y=new Float32Array(j.x.length+4000+x.length);y.set(j.x);y.set(x,j.x.length+4000);x=y;k=j.k+1;t0=j.t0;toque=toque||j.toque;sob=sob||j.sob}
   if(toque)RO.toque=0;else if(Date.now()<RO.calma)return;
   const d=key(today()),c=JSON.parse(localStorage.getItem('rn_micn')||'{}'),n=(c[d]||0)+1;localStorage.setItem('rn_micn',JSON.stringify({[d]:n}));
   if(n>2000&&!toque){micPausa('Hoje teve muita conversa perto de mim, então pausei o microfone para não acabar o limite grátis. Toque em mim para eu voltar a ouvir.');return}
-  roFala(x,{k,t0,toque})}
+  roFala(x,{k,t0,toque,sob})}
 // manda a fala e toca a resposta conforme ela chega
 async function roFala(x,op){
   if(roDemo()){if(op.toque){bub('Na demonstração eu não respondo perguntas. No site publicado eu respondo e faço o que você mandar.');bubHide(5000)}return}
-  const T={x,k:op.k||1,t0:op.t0,toque:op.toque,pd:RO.pd};
+  const T={x,k:op.k||1,t0:op.t0,toque:op.toque,sob:op.sob,pd:RO.pd};
   const ha=RO.fim?Math.max(0,Math.round((T.t0-RO.fim)/1000)):-1;T.perto=!!(T.toque||(ha>=0&&ha<=60)||T.pd);
-  return roTurno(T,{fala:wavB64([pcm16(x)],16000),hist:roHist(),pd:RO.pd||undefined,pode:1,...(ha>=0?{ha}:{}),...(T.toque?{toque:true}:{})})}
+  return roTurno(T,{fala:wavB64([pcm16(x)],16000),hist:roHist(),pd:RO.pd||undefined,...(RO.pd&&RO.frio?{frio:1}:{}),pode:1,...(ha>=0?{ha}:{}),...(T.toque?{toque:true}:{}),...(T.sob&&RO.dito?{eco:RO.dito}:{})})} // eco: o que ela estava dizendo, para não confundir a própria voz com a da dona
 // ela conta com as palavras dela o que aconteceu: feito, falhou, ou o bom dia ao abrir o painel
 const roConta=(tipo,pd,mais={})=>roTurno({conta:tipo,pd:null,perto:false},{evento:{tipo,...(pd?{pd:{tipo:pd.tipo,cartao:pd.cartao,x:{o_que:pd.x&&pd.x.o_que}}}:{}),...mais}});
 async function roTurno(T,body){ // devolve true se ela respondeu
@@ -2403,7 +2403,7 @@ async function roTurno(T,body){ // devolve true se ela respondeu
   const vale=()=>{if(RO.toca===T)return true;if(T.velho||(RO.toca&&RO.toca.id>T.id))return false;roCala();T.v=SOM.v;RO.toca=T;petFreeze();return true};
   const pega=e=>{if(T.velho||T.ac.signal.aborted)return;
     if(e.t==='som'){if(vale())somPoe(T,b64u8(e.b),e.r||24000)}
-    else if(e.t==='texto'){T.txt=e.x;if(vale()&&!RO.pd&&!PET.tour)bub(T.txt)}
+    else if(e.t==='texto'){T.txt=e.x;if(vale()){RO.dito=T.txt;if(!RO.pd&&!PET.tour)bub(T.txt)}}
     else if(e.t==='fim'||e.t==='quieta'||e.t==='erro')T.fim=e;
     else if(e.t!=='ok'&&vale()){T.fez=1;roFaz(e,T)}};
   const linhas=t=>{for(const l of t)if(l.startsWith('data:')){let e=null;try{e=JSON.parse(l.slice(5))}catch(_){}if(e)pega(e)}};
@@ -2420,9 +2420,9 @@ async function roTurno(T,body){ // devolve true se ela respondeu
   clearTimeout(to);RO.voo=RO.voo.filter(y=>y!==T);petLook();
   if(erro==='trocada'||T.velho)return false;const f=T.fim||{};
   if((erro||f.t==='erro')&&!T.tocou&&!T.fez){if(RO.toca===T)roCala();if(T.conta)return false;roErro(erro||f.e,T.perto);return false}
-  if(f.t==='quieta'){RO.nota=Date.now();somVol(1);petLook();setTimeout(petLook,2600);return false}
+  if(f.t==='quieta'){if(T.toque&&f.nada&&!RO.toque)RO.toque=Date.now();RO.nota=f.nada?0:Date.now();somVol(1);petLook();setTimeout(petLook,2600);return false}
   if(!vale())return false;
-  const txt=f.texto||T.txt;roGuarda(T.conta?'':f.ouviu,txt||(T.fez?'(fiz o que ela pediu)':''));if(txt&&!RO.pd&&!PET.tour)bub(txt);
+  const txt=f.texto||T.txt;roGuarda(T.conta?'':f.ouviu,txt||(T.fez?'(fiz o que ela pediu)':''));if(txt&&!T.leu)RO.frio=1;if(txt&&!RO.pd&&!PET.tour)bub(txt); // com o pedido na tela, falaram de outra coisa: um "sim" depois disso não vale sem ela ler de novo
   if(T.tocou)await somAcaba(T.v);
   else if(T.pcm&&VOZ.on()){falando(true);await tocaEl('data:audio/wav;base64,'+wavB64(T.pcm,T.r),T.v).catch(e=>{if(e&&e.name==='NotAllowedError')PET.pend=['b64:'+wavB64(T.pcm,T.r),txt]})}
   else if(txt)await wait(Math.min(9000,1500+txt.length*55));
@@ -2437,7 +2437,7 @@ function roErro(e,perto){
 }
 // o que o servidor mandou o aplicativo fazer
 function roFaz(e,T){
-  if(e.t==='pedido')return pdPoe(e.pd);
+  if(e.t==='pedido'){T.leu=1;return pdPoe(e.pd)}
   if(e.t==='confirma'){if(RO.pd&&(!T.pd||RO.pd===T.pd))pdFaz();return}
   if(e.t==='desiste'){if(!RO.faz){pdLimpa();bub('')}return}
   if(e.t==='pausa'){micSurda();T.depois=micAviso;if(!T.id)T.depois();return}
@@ -2466,7 +2466,7 @@ async function roAbre(e,T){
 }
 // ----- ordens: o servidor confere e pergunta o que falta; quem grava é aqui, só depois do "sim" dela ou do botão do cartão -----
 function pdLimpa(){clearTimeout(RO.pdT);RO.pd=null}
-function pdPoe(p){if(RO.faz)return;pdLimpa();RO.pd=p;RO.pdT=setTimeout(()=>{if(RO.pd===p&&!RO.faz){RO.pd=null;bub('')}},180000);petFreeze();pdMostra()}
+function pdPoe(p){if(RO.faz)return;pdLimpa();RO.pd=p;RO.frio=0;RO.pdT=setTimeout(()=>{if(RO.pd===p&&!RO.faz){RO.pd=null;bub('')}},180000);petFreeze();pdMostra()}
 function pdMostra(){const p=RO.pd;if(!p)return;const nao={t:p.pronto?'Não':'Cancelar',ghost:1,f:pdNao};
   if(!p.pronto)return bub(p.diga,[...(p.tipo==='agendar'?[{t:'Abrir formulário',ghost:1,f:pdForm}]:[]),nao]);
   const zap=p.tipo==='whatsapp'&&waLink(p.x.tel);
@@ -3263,7 +3263,7 @@ function demoClient(){
       if(op==='insert'&&t==='payments'){if(!u.admin)return bad('Sem permissão.');[].concat(body).forEach(x=>D.pay.push({id:rid(),created_at:new Date().toISOString(),paid_at:new Date().toISOString(),description:'',appointment_id:null,client_id:null,...x,amount:+x.amount}));put();return ok(null)}
       if(op==='delete'&&t==='payments'){if(!u.admin)return bad('Sem permissão.');D.pay=D.pay.filter(x=>!pass(x));put();return ok(null)}
       if(op==='update'&&t==='profiles'){Object.assign(u,{name:body.name??u.name,phone:body.phone??u.phone});put();return ok(null)}
-      if(op==='update'&&t==='appointments'){if(!u.admin)return bad('Sem permissão.');D.aps.filter(pass).forEach(a=>{if(body.status&&a.status!==body.status){if(body.status==='cancelled'){a.cancelled_by='studio';a.cancelled_at=new Date().toISOString()}else if(body.status==='booked'){a.cancelled_by=null;a.cancelled_at=null}}if(body.status)a.status=body.status;for(const k of ['starts_at','ends_at','service_id','service_name','price','confirmed'])if(k in body)a[k]=body[k]});put();return ok(D.aps.filter(a=>f.every((fn,i)=>i>0||fn(a))).map(a=>({id:a.id})))}
+      if(op==='update'&&t==='appointments'){if(!u.admin)return bad('Sem permissão.');const l=D.aps.filter(pass);l.forEach(a=>{if(body.status&&a.status!==body.status){if(body.status==='cancelled'){a.cancelled_by='studio';a.cancelled_at=new Date().toISOString()}else if(body.status==='booked'){a.cancelled_by=null;a.cancelled_at=null}}if(body.status)a.status=body.status;for(const k of ['starts_at','ends_at','service_id','service_name','price','confirmed'])if(k in body)a[k]=body[k]});put();return ok(l.map(a=>({id:a.id})))}
       if(op==='insert'&&t==='announcements'){if(!u.admin)return bad('Sem permissão.');D.ann.push({id:rid(),title:'Raquel Nails',created_at:new Date().toISOString(),sent_at:new Date().toISOString(),...body});put();return ok(null)}
       if(op==='delete'&&t==='announcements'){if(!u.admin)return bad('Sem permissão.');D.ann=D.ann.filter(x=>!pass(x));put();return ok(null)}
       if((t==='time_blocks'||t==='services'||t==='addons')&&!u.admin)return bad('Sem permissão.');
