@@ -2330,7 +2330,7 @@ function vkFrame(){
   f.style.cssText='position:fixed;width:1px;height:1px;left:-10px;top:-10px;border:0;opacity:0;pointer-events:none';document.body.appendChild(f);VK.frame=f;
   VK.ready=new Promise(r=>{VK.onOpen=r});return f}
 addEventListener('message',e=>{if(e.origin!==location.origin||!VK.frame||e.source!==VK.frame.contentWindow)return;const d=e.data||{};
-  VK.dbg=Object.assign(VK.dbg||{},d.st==='vivo'?{n:d.n,erro:d.erro,ouvi:d.ouvi}:{st:d.st,msg:d.msg||''});
+  VK.dbg=Object.assign(VK.dbg||{},d.st==='vivo'?{n:d.n,erro:d.erro,ouvi:d.ouvi,ev:d.ev,fim:d.fim,vol:d.vol}:{st:d.st,msg:d.msg||''});
   if(d.st==='aberto')VK.onOpen&&VK.onOpen();
   else if(d.st==='baixando')bub('Estou aprendendo a te ouvir... isso só acontece na primeira vez (pode levar um minutinho).');
   else if(d.st==='pronto'){VK.ok=true;if(d.primeira){bub('Pronto! Agora é só dizer robô e a pergunta.');bubHide(4000)}}
@@ -2347,15 +2347,18 @@ async function vkStart(){
     vkFrame();await VK.ready;const w=VK.frame.contentWindow,sr=VK.ctx.sampleRate;w.postMessage({start:1,sr},location.origin);
     const node=VK.ctx.createScriptProcessor(4096,1,1);VK.node=node;
     VK.ring=[];VK.sr=sr;
-    node.onaudioprocess=e=>{const a=new Float32Array(e.inputBuffer.getChannelData(0));
+    const feed=a=>{
       VK.ring.push(a);while(VK.ring.length*4096>sr*12)VK.ring.shift(); // guarda os últimos 12 segundos
       if(!VK.ok||VK.cmd||PET.talking||PET.busy||PET.tour)return;const b=a.slice();w.postMessage({pcm:b,sr},location.origin,[b.buffer])};
-    VK.src=VK.ctx.createMediaStreamSource(VK.stream);VK.src.connect(node);node.connect(VK.ctx.destination);
+    VK.src=VK.ctx.createMediaStreamSource(VK.stream);
+    let wk=null;try{if(VK.ctx.audioWorklet){if(!VK.wl){await VK.ctx.audioWorklet.addModule('vosk/captura.js');VK.wl=1}wk=new AudioWorkletNode(VK.ctx,'captura-robo')}}catch(e){wk=null}
+    if(wk){wk.port.onmessage=e=>feed(e.data);const mute=VK.ctx.createGain();mute.gain.value=0;VK.src.connect(wk);wk.connect(mute);mute.connect(VK.ctx.destination);VK.node=wk;VK.cap='moderno'}
+    else{node.onaudioprocess=e=>feed(new Float32Array(e.inputBuffer.getChannelData(0)));VK.src.connect(node);node.connect(VK.ctx.destination);VK.cap='antigo'}
   }catch(e){VK.on=false;console.warn('robô ipad',e);
     if(e&&e.name==='NotAllowedError')bub('Para eu te ouvir quando você disser robô, permita o microfone. Ou é só tocar em mim.',[{t:'Permitir',f:()=>{bub('');vkStart()}}]);
     else{bub('Não consegui ligar o "robô" agora. Toque em mim para falar.');bubHide(6000)}}
 }
-function vkStat(){const g=VK.dbg||{};return 'microfone '+(VK.stream?'ligado':'desligado')+' · som '+(VK.ctx?VK.ctx.state:'—')+' · reconhecedor '+(VK.ok?'pronto':(g.st||'—'))+' · pedaços '+(g.n||0)+(g.ouvi?' · ouviu: '+g.ouvi:'')+(g.erro?' · erro: '+g.erro:'')+(g.msg?' · '+g.msg:'')}
+function vkStat(){const g=VK.dbg||{};return 'microfone '+(VK.stream?'ligado':'desligado')+' ('+(VK.cap||'—')+')'+' · som '+(VK.ctx?VK.ctx.state:'—')+' · reconhecedor '+(VK.ok?'pronto':(g.st||'—'))+' · pedaços '+(g.n||0)+' · volume '+(g.vol??'—')+' · eventos '+(g.ev||0)+'/'+(g.fim||0)+(g.ouvi?' · ouviu: '+g.ouvi:'')+(g.erro?' · erro: '+g.erro:'')+(g.msg?' · '+g.msg:'')}
 function vkStop(){VK.on=false;try{VK.src&&VK.src.disconnect()}catch(e){}try{VK.node&&VK.node.disconnect()}catch(e){}
   VK.node=VK.src=null;
   if(VK.stream){VK.stream.getTracks().forEach(t=>t.stop());VK.stream=null}}
