@@ -1,6 +1,6 @@
 // O que a Raquel MANDA fazer no painel. Aqui cada ordem é conferida com a agenda e o caixa (só leitura) e vira um pedido:
 // "diga" é o que falta perguntar ou o resumo para ela aceitar; "x" é o que o aplicativo grava depois do sim dela.
-import { acha, addDays, type Args, asH, brl, cap, crase, type Dados, diaF, diaOk, dinF, dKey, durF, fHora, fon, hm, horaF, ini0, type L, lista, meioDia, minDia, nomeAp, nrm, PM, porNome, WD, wdOf } from "./comum.ts";
+import { acha, addDays, type Args, asH, brl, cap, crase, type Dados, diaF, diaOk, dinF, dKey, durF, fHora, fon, hm, horaF, ini0, type L, lista, meioDia, minDia, nomeAp, nrm, ocupa, PM, porNome, WD, wdOf } from "./comum.ts";
 
 export type Pd = { tipo: string; a: Args; x: Args; falta: string[]; pronto: boolean; aviso: string; diga: string; cartao: string[]; botao: string };
 const novoPd = (tipo: string, a: Args, botao: string): Pd => ({ tipo, a, x: {}, falta: [], pronto: false, aviso: "", diga: "", cartao: [], botao });
@@ -17,6 +17,7 @@ function futuro(d: Dados, k: string) { // "dia cinco" que já passou é o do mê
   for (let i = 1; i < 14; i++) { const x = new Date(Date.UTC(y, m - 1 + i, dd, 12)); if (x.getUTCDate() === dd && dKey(x) >= d.hoje) return dKey(x); } return k;
 }
 const abre = (d: Dados, k: string) => { const h = d.oh.find((x) => x.weekday === wdOf(k)); return h && h.open_min != null ? h as { open_min: number; close_min: number } : null; };
+const tarde = (m: number | null) => (m != null && m >= 60 && m < 420 ? m + 720 : m); // para fechar a agenda, "das duas às quatro" é de tarde
 const minDe = (h: unknown) => { const m = String(h ?? "").match(/^\s*(\d{1,2})(?:\s*[:hH]\s*(\d{2})?)?/); return m && +m[1] <= 24 && +(m[2] || 0) < 60 ? +m[1] * 60 + +(m[2] || 0) : null; };
 function horaCerta(d: Dados, h: unknown, k: string) { // "às duas" pode vir como 02:00: antes de abrir vira a tarde
   let t = minDe(h); if (t == null || t >= 1440) return null; const hs = d.oh.filter((x) => x.open_min != null), f = (k && abre(d, k)) || { open_min: Math.min(...hs.map((x) => x.open_min), 1440), close_min: Math.max(...hs.map((x) => x.close_min), 0) };
@@ -77,11 +78,11 @@ async function agendar(d: Dados, a: Args, antes: string[]): Promise<Pd> {
 }
 
 // ---------- achar um horário que já está na agenda ----------
-async function horarios(d: Dados, a: Args, situ: string[], quando: "futuro" | "recente" | "todos"): Promise<{ l: L[]; diz: string }> {
+async function horarios(d: Dados, a: Args, serve: (x: L) => boolean, quando: "futuro" | "recente" | "todos"): Promise<{ l: L[]; diz: string }> {
   const nome = txt(a.cliente), dia = diaOk(a.dia) || "", t = horaCerta(d, a.hora, dia); let base = d.ap;
   if (!nome && !dia && t == null) return { l: [], diz: "De qual cliente?" };
   const filtra = () => {
-    const ok = base.filter((x) => situ.includes(x.status) && (!dia || dKey(new Date(x.starts_at)) === dia)); let l = nome ? acha(nome, ok, nomeAp) : ok;
+    const ok = base.filter((x) => serve(x) && (!dia || dKey(new Date(x.starts_at)) === dia)); let l = nome ? acha(nome, ok, nomeAp) : ok;
     if (t != null) { const m = l.filter((x) => minDia(new Date(x.starts_at)) === t); if (m.length || !nome) l = m; }
     if (!dia && quando === "futuro") l = l.filter((x) => new Date(x.ends_at) > d.agora);
     if (!dia && quando === "recente") { const h = l.filter((x) => dKey(new Date(x.starts_at)) <= d.hoje); l = h.length ? [h[h.length - 1]] : l.slice(0, 1); }
@@ -90,19 +91,19 @@ async function horarios(d: Dados, a: Args, situ: string[], quando: "futuro" | "r
   if (dia && (dia < addDays(d.hoje, -7) || dia >= addDays(d.fim, -1))) base = (await d.busca(dia, dia)).ap.slice().reverse();
   let l = filtra(); if (!l.length && nome && !dia && quando === "futuro") { base = (await d.busca(d.fim, addDays(d.hoje, 365))).ap.slice().reverse(); l = filtra(); }
   if (l.length) return { l, diz: "" };
-  const outros = nome ? acha(nome, d.ap.filter((x) => situ.includes(x.status) && (quando !== "futuro" || new Date(x.ends_at) > d.agora)), nomeAp) : [];
+  const outros = nome ? acha(nome, d.ap.filter((x) => serve(x) && (quando !== "futuro" || new Date(x.ends_at) > d.agora)), nomeAp) : [];
   return { l, diz: `Não achei ${nome ? nome + " na agenda" : "nenhuma cliente"}${dia ? " de " + diaF(d, dia).replace(/^amanhã.*/, "amanhã") : ""}.${outros.length ? ` Mas ${nomeAp(outros[0])} tem ${lista(outros.slice(0, 3).map((x) => falaAp(d, x, false)))}. É esse?` : " Pode me dizer o nome ou o dia certo?"}` };
 }
 // ---------- cancelar, remarcar, trocar serviço, faltou, concluir, voltar ----------
 const MUDA = ["cancelar", "remarcar", "faltou", "concluir", "voltar"];
 async function mudar(d: Dados, a: Args): Promise<Pd> {
   const o: string = MUDA.includes(a.o_que) ? a.o_que : "remarcar", p = novoPd("mudar", { ...a, o_que: o }, ({ cancelar: "Sim, cancelar", remarcar: "Sim, mudar" } as Record<string, string>)[o] || "Confirmar");
-  const { l, diz } = await horarios(d, a, o === "voltar" ? ["cancelled", "no_show", "done"] : ["booked"], o === "faltou" || o === "concluir" ? "recente" : o === "voltar" ? "todos" : "futuro");
+  const { l, diz } = await horarios(d, a, o === "voltar" ? (x) => ["cancelled", "no_show"].includes(x.status) || (x.status === "done" && !ocupa(d.agora)(x)) : ocupa(d.agora), o === "faltou" || o === "concluir" ? "recente" : o === "voltar" ? "todos" : "futuro");
   if (!l.length) return fecha(p, diz, "qual");
   if (l.length > 1) { const uma = new Set(l.map(nomeAp)).size === 1; return fecha(p, uma ? `${nomeAp(l[0])} tem ${l.length} horários: ${lista(l.slice(0, 4).map((x) => falaAp(d, x, false)))}. Qual deles?` : `Tem mais de uma: ${lista(l.slice(0, 4).map((x) => falaAp(d, x)))}. Faço uma de cada vez: qual delas?`, "qual"); }
   const x = l[0], s = new Date(x.starts_at), e = new Date(x.ends_at), k0 = dKey(s), t0 = minDia(s), dur0 = Math.round((+e - +s) / 60000), nome = nomeAp(x), ja = x.service_name.toLowerCase();
-  p.a = { ...p.a, cliente: nome, dia: k0, hora: hm(t0) }; p.x = { id: x.id, o_que: o, dia: k0, nome, tem: !!(x.profiles?.phone || x.guest_phone) }; p.cartao = [nome, `${x.service_name} · ${brl(Number(x.price))}`, CARD(k0, hm(t0))];
-  if (o === "cancelar") { p.x.row = { status: "cancelled" }; p.cartao.unshift("CANCELAR HORÁRIO"); return fecha(p, `Cancelo ${falaAp(d, x)}, ${ja}?`); }
+  p.a = { ...p.a, cliente: nome, dia: k0, hora: hm(t0) }; p.x = { id: x.id, st: x.status, o_que: o, dia: k0, nome, tem: !!(x.profiles?.phone || x.guest_phone) }; p.cartao = [nome, `${x.service_name} · ${brl(Number(x.price))}`, CARD(k0, hm(t0))];
+  if (o === "cancelar") { p.x.row = { status: "cancelled" }; p.cartao.unshift("CANCELAR HORÁRIO"); if (x.status === "done") p.aviso = "já está pago, e o dinheiro continua lançado no caixa"; return fecha(p, `${atencao(p)}Cancelo ${falaAp(d, x)}, ${ja}?`); }
   if (o === "faltou") { p.x.row = { status: "no_show" }; p.cartao.unshift("MARCAR FALTA"); if (s > d.agora) p.aviso = "esse horário ainda não chegou"; return fecha(p, `${atencao(p)}Marco falta para ${falaAp(d, x)}?`); }
   if (o === "concluir") { p.x.row = { status: "done" }; p.cartao.unshift("MARCAR COMO CONCLUÍDO"); if (s > d.agora) p.aviso = "esse horário ainda não chegou"; return fecha(p, `${atencao(p)}Marco como concluído o atendimento de ${falaAp(d, x)}?`); }
   if (o === "voltar") {
@@ -126,7 +127,7 @@ async function mudar(d: Dados, a: Args): Promise<Pd> {
 // ---------- pagamentos ----------
 async function receber(d: Dados, a: Args): Promise<Pd> {
   const p = novoPd("receber", a, "Confirmar"), nome = txt(a.cliente), dia = diaOk(a.dia) || "", desc = txt(a.descricao, 200); let ap: L = null;
-  let ls: { v: number; f: string }[] = (Array.isArray(a.pagamentos) ? a.pagamentos : []).slice(0, 4).map((x: L) => ({ v: din(x?.valor), f: PM[nrm(x?.forma)] ? nrm(x.forma) : "" })).filter((x: L) => x.v || x.f);
+  let ls: { v: number; f: string; c?: boolean }[] = (Array.isArray(a.pagamentos) ? a.pagamentos : []).slice(0, 4).map((x: L) => ({ v: x?.calculado ? 0 : din(x?.valor), f: PM[nrm(x?.forma)] ? nrm(x.forma) : "" })).filter((x: L) => x.v || x.f);
   if (nome) {
     let l = d.ap, pay = d.pay; if (dia && dia < addDays(d.hoje, -7)) ({ ap: l, pay } = await d.busca(dia, d.hoje));
     const pago = (id: string) => pay.filter((y) => y.appointment_id === id).reduce((s, y) => s + Number(y.amount), 0), dd = (x: L) => dKey(new Date(x.starts_at));
@@ -137,9 +138,9 @@ async function receber(d: Dados, a: Args): Promise<Pd> {
     if (ap) ap = { ...ap, resta: Math.max(0, Number(ap.price) - pago(ap.id)) };
   }
   if (ap && !ls.length) ls = [{ v: 0, f: "" }];
-  const sem = ls.filter((x) => !x.v); if (ap && sem.length) { const r = Math.max(0, ap.resta - ls.reduce((s, x) => s + x.v, 0)), q = Math.floor(r / sem.length * 100) / 100; sem.forEach((x, i) => { x.v = i ? q : Math.round((r - q * (sem.length - 1)) * 100) / 100; }); } // "metade no Pix e metade no dinheiro"
+  const sem = ls.filter((x) => !x.v); if (ap && sem.length) { const r = Math.max(0, ap.resta - ls.reduce((s, x) => s + x.v, 0)), q = Math.floor(r / sem.length * 100) / 100; sem.forEach((x, i) => { x.c = true; x.v = i ? q : Math.round((r - q * (sem.length - 1)) * 100) / 100; }); } // "metade no Pix e metade no dinheiro"
   const semV = !ls.length || ls.some((x) => !x.v), semF = !ls.length || ls.some((x) => !x.f), tot = ls.reduce((s, x) => s + x.v, 0), quem = ap ? nomeAp(ap) : nome;
-  p.a = { cliente: quem, dia, descricao: desc, pagamentos: ls.map((x) => ({ valor: x.v, forma: x.f })) };
+  p.a = { cliente: quem, dia, descricao: desc, pagamentos: ls.map((x) => ({ valor: x.v, forma: x.f, ...(x.c ? { calculado: true } : {}) })) }; // calculado = o preço do atendimento, que ela não disse
   p.cartao = ["RECEBER PAGAMENTO", quem || desc || "Pagamento avulso", ap && `${ap.service_name} · ${brl(Number(ap.price))} · ${CARD(dKey(new Date(ap.starts_at)), fHora.format(new Date(ap.starts_at)))}`, ...ls.filter((x) => x.v).map((x) => brl(x.v) + (x.f ? " · " + PM[x.f] : ""))].filter(Boolean) as string[];
   if (semV) return fecha(p, `Quanto foi${quem ? " de " + quem : ""}${semF ? ", e foi em Pix, crédito, débito ou dinheiro" : ""}?`, "valor");
   if (semF) return fecha(p, `${quem ? quem + ", " : ""}${dinF(tot)}. Foi em Pix, crédito, débito ou dinheiro?`, "forma");
@@ -151,7 +152,7 @@ async function receber(d: Dados, a: Args): Promise<Pd> {
 async function apagarPagamento(d: Dados, a: Args): Promise<Pd> {
   const p = novoPd("apagar_pagamento", a, "Sim, excluir"), nome = txt(a.cliente), dia = diaOk(a.dia) || "", v = din(a.valor); let pay = d.pay, aps = d.ap;
   if (dia && dia < dKey(new Date(pay[pay.length - 1]?.paid_at || d.agora))) ({ ap: aps, pay } = await d.busca(dia, dia));
-  const quem = (y: L) => { const x = aps.find((z) => z.id === y.appointment_id); return x ? nomeAp(x) : d.cl.find((c) => c.id === y.client_id)?.name || y.description || "pagamento avulso"; };
+  const quem = (y: L) => { const x = aps.find((z) => z.id === y.appointment_id) || d.hist.find((z) => z.id === y.appointment_id); return x ? nomeAp(x) : d.cl.find((c) => c.id === y.client_id)?.name || y.description || "pagamento avulso"; };
   let l = pay.filter((y) => (!dia || dKey(new Date(y.paid_at)) === dia) && (!v || Math.abs(Number(y.amount) - v) < .01)); if (nome) l = acha(nome, l, quem);
   const um = (y: L) => `${dinF(Number(y.amount))} ${y.method === "dinheiro" ? "em dinheiro" : "no " + PM[y.method].toLowerCase()}, ${quem(y)}, ${diaF(d, dKey(new Date(y.paid_at)))}`;
   if (!l.length) return fecha(p, `Não achei esse pagamento.${pay.length ? ` O último lançado foi ${um(pay[0])}.` : ""} Qual você quer apagar?`, "qual");
@@ -164,7 +165,7 @@ async function apagarPagamento(d: Dados, a: Args): Promise<Pd> {
 
 // ---------- fechar e abrir a agenda ----------
 function bloquear(d: Dados, a: Args): Pd {
-  const p = novoPd("bloquear", a, "Bloquear"), k = futuro(d, diaOk(a.dia) || ""), z = futuro(d, diaOk(a.ate_dia) || "") || k, ini = minDe(a.inicio), fi = minDe(a.fim), mot = txt(a.motivo, 120);
+  const p = novoPd("bloquear", a, "Bloquear"), k = futuro(d, diaOk(a.dia) || ""), z = futuro(d, diaOk(a.ate_dia) || "") || k, ini = tarde(minDe(a.inicio)), fi = tarde(minDe(a.fim)), mot = txt(a.motivo, 120);
   p.a = { ...a, dia: k, ate_dia: z === k ? "" : z }; if (!k) return fecha(p, "Qual dia é para bloquear?", "dia");
   const n = Math.round((+meioDia(z) - +meioDia(k)) / 864e5) + 1; if (n < 1 || n > 92) { p.a.ate_dia = ""; return fecha(p, n < 1 ? "O último dia ficou antes do primeiro. Até que dia?" : "Dá para bloquear no máximo três meses de uma vez. Até que dia?", "dia"); }
   const todo = ini == null && fi == null, i = ini ?? 0, f = fi ?? 1440; if (!todo && f <= i) { p.a.fim = ""; return fecha(p, `A partir ${crase(i, "de")}${horaF(i)}, e até que horas?`, "hora"); }
@@ -177,7 +178,7 @@ function bloquear(d: Dados, a: Args): Pd {
   return fecha(p, `${atencao(p)}Bloqueio ${dias}, ${per}${mot ? ", com o motivo " + mot : ""}${p.aviso ? ", mesmo assim?" : "?"}`);
 }
 async function desbloquear(d: Dados, a: Args): Promise<Pd> {
-  const p = novoPd("desbloquear", a, "Desbloquear"), k = futuro(d, diaOk(a.dia) || ""), z = futuro(d, diaOk(a.ate_dia) || "") || k, t = minDe(a.inicio); p.a = { ...a, dia: k };
+  const p = novoPd("desbloquear", a, "Desbloquear"), k = futuro(d, diaOk(a.dia) || ""), z = futuro(d, diaOk(a.ate_dia) || "") || k, t = tarde(minDe(a.inicio)); p.a = { ...a, dia: k };
   const todos = () => lista([...new Set(d.bl.slice(0, 5).map((b) => { const x = dKey(new Date(b.starts_at)), y = dKey(new Date(+new Date(b.ends_at) - 1)); return x === y ? diaF(d, x) : `de ${diaF(d, x)} até ${diaF(d, y)}`; }))]);
   if (!k) return fecha(p, d.bl.length ? `Qual você quer liberar? Está bloqueado ${todos()}.` : "Não tem nenhum bloqueio marcado.", "dia");
   let l = [...d.bl, ...(k >= addDays(d.fim, -1) ? (await d.doDia(k)).bl : [])].filter((b, i, v) => v.findIndex((y) => y.id === b.id) === i && new Date(b.starts_at) < new Date(ini0(addDays(z, 1))) && new Date(b.ends_at) > new Date(ini0(k)));
@@ -198,9 +199,9 @@ function aviso(a: Args): Pd {
 }
 function whatsapp(d: Dados, a: Args): Pd {
   const p = novoPd("whatsapp", a, "Abrir WhatsApp"), nome = txt(a.cliente), texto = txt(a.mensagem, 600); if (!nome) return fecha(p, "Para qual cliente?", "qual");
-  const l = new Map<string, string>(); for (const c of acha(nome, d.cl)) if (c.phone) l.set(c.name, c.phone); for (const x of acha(nome, d.ap.filter((y) => !y.client_id), nomeAp)) if (x.guest_phone && !l.has(nomeAp(x))) l.set(nomeAp(x), x.guest_phone);
+  const l = new Map<string, string>(), so = (x: string) => x.replace(/\D/g, "").slice(-8), dois = new Set<string>(); for (const c of acha(nome, d.cl)) if (c.phone) { if (l.has(c.name) && so(l.get(c.name)!) !== so(c.phone)) dois.add(c.name); l.set(c.name, c.phone); } for (const x of acha(nome, d.ap.filter((y) => !y.client_id), nomeAp)) if (x.guest_phone && !l.has(nomeAp(x))) l.set(nomeAp(x), x.guest_phone);
   if (!l.size) return fecha(p, `Não tenho o telefone de ${nome}.`, "qual"); if (l.size > 1) return fecha(p, `Tem mais de uma: ${lista([...l.keys()].slice(0, 4))}. Qual delas?`, "qual");
-  const [n, tel] = [...l][0]; p.a.cliente = n; p.x = { nome: n, tel, texto }; p.cartao = ["WHATSAPP PARA " + n.toUpperCase(), texto || "Sem mensagem pronta"];
+  const [n, tel] = [...l][0]; if (dois.has(n)) return fecha(p, `Tem dois cadastros com o nome ${n}, com telefones diferentes, e eu não sei qual é o certo. Abre a ficha dela em Clientes e chama por lá, ou me diz outra cliente.`, "qual"); p.a.cliente = n; p.x = { nome: n, tel, texto }; p.cartao = ["WHATSAPP PARA " + n.toUpperCase(), texto || "Sem mensagem pronta"];
   return fecha(p, `A mensagem para ${n} está pronta na tela. É só tocar no botão Abrir WhatsApp e enviar.`);
 }
 
@@ -216,16 +217,16 @@ function servico(d: Dados, a: Args): Pd {
   }
   const S = ad ? null : porNome(d.svT, a.servico), s = S || porNome(d.adT, a.servico) || porNome(d.svT, a.servico), eS = !!s && d.svT.includes(s);
   if (!s) { p.a.servico = ""; return fecha(p, `${txt(a.servico) ? `Não achei ${txt(a.servico)}. ` : ""}Qual serviço? Tem ${lista(d.svT.map((x) => x.name))}.`, "servico"); }
-  p.x = { o_que: o, tab: eS ? "services" : "addons", id: s.id, nome: s.name, row: {} }; p.cartao = [`${o === "apagar" ? "APAGAR" : "MUDAR"} ${eS ? "SERVIÇO" : "ADICIONAL"}`, s.name];
-  if (o === "apagar") return fecha(p, `Apago ${eS ? "o serviço" : "o adicional"} ${s.name}? Ele sai do site, e o que já foi agendado continua valendo.`);
+  const tp = eS ? "serviço" : "adicional", qual = `o ${tp} ${s.name}`; p.x = { o_que: o, tab: eS ? "services" : "addons", id: s.id, nome: s.name, row: {} }; p.cartao = [`${o === "apagar" ? "APAGAR" : "MUDAR"} ${eS ? "SERVIÇO" : "ADICIONAL"}`, s.name];
+  if (o === "apagar") return fecha(p, `Apago ${qual}? Ele sai do site, e o que já foi agendado continua valendo.`);
   if (o === "esconder" || o === "mostrar") {
-    const v = o === "mostrar"; if (!!s.active === v) return fecha(p, `${s.name} já está ${v ? "aparecendo no" : "escondido do"} site. É outro?`, "servico");
-    p.x.row = { active: v }; p.cartao.push(v ? "Volta a aparecer no site" : "Fica escondido do site"); return fecha(p, `${v ? "Coloco" : "Escondo"} ${s.name} ${v ? "de volta no" : "do"} site?`);
+    const v = o === "mostrar"; if (!!s.active === v) return fecha(p, `${cap(qual)} já está ${v ? "aparecendo no" : "escondido do"} site. É outro?`, "servico");
+    p.x.row = { active: v }; p.cartao.push(v ? "Volta a aparecer no site" : "Fica escondido do site"); return fecha(p, `${v ? "Coloco" : "Escondo"} ${qual} ${v ? "de volta no" : "do"} site?`);
   }
   const m: string[] = []; if (preco && preco !== Number(s.price)) { p.x.row.price = preco; m.push(`o preço de ${dinF(Number(s.price))} para ${dinF(preco)}`); p.cartao.push(`Preço: ${brl(Number(s.price))} → ${brl(preco)}`); }
   if (min && min !== s.minutes) { p.x.row.minutes = min; m.push(`o tempo de ${durF(s.minutes)} para ${durF(min)}`); p.cartao.push(`Tempo: ${durF(s.minutes)} → ${durF(min)}`); } if (novo && nrm(novo) !== nrm(s.name)) { p.x.row.name = novo; m.push(`o nome para ${novo}`); p.cartao.push(`Nome: ${novo}`); }
-  if (!m.length) return fecha(p, `${s.name} já custa ${dinF(Number(s.price))} e leva ${durF(s.minutes)}. O que é para mudar?`, "mudanca");
-  return fecha(p, `Mudo ${lista(m)} em ${s.name}? O que já foi agendado não muda.`);
+  if (!m.length) return fecha(p, `${cap(qual)} já custa ${dinF(Number(s.price))} e leva ${durF(s.minutes)}. O que é para mudar?`, "mudanca");
+  return fecha(p, `Mudo ${lista(m)} n${qual}? O que já foi agendado não muda.`);
 }
 
 // ---------- as ordens que a IA pode dar ----------
@@ -264,17 +265,36 @@ export function feitoDe(p: Partial<Pd> | null | undefined) {
 }
 export const ordemDo = (tipo: string) => Object.keys(ORDENS).find((k) => ORDENS[k].tipo === tipo) || "";
 
-// chama a ordem certa, juntando com o que ela já tinha dito
-export async function pedido(d: Dados, ordem: string, n: Args, p0: Partial<Pd> | null): Promise<Pd> {
-  const tipo = ORDENS[ordem].tipo, junto = p0?.tipo === tipo && !!p0.a && typeof p0.a === "object", ant: Args = junto ? p0!.a! : {}, a: Args = { ...ant }, antes = junto && Array.isArray(p0!.falta) ? p0!.falta!.map(String) : [];
-  n = { ...(n || {}) };
-  if (tipo === "mudar" && junto && (antes.includes("novo") || (p0!.pronto && ant.o_que === "remarcar"))) { // "sexta às três" de quem está remarcando é o horário novo
+// ---------- juntar com o que ela já tinha dito ----------
+const plano = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+// "cancela a Júlia", com o pedido da Maria na tela, é outro pedido. "Não, é a Júlia" é correção do mesmo.
+const MANDOU: Record<string, RegExp> = { agendar: /\b(agend|marc|encaix|anot)/, mudar: /\b(cancel|desmarc|remarc|mud|pass|troc|falt|conclu)/, receber: /\b(receb|lanc|registr|pag)/, apagar_pagamento: /\b(apag|exclu|tir)/, bloquear: /\b(bloque|fech)/, desbloquear: /\b(liber|desbloque|abr)/, whatsapp: /\b(mand|envi|avis|zap|whats|escrev)/, servico: /\b(mud|cri|apag|escond|mostr|coloc|aument|baix|diminu)/ };
+const SOBRE: Record<string, string> = { servico: "servico", bloquear: "dia", desbloquear: "dia" }; // de quem é cada pedido; o resto é da cliente
+function mudouAlvo(tipo: string, ant: Args, n: Args) {
+  const k = SOBRE[tipo] || "cliente", x = txt(ant[k]), y = txt(n[k]); if (!x || !y) return false; if (k === "dia") return x !== y; if (k === "servico") return fon(x) !== fon(y);
+  const l = fon(x).split(" "); return !fon(y).split(" ").every((w) => l.includes(w));
+}
+// "fala" é o que ela disse agora
+export async function pedido(d: Dados, ordem: string, n: Args, p0: Partial<Pd> | null, fala = ""): Promise<Pd> {
+  const tipo = ORDENS[ordem].tipo, f = plano(fala); n = { ...(n || {}) };
+  let junto = p0?.tipo === tipo && !!p0.a && typeof p0.a === "object"; const outro = junto && mudouAlvo(tipo, p0!.a!, n);
+  // em agendar e serviço, só o nome trocado ("marca pra Júlia") ainda é o mesmo pedido
+  const cheio = !["agendar", "servico"].includes(tipo) || /\b(tambem|agora|outra|mais)\b/.test(f) || ["dia", "hora", "servico", "preco", "minutos", "novo_nome"].some((k) => k !== SOBRE[tipo] && n[k]);
+  if (outro && cheio && MANDOU[tipo]?.test(f) && !/^\W*(nao|quer dizer|alias|ops|opa|errei|corrig)/.test(f)) junto = false;
+  const ant: Args = junto ? p0!.a! : {}, a: Args = { ...ant }, antes = junto && Array.isArray(p0!.falta) ? p0!.falta!.map(String) : [];
+  if (outro && tipo === "mudar") { delete a.dia; delete a.hora; } // eram do horário da outra cliente
+  if (outro && tipo === "whatsapp") delete a.mensagem;
+  if (tipo === "mudar" && junto && (antes.includes("novo") || (p0!.pronto && ant.o_que === "remarcar")) && !outro) { // "sexta às três" de quem está remarcando é o horário novo
     if (n.dia && !n.novo_dia && n.dia !== ant.dia) n.novo_dia = n.dia; if (n.hora && !n.nova_hora && n.hora !== ant.hora) n.nova_hora = n.hora; delete n.dia; delete n.hora;
   }
   for (const [k, v] of Object.entries(n)) if (v !== "" && v != null && !(Array.isArray(v) && !v.length)) a[k] = v;
+  if (junto && Array.isArray(n.adicionais) && !n.adicionais.length && /\b(sem|tira|tirar|retira|retirar|remove|so|somente)\b/.test(f)) a.adicionais = []; // "sem a francesinha"
   if (junto && txt(n.cliente) && n.sem_cadastro !== true) delete a.sem_cadastro;
-  // "no Pix", depois de já ter dito o valor
-  if (junto && Array.isArray(ant.pagamentos) && ant.pagamentos.length && Array.isArray(n.pagamentos) && n.pagamentos.length === 1) { const u = n.pagamentos[0] || {}; a.pagamentos = ant.pagamentos.map((x: L) => ({ valor: din(u.valor) || x.valor, forma: nrm(u.forma) || x.forma })); }
+  // "no Pix", depois de já ter dito o valor; "quarenta no Pix" troca tudo
+  if (junto && Array.isArray(ant.pagamentos) && ant.pagamentos.length && Array.isArray(n.pagamentos) && n.pagamentos.length === 1) {
+    const u = n.pagamentos[0] || {}, v = din(u.valor), fo = nrm(u.forma);
+    a.pagamentos = v && ant.pagamentos.length > 1 ? [{ valor: v, forma: fo }] : ant.pagamentos.map((x: L) => ({ ...(v ? { valor: v } : { valor: x.valor, ...(x.calculado ? { calculado: true } : {}) }), forma: fo || x.forma }));
+  }
   switch (tipo) {
     case "agendar": return await agendar(d, a, antes);
     case "mudar": return await mudar(d, a);

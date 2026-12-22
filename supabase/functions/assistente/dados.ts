@@ -8,7 +8,7 @@ export async function carregar(db: L): Promise<Dados> {
   const nomes = ["ap", "hist", "pay", "bl", "oh", "pr", "svT", "adT", "cl", "wl", "an"];
   const rs = await Promise.all([
     db.from("appointments").select(CAMPOS).gte("starts_at", ini0(ini)).lt("starts_at", ini0(fim)).order("starts_at"),
-    db.from("appointments").select("starts_at,status,client_id,guest_name").gte("starts_at", ini0(addDays(hoje, -200))).lt("starts_at", ini0(ini)).order("starts_at", { ascending: false }).limit(1000),
+    db.from("appointments").select("id,starts_at,status,client_id,guest_name").gte("starts_at", ini0(addDays(hoje, -200))).lt("starts_at", ini0(ini)).order("starts_at", { ascending: false }).limit(1000),
     db.from("payments").select("id,amount,method,paid_at,appointment_id,client_id,description,source").gte("paid_at", ini0(mesAnt)).order("paid_at", { ascending: false }).limit(1000),
     db.from("time_blocks").select("id,starts_at,ends_at,reason,professional_id").gte("ends_at", agora.toISOString()).lt("starts_at", ini0(fim)).order("starts_at"),
     db.from("opening_hours").select("*"),
@@ -108,7 +108,7 @@ export function contexto(d: Dados) {
 
 // o que está acontecendo agora; vai no fim das instruções porque "a próxima" se confunde fácil com a cliente de quem acabaram de falar
 export function agoraMesmo(d: Dados) {
-  const { agora, hoje } = d, ag = d.ap.filter((a) => a.status === "booked"), ja = ag.filter((a) => new Date(a.starts_at) <= agora && new Date(a.ends_at) > agora), v = ag.filter((a) => new Date(a.starts_at) > agora).slice(0, 2);
+  const { agora, hoje } = d, ag = d.ap.filter(ocupa(agora)), ja = ag.filter((a) => new Date(a.starts_at) <= agora && new Date(a.ends_at) > agora), v = ag.filter((a) => new Date(a.starts_at) > agora).slice(0, 2);
   const nd = (k: string) => `${WD[wdOf(k)]} ${k}${k === hoje ? ", HOJE" : k === addDays(hoje, 1) ? ", AMANHÃ" : ""}`, diz = (a: L) => `${nomeAp(a)}, ${nd(dKey(new Date(a.starts_at)))}, às ${h2(a.starts_at)}, ${a.service_name}`;
   return `\n\nNESTE MOMENTO: ${fDia.format(agora)}, ${h2(agora.toISOString())}. Em atendimento: ${ja.map((a) => `${nomeAp(a)}, ${a.service_name}, até ${h2(a.ends_at)}`).join("; ") || "ninguém"}. ${v[0] ? `A PRÓXIMA CLIENTE É: ${diz(v[0])}.` : "Não há próxima cliente marcada."}${v[1] ? ` Em seguida vem ${diz(v[1])}.` : ""}\n"A próxima" é sempre ${v[0] ? nomeAp(v[0]) : "contada a partir de agora"}, mesmo que vocês tenham acabado de falar de outra cliente ou de outro dia. Já "e depois dela?" é depois da cliente de quem vocês estão falando. Nomes, horas e valores saem sempre dos DADOS DO ESTÚDIO, nunca da conversa.`;
 }
