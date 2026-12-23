@@ -90,12 +90,18 @@ type Res = { ok: boolean; motivo: string; modelo: string; quieta: boolean; evs: 
 type Ferr = { boca?: boolean; direta?: boolean; adia?: (r: Res) => boolean; funcoes?: Decl[]; usar?: (nome: string, a: Args) => Promise<Uso>; duvida?: (ouviu: string) => Promise<boolean>; atento?: boolean };
 type Decl = { name: string; description: string; parameters?: { type: string; properties: Record<string, L>; required?: string[] } };
 type Out = { ev?: (e: Ev) => void; fala?: () => void; som?: (b64: string) => void; texto?: (t: string) => void; ouviu?: (t: string) => void };
+// A voz escolhida vem uns 5 dB mais baixa que as outras: sobe até ficar igual, arredondando os picos para não estourar.
+function maisAlto(b: string) {
+  const u = deB64(b), v = new DataView(u.buffer);
+  for (let i = 0; i + 1 < u.length; i += 2) { const x = v.getInt16(i, true) / 32768 * 1.75, a = Math.abs(x); v.setInt16(i, Math.round(32767 * (a <= .7 ? x : Math.sign(x) * (.7 + .3 * Math.tanh((a - .7) / .3)))), true); }
+  return paraB64(u);
+}
 const temFala = (t: string) => /\p{L}{2,}[^\p{L}]+\p{L}{2,}/u.test(t); // pelo menos duas palavras
 const limpa = (t: string) => t.replace(/<[^>]*>?/g, " ").replace(/\{[^}]*\}?/g, " ").replace(/[`*_#]+/g, "").replace(/\s+/g, " ").replace(/^[\s\-–—.]+$/, "").trim();
 
 function aoVivo(key: string, modelo: string, sis: string, enviar: unknown[] | Promise<unknown[]>, out: Out, op: Ferr & { manual?: boolean; sinal?: AbortSignal } = {}) {
   return new Promise<Res>((ok) => {
-    const t0 = Date.now();
+    const t0 = Date.now(), som = (b: string) => out.som?.(modelo === BOCA ? maisAlto(b) : b);
     const r: Res = { ok: false, motivo: "", modelo, quieta: false, evs: [], diga: "", mudo: false, duvidou: "", ouviu: "", disse: "", falou: false, tPronto: 0, tSom: 0, ms: 0 };
     let acabou = false, tEnv = 0, nSom = 0, relogio: ReturnType<typeof setTimeout> | undefined, preso: string[] = [], bruto = "", espera = false, nUso = 0;
     let ws: WebSocket;
@@ -168,10 +174,10 @@ function aoVivo(key: string, modelo: string, sis: string, enviar: unknown[] | Pr
         if (!r.falou) { // o modelo às vezes manda meio segundo de silêncio quando decide ficar quieto: isso não é resposta
           if (pico(deB64(b)) < 400) { preso.push(b); if (preso.length > 3) preso.shift(); continue; }
           r.falou = true; r.tSom = Date.now() - t0;
-          for (const x of preso) out.som?.(x); preso = [];
+          for (const x of preso) som(x); preso = [];
           if (bruto && !/[<{]/.test(bruto)) out.texto?.(limpa(bruto));
         }
-        espera = false; out.som?.(b);
+        espera = false; som(b);
         arma(3000, () => fim(true)); // normalmente quem encerra é o generationComplete, logo abaixo
       }
       const fs = m.toolCall?.functionCalls || [];
@@ -199,7 +205,7 @@ const paraLer = (t: string) => `Texto para dizer: "${t.replace(/"/g, "'")}"`;
 // A boca: abre a conversa enquanto o cérebro ainda está respondendo e, com o texto pronto, lê com a voz escolhida.
 // Ela fala no ritmo da conversa, sem sobra: segura FOLGA segundos de som antes de começar, para a internet do celular não picotar a voz.
 // O som do próprio cérebro fica guardado: se a boca falhar ou demorar, é ele que sai, e a Raquel nunca fica sem resposta.
-const FOLGA = .45, bocaOk = () => (PAUSA[BOCA] || 0) < Date.now();
+const FOLGA = .3, bocaOk = () => (PAUSA[BOCA] || 0) < Date.now();
 function abreBoca(key: string, som: (b: string) => void, sinal?: AbortSignal) {
   const guardado: string[] = [], c = new AbortController(), para = () => c.abort(); let segue: (l: unknown[]) => void = () => {}, vai: Promise<Res> | null = null, falou = false, fila: string[] | null = [], tem = 0;
   if (sinal?.aborted) para(); sinal?.addEventListener("abort", para);
@@ -234,7 +240,7 @@ async function conversar(key: string, sis: string, entra: Entrada | Promise<Entr
       texto: (x) => { if (dono === m) out.texto?.(x); }, ouviu: (x) => { ouviu[m] = x; },
     }, { ...op, sinal: c.signal }).then(async (r) => {
       if (!boca) return r; if (!r.ok || !r.falou || (r.mudo && r.diga) || dono !== m) { boca.fecha(); return r; }
-      r.diz = () => { r.diz = undefined; return boca.diz(r.disse); }; if (!op.adia?.(r)) await r.diz(); return r; // quem pediu para adiar decide se isso deve mesmo ser falado
+      r.diz = () => { r.diz = undefined; out.texto?.(r.disse); return boca.diz(r.disse); }; if (!op.adia?.(r)) await r.diz(); return r; // quem pediu para adiar decide se isso deve mesmo ser falado
     }));
   };
   const para = () => soEste(""); sinal?.addEventListener("abort", para);
@@ -319,7 +325,7 @@ async function porTexto(key: string, sis: string, parts: unknown[], fs: Decl[], 
   try { return await escada([...l.map((m) => () => um(m)), ...denovo], 1800); }
   catch (_) { const e = new Error("nenhum modelo respondeu") as Error & { status?: number }; e.status = st; throw e; }
 }
-const LEITORA = `Você é a Rô, uma jovem brasileira que trabalha com a Raquel no salão. Diga para ela EXATAMENTE o texto recebido, em português do Brasil, com as mesmas palavras. Nunca responda, comente nem acrescente nada. ${TOM}`;
+const LEITORA = `Você é a Rô, uma jovem brasileira que trabalha com a Raquel no salão. Diga para ela EXATAMENTE o texto recebido, em português do Brasil, com as mesmas palavras, UMA ÚNICA VEZ, da primeira à última palavra, e pare. Nunca repita, responda, comente nem acrescente nada. ${TOM}`;
 async function falar(key: string, texto: string, rapido = false): Promise<string | null> {
   if (!texto) return null; const ate = Date.now() + (rapido ? 8000 : 15000), resta = () => ate - Date.now(); // o texto já está na tela: não vale esperar mais que isso pela voz
   if (!rapido && bocaOk()) { const l: Uint8Array[] = []; if (await abreBoca(key, (b) => l.push(deB64(b)), AbortSignal.timeout(12000)).diz(texto) && l.length) return wav(junta(l)); }
