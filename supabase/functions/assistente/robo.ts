@@ -90,11 +90,18 @@ type Res = { ok: boolean; motivo: string; modelo: string; quieta: boolean; evs: 
 type Ferr = { boca?: boolean; direta?: boolean; adia?: (r: Res) => boolean; funcoes?: Decl[]; usar?: (nome: string, a: Args) => Promise<Uso>; duvida?: (ouviu: string) => Promise<boolean>; atento?: boolean };
 type Decl = { name: string; description: string; parameters?: { type: string; properties: Record<string, L>; required?: string[] } };
 type Out = { ev?: (e: Ev) => void; fala?: () => void; som?: (b64: string) => void; texto?: (t: string) => void; ouviu?: (t: string) => void };
-// A voz escolhida vem uns 5 dB mais baixa que as outras: sobe até ficar igual, arredondando os picos para não estourar.
-function maisAlto(b: string) {
-  const u = deB64(b), v = new DataView(u.buffer);
-  for (let i = 0; i + 1 < u.length; i += 2) { const x = v.getInt16(i, true) / 32768 * 1.6, a = Math.abs(x); v.setInt16(i, Math.round(32767 * (a <= .7 ? x : Math.sign(x) * (.7 + .3 * Math.tanh((a - .7) / .3)))), true); }
-  return paraB64(u);
+// A voz escolhida vem mais baixa que as outras: sobe até ficar igual, arredondando os picos para não estourar.
+function sobe(u: Uint8Array, g: number) {
+  const v = new DataView(u.buffer, u.byteOffset, u.length);
+  for (let i = 0; i + 1 < u.length; i += 2) { const x = v.getInt16(i, true) / 32768 * g, a = Math.abs(x); v.setInt16(i, Math.round(32767 * (a <= .7 ? x : Math.sign(x) * (.7 + .3 * Math.tanh((a - .7) / .3)))), true); }
+  return u;
+}
+const maisAlto = (b: string) => paraB64(sobe(deB64(b), 1.6)); // na conversa o som chega aos pedaços: o mesmo aumento em todos
+function iguala(u: Uint8Array) { // fala inteira (avisos): mede a voz, sem contar as pausas, e leva ao volume das respostas
+  const v = new DataView(u.buffer, u.byteOffset, u.length), q: number[] = [], med = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length;
+  for (let i = 0; i + 4800 <= u.length; i += 4800) { let s = 0; for (let k = 0; k < 4800; k += 2) { const x = v.getInt16(i + k, true) / 32768; s += x * x; } if (s / 2400 > 1e-5) q.push(s / 2400); }
+  if (!q.length) return u; const m = med(q);
+  return sobe(u, Math.min(3, Math.max(1, .23 / Math.sqrt(med(q.filter((x) => x > m / 10))))));
 }
 const temFala = (t: string) => /\p{L}{2,}[^\p{L}]+\p{L}{2,}/u.test(t); // pelo menos duas palavras
 const limpa = (t: string) => t.replace(/<[^>]*>?/g, " ").replace(/\{[^}]*\}?/g, " ").replace(/[`*_#]+/g, "").replace(/\s+/g, " ").replace(/^[\s\-–—.]+$/, "").trim();
@@ -335,7 +342,8 @@ async function falar(key: string, texto: string, rapido = false): Promise<string
       const j = await gemini(key, m, { contents: [{ parts: [{ text: texto }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: vozDo(m) } }, resta());
       const p = j?.candidates?.[0]?.content?.parts?.find((x: { inlineData?: { data: string } }) => x.inlineData); if (!p) return null;
       const mt = String(p.inlineData.mimeType || "");
-      return /wav/i.test(mt) ? p.inlineData.data as string : wav(deB64(p.inlineData.data), Number((mt.match(/rate=(\d+)/) || [])[1]) || 24000);
+      const w = /wav/i.test(mt) ? lerWav(p.inlineData.data) : { pcm: deB64(p.inlineData.data), rate: Number((mt.match(/rate=(\d+)/) || [])[1]) || 24000 };
+      return w ? wav(iguala(w.pcm), w.rate) : p.inlineData.data as string;
     } catch (e) {
       const st = (e as { status?: number }).status, msg = String((e as Error).message);
       console.error("tts:", m, st, msg.slice(0, 100)); if (st === 429) PAUSA[m] = Date.now() + 3600e3; return null;
