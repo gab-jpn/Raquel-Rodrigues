@@ -30,13 +30,14 @@ const CORS = {
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
-// As vozes de brasileiras de verdade só existem no gemini-4-live e nos leitores 3.8; os outros motores recusam ou ignoram o nome, e falam com a reserva.
+// A voz escolhida pela dona (uma brasileira) só existe no gemini-4-live e nos leitores 3.8; os outros modelos recusam ou ignoram o nome.
+// Mas o gemini-4-live erra mais as respostas (19 de 22 certas, contra 22 de 22). Então o CÉREBRO decide o que dizer e a BOCA lê em voz alta; se a boca falhar, sai a voz do próprio cérebro.
 const VOZ = Deno.env.get("GEMINI_VOICE") || "pt-br-training-2", RESERVA = "Kore", NATIVA = /^gemini-(4-live|3\.8-flash(-lite)?-tts)$/;
 const vozDo = (modelo: string) => ({ languageCode: "pt-BR", voiceConfig: { prebuiltVoiceConfig: { voiceName: NATIVA.test(modelo) ? VOZ : RESERVA } } });
 const TOM = "Sua voz é de uma jovem brasileira de vinte e poucos anos, alegre, clara e simpática, conversando com uma amiga: sorrindo de verdade, com energia leve, ritmo ágil e a entonação subindo e descendo com naturalidade. Nunca use voz de locutora séria, de gravação nem de atendimento automático.";
 const API = "https://generativelanguage.googleapis.com/v1beta";
 const WSS = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
-const AO_VIVO = ["gemini-4-live", "gemini-3.8-live", "gemini-3.1-flash-live-preview"];
+const AO_VIVO = ["gemini-3.8-live", "gemini-3.1-flash-live-preview", "gemini-4-live"], BOCA = "gemini-4-live";
 const TEXTO = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-4-helium", "gemini-3.1-flash-lite-preview", "gemini-3.8-flash", "gemini-3.6-flash"];
 const TTS = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"];
 const PAUSA: Record<string, number> = {}; // modelo -> até quando não tentar (sem limite ou fora do ar)
@@ -85,10 +86,10 @@ function pico(u: Uint8Array) { let p = 0; for (let i = 0; i + 1 < u.length; i +=
 // ---------- conversa ao vivo ----------
 type Ev = Record<string, L> & { t: string }; // o que o aplicativo tem que fazer
 type Uso = { ev?: Ev; resp?: Record<string, unknown>; diga?: string; fim?: boolean };
-type Res = { ok: boolean; motivo: string; modelo: string; quieta: boolean; evs: Ev[]; diga: string; mudo: boolean; duvidou: string; ouviu: string; disse: string; falou: boolean; tPronto: number; tSom: number; ms: number };
-type Ferr = { funcoes?: Decl[]; usar?: (nome: string, a: Args) => Promise<Uso>; duvida?: (ouviu: string) => Promise<boolean>; atento?: boolean };
+type Res = { ok: boolean; motivo: string; modelo: string; quieta: boolean; evs: Ev[]; diga: string; mudo: boolean; duvidou: string; ouviu: string; disse: string; falou: boolean; tPronto: number; tSom: number; ms: number; diz?: () => Promise<unknown> };
+type Ferr = { boca?: boolean; direta?: boolean; adia?: (r: Res) => boolean; funcoes?: Decl[]; usar?: (nome: string, a: Args) => Promise<Uso>; duvida?: (ouviu: string) => Promise<boolean>; atento?: boolean };
 type Decl = { name: string; description: string; parameters?: { type: string; properties: Record<string, L>; required?: string[] } };
-type Out = { ev?: (e: Ev) => void; som?: (b64: string) => void; texto?: (t: string) => void; ouviu?: (t: string) => void };
+type Out = { ev?: (e: Ev) => void; fala?: () => void; som?: (b64: string) => void; texto?: (t: string) => void; ouviu?: (t: string) => void };
 const temFala = (t: string) => /\p{L}{2,}[^\p{L}]+\p{L}{2,}/u.test(t); // pelo menos duas palavras
 const limpa = (t: string) => t.replace(/<[^>]*>?/g, " ").replace(/\{[^}]*\}?/g, " ").replace(/[`*_#]+/g, "").replace(/\s+/g, " ").replace(/^[\s\-–—.]+$/, "").trim();
 
@@ -96,7 +97,7 @@ function aoVivo(key: string, modelo: string, sis: string, enviar: unknown[] | Pr
   return new Promise<Res>((ok) => {
     const t0 = Date.now();
     const r: Res = { ok: false, motivo: "", modelo, quieta: false, evs: [], diga: "", mudo: false, duvidou: "", ouviu: "", disse: "", falou: false, tPronto: 0, tSom: 0, ms: 0 };
-    let acabou = false, tEnv = 0, relogio: ReturnType<typeof setTimeout> | undefined, preso: string[] = [], bruto = "", espera = false, nUso = 0;
+    let acabou = false, tEnv = 0, nSom = 0, relogio: ReturnType<typeof setTimeout> | undefined, preso: string[] = [], bruto = "", espera = false, nUso = 0;
     let ws: WebSocket;
     const fim = (bom: boolean, motivo = "") => {
       if (acabou) return; acabou = true; clearTimeout(relogio);
@@ -163,7 +164,7 @@ function aoVivo(key: string, modelo: string, sis: string, enviar: unknown[] | Pr
       }
       if (sc?.outputTranscription?.text) { bruto += sc.outputTranscription.text; if (r.falou && !/[<{]/.test(bruto)) out.texto?.(limpa(bruto)); }
       for (const p of sc?.modelTurn?.parts || []) {
-        const b = p.inlineData?.data; if (!b) continue;
+        const b = p.inlineData?.data; if (!b) continue; nSom += b.length * .75;
         if (!r.falou) { // o modelo às vezes manda meio segundo de silêncio quando decide ficar quieto: isso não é resposta
           if (pico(deB64(b)) < 400) { preso.push(b); if (preso.length > 3) preso.shift(); continue; }
           r.falou = true; r.tSom = Date.now() - t0;
@@ -183,7 +184,7 @@ function aoVivo(key: string, modelo: string, sis: string, enviar: unknown[] | Pr
       if (espera) return; // chamou uma função: a fala dela ainda vem
       if (sc?.interrupted) return fim(r.falou, "interrompido");
       if (sc?.turnComplete) return arma(60, () => fim(algo(), "turno vazio")); // calou sem dizer que ia ficar quieta: outro modelo responde
-      if (sc?.generationComplete) return arma(350, () => fim(algo(), "turno vazio")); // todo o som já veio; espera só o fim da legenda
+      if (sc?.generationComplete) return arma(/[.!?]["”)]?\s*$/.test(bruto) && bruto.length > nSom / 48000 * 9 ? 60 : 350, () => fim(algo(), "turno vazio")); // todo o som já veio; espera só o fim da legenda
     };
   });
 }
@@ -194,9 +195,32 @@ const pedacos = (pcm: Uint8Array, rate: number) => {
   return l;
 };
 type Entrada = { pcm?: Uint8Array; rate?: number; texto?: string };
+const paraLer = (t: string) => `Texto para dizer: "${t.replace(/"/g, "'")}"`;
+// A boca: abre a conversa enquanto o cérebro ainda está respondendo e, com o texto pronto, lê com a voz escolhida.
+// Ela fala no ritmo da conversa, sem sobra: segura FOLGA segundos de som antes de começar, para a internet do celular não picotar a voz.
+// O som do próprio cérebro fica guardado: se a boca falhar ou demorar, é ele que sai, e a Raquel nunca fica sem resposta.
+const FOLGA = .45, bocaOk = () => (PAUSA[BOCA] || 0) < Date.now();
+function abreBoca(key: string, som: (b: string) => void, sinal?: AbortSignal) {
+  const guardado: string[] = [], c = new AbortController(), para = () => c.abort(); let segue: (l: unknown[]) => void = () => {}, vai: Promise<Res> | null = null, falou = false, fila: string[] | null = [], tem = 0;
+  if (sinal?.aborted) para(); sinal?.addEventListener("abort", para);
+  const solta = () => { const l = fila || []; fila = null; for (const b of l) som(b); };
+  const toca = (b: string) => { falou = true; if (!fila) return som(b); fila.push(b); tem += b.length * .75 / 48000; if (tem >= FOLGA) solta(); };
+  const texto = new Promise<unknown[]>((ok) => { segue = ok; }), abre = () => vai ||= aoVivo(key, BOCA, LEITORA, texto, { som: toca }, { sinal: c.signal });
+  return {
+    abre, guarda: (b: string) => { guardado.push(b); abre(); }, fecha: para,
+    diz: async (t: string): Promise<boolean> => { // false: ninguém falou
+      const reserva = () => { for (const b of guardado) som(b); return guardado.length > 0; };
+      if (!/\p{L}/u.test(t)) { para(); return reserva(); }
+      const tm = setTimeout(() => { if (!falou) para(); }, 2600); abre(); segue([{ realtimeInput: { text: paraLer(t) } }]);
+      const r = await vai!; clearTimeout(tm); if (sinal?.aborted) return falou; if (falou) { solta(); return true; }
+      console.error("boca:", r.motivo, r.ms + "ms"); if (/quota|exceed|429|resource/i.test(r.motivo)) semLimite(BOCA, r.motivo); else PAUSA[BOCA] = Date.now() + 20e3;
+      return reserva();
+    },
+  };
+}
 // Chama o primeiro modelo ao vivo. Se ele falhar, passa para o próximo; se demorar 3 s, chama o próximo JUNTO e vale quem falar primeiro.
 async function conversar(key: string, sis: string, entra: Entrada | Promise<Entrada>, out: Out, sinal: AbortSignal | undefined, op: Ferr & { manual?: boolean }): Promise<Res | null> {
-  const fila = livres(AO_VIVO).slice(0, 3), andam = new Map<string, Promise<Res>>(), corta = new Map<string, AbortController>(), ouviu: Record<string, string> = {};
+  const fila = (op.direta && bocaOk() ? [BOCA, ...livres(AO_VIVO).filter((m) => m !== BOCA)] : livres(AO_VIVO)).slice(0, 3), andam = new Map<string, Promise<Res>>(), corta = new Map<string, AbortController>(), ouviu: Record<string, string> = {};
   let dono = "", ult: Res | null = null, som = false;
   const mensagens = Promise.resolve(entra).then((e) => { som = !!e.pcm; return e.pcm ? pedacos(e.pcm, e.rate || 16000) : [{ realtimeInput: { text: e.texto } }]; }), chegou = mensagens.then(() => 1, () => 1);
   const soEste = (m: string) => { for (const [x, c] of corta) if (x !== m) c.abort(); };
@@ -204,10 +228,14 @@ async function conversar(key: string, sis: string, entra: Entrada | Promise<Entr
   const chama = () => {
     const m = fila.shift(); if (!m) return;
     const c = new AbortController(); corta.set(m, c);
+    const boca = op.boca === false || NATIVA.test(m) || !bocaOk() ? null : abreBoca(key, (b) => { if (dono === m) out.som?.(b); }, c.signal);
     andam.set(m, aoVivo(key, m, sis, mensagens, {
-      som: (b) => { if (toma(m)) out.som?.(b); }, ev: (e) => { if (toma(m)) out.ev?.(e); },
+      som: (b) => { if (!toma(m)) return; out.fala?.(); if (boca) boca.guarda(b); else out.som?.(b); }, ev: (e) => { if (!toma(m)) return; boca?.abre(); out.ev?.(e); },
       texto: (x) => { if (dono === m) out.texto?.(x); }, ouviu: (x) => { ouviu[m] = x; },
-    }, { ...op, sinal: c.signal }));
+    }, { ...op, sinal: c.signal }).then(async (r) => {
+      if (!boca) return r; if (!r.ok || !r.falou || (r.mudo && r.diga) || dono !== m) { boca.fecha(); return r; }
+      r.diz = () => { r.diz = undefined; return boca.diz(r.disse); }; if (!op.adia?.(r)) await r.diz(); return r; // quem pediu para adiar decide se isso deve mesmo ser falado
+    }));
   };
   const para = () => soEste(""); sinal?.addEventListener("abort", para);
   const barulho = () => som && !op.atento && Object.values(ouviu).some((x) => x.trim()) && !Object.values(ouviu).some(temFala); // ouviu algo, mas não eram palavras
@@ -292,26 +320,28 @@ async function porTexto(key: string, sis: string, parts: unknown[], fs: Decl[], 
   catch (_) { const e = new Error("nenhum modelo respondeu") as Error & { status?: number }; e.status = st; throw e; }
 }
 const LEITORA = `Você é a Rô, uma jovem brasileira que trabalha com a Raquel no salão. Diga para ela EXATAMENTE o texto recebido, em português do Brasil, com as mesmas palavras. Nunca responda, comente nem acrescente nada. ${TOM}`;
-async function falar(key: string, texto: string): Promise<string | null> {
-  if (!texto) return null; const ate = Date.now() + 8000, resta = () => ate - Date.now(); // o texto já está na tela: não vale esperar mais que isso pela voz
-  for (const m of livres(AO_VIVO).slice(0, 2)) {
-    if (resta() < 1500) return null; const l: Uint8Array[] = [], c = new AbortController(), t = setTimeout(() => c.abort(), resta());
-    const r = await aoVivo(key, m, LEITORA, [{ realtimeInput: { text: `Texto para dizer: "${texto}"` } }], { som: (b) => l.push(deB64(b)) }, { sinal: c.signal }); clearTimeout(t);
-    if (r.ok && r.falou) { const u = new Uint8Array(l.reduce((n, x) => n + x.length, 0)); let o = 0; for (const x of l) { u.set(x, o); o += x.length; } return wav(u); }
-    console.error("leitora:", m, r.motivo);
-  }
-  for (const m of livres(TTS)) {
+async function falar(key: string, texto: string, rapido = false): Promise<string | null> {
+  if (!texto) return null; const ate = Date.now() + (rapido ? 8000 : 15000), resta = () => ate - Date.now(); // o texto já está na tela: não vale esperar mais que isso pela voz
+  if (!rapido && bocaOk()) { const l: Uint8Array[] = []; if (await abreBoca(key, (b) => l.push(deB64(b)), AbortSignal.timeout(12000)).diz(texto) && l.length) return wav(junta(l)); }
+  const tts = async (m: string) => {
     if (resta() < 1500) return null;
     try {
       const j = await gemini(key, m, { contents: [{ parts: [{ text: texto }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: vozDo(m) } }, resta());
-      const p = j?.candidates?.[0]?.content?.parts?.find((x: { inlineData?: { data: string } }) => x.inlineData); if (!p) continue;
+      const p = j?.candidates?.[0]?.content?.parts?.find((x: { inlineData?: { data: string } }) => x.inlineData); if (!p) return null;
       const mt = String(p.inlineData.mimeType || "");
-      return /wav/i.test(mt) ? p.inlineData.data : wav(deB64(p.inlineData.data), Number((mt.match(/rate=(\d+)/) || [])[1]) || 24000);
+      return /wav/i.test(mt) ? p.inlineData.data as string : wav(deB64(p.inlineData.data), Number((mt.match(/rate=(\d+)/) || [])[1]) || 24000);
     } catch (e) {
       const st = (e as { status?: number }).status, msg = String((e as Error).message);
-      console.error("tts:", m, st, msg.slice(0, 100)); if (st === 429) PAUSA[m] = Date.now() + 3600e3;
+      console.error("tts:", m, st, msg.slice(0, 100)); if (st === 429) PAUSA[m] = Date.now() + 3600e3; return null;
     }
-  }
+  };
+  const vivo = async (m: string) => {
+    if (resta() < 1500) return null; const l: Uint8Array[] = [], c = new AbortController(), t = setTimeout(() => c.abort(), resta());
+    const r = await aoVivo(key, m, LEITORA, [{ realtimeInput: { text: paraLer(texto) } }], { som: (b) => l.push(deB64(b)) }, { sinal: c.signal }); clearTimeout(t);
+    if (r.ok && r.falou) return wav(junta(l)); console.error("leitora:", m, r.motivo); return null;
+  };
+  const l = livres(TTS), nat = l.filter((m) => NATIVA.test(m)), outros = l.filter((m) => !NATIVA.test(m));
+  for (const f of [...nat.map((m) => () => tts(m)), ...livres(AO_VIVO).filter((m) => m !== BOCA).slice(0, 2).map((m) => () => vivo(m)), ...outros.map((m) => () => tts(m))]) { const a = await f(); if (a) return a; }
   return null;
 }
 
@@ -595,15 +625,15 @@ export const servir = (cfg: { entrar?: (auth: string, comDados: boolean) => Prom
   if (body.diag) { console.log("aparelho:", JSON.stringify(body.diag).slice(0, 1200)); return json({ ok: 1 }); }
   if (!key) return json({ error: "sem_chave" }, 503);
   if (body.tts) return json({ audio: await falar(key, String(body.tts).slice(0, 400)) });
-  const vozDe = (manda: (e: Ev) => void) => async (t: string) => { if (body.mudo || !t) return; const a = await falar(key, t), x = a && lerWav(a); if (x) manda({ t: "som", b: paraB64(x.pcm), r: x.rate }); };
+  const vozDe = (manda: (e: Ev) => void, sinal: AbortSignal) => async (t: string) => { if (body.mudo || !t) return; if (bocaOk() && await abreBoca(key, (b) => manda({ t: "som", b }), sinal).diz(t) || sinal.aborted) return; const a = await falar(key, t, true), x = a && lerWav(a); if (x) manda({ t: "som", b: paraB64(x.pcm), r: x.rate }); };
   const saidas = (manda: (e: Ev) => void): Out => ({ som: (b) => { if (!body.mudo) manda({ t: "som", b }); }, texto: (x) => manda({ t: "texto", x }), ev: (e) => manda(e) });
 
   // ----- ela conta o que acabou de fazer, ou dá bom dia -----
   if (body.evento) {
     const e = body.evento, sis = oi ? BASE + "\n\nDADOS DO ESTÚDIO:\n" + contexto(quem.d!) + agoraMesmo(quem.d!) : CURTA, texto = contar(e);
     return aosPoucos(async (manda, sinal) => {
-      const r = cfg.semVoz?.() ? null : await conversar(key, sis, { texto }, saidas(manda), sinal, {}); let dito = r?.ok && r.falou ? r.disse : "";
-      if (!(r?.ok && r.falou) && !sinal.aborted) { dito = (await porTexto(key, sis, [{ text: texto }], [])).resposta; manda({ t: "texto", x: dito }); await vozDe(manda)(dito); }
+      const r = cfg.semVoz?.() ? null : await conversar(key, sis, { texto }, saidas(manda), sinal, { boca: !body.mudo, direta: !oi }); let dito = r?.ok && r.falou ? r.disse : "";
+      if (!(r?.ok && r.falou) && !sinal.aborted) { dito = (await porTexto(key, sis, [{ text: texto }], [])).resposta; manda({ t: "texto", x: dito }); await vozDe(manda, sinal)(dito); }
       manda({ t: "fim", texto: dito }); console.log(`evento ${e.tipo} -> ${r?.modelo || "texto"} | total ${ms()}ms | ${body.v || ""}`);
     });
   }
@@ -621,7 +651,7 @@ export const servir = (cfg: { entrar?: (auth: string, comDados: boolean) => Prom
     }
     return p.usar(nome, a, ouvi);
   };
-  const vivo = (ent: Entrada | Promise<Entrada>, out: Out, op: { duvida?: (x: string) => Promise<boolean>; sinal?: AbortSignal; manual?: boolean } = {}) => (cfg.semVoz?.() ? Promise.resolve(null) : conversar(key, p.sis, ent, out, op.sinal, { funcoes: p.fs, usar, atento: p.atento, duvida: op.duvida, manual: op.manual }));
+  const vivo = (ent: Entrada | Promise<Entrada>, out: Out, op: { duvida?: (x: string) => Promise<boolean>; sinal?: AbortSignal; manual?: boolean; boca?: boolean; adia?: (r: Res) => boolean } = {}) => (cfg.semVoz?.() ? Promise.resolve(null) : conversar(key, p.sis, ent, out, op.sinal, { funcoes: p.fs, usar, atento: p.atento, duvida: op.duvida, manual: op.manual, boca: op.boca !== false && !body.mudo, adia: op.adia }));
   // plano B: decide por escrito e faz a mesma coisa que a conversa ao vivo faria
   const planoB = async (parts: unknown[], ouvindo = false): Promise<Escrita & { evs: Ev[] }> => {
     negou = false; const o = await porTexto(key, p.sisB, parts, p.fs, ouvindo), evs: Ev[] = [];
@@ -641,14 +671,14 @@ export const servir = (cfg: { entrar?: (auth: string, comDados: boolean) => Prom
     const w = lerWav(body.fala); if (!w || w.pcm.length < 3200) return json({ error: "vazio" }, 400);
     const seg = w.pcm.length / w.rate / 2; curto = seg < 8;
     return aosPoucos(async (manda, sinal) => {
-      const voz = vozDe(manda), out = saidas(manda), audio = { inlineData: { mimeType: "audio/wav", data: body.fala } }, falta = esperaSim(pend);
+      const voz = vozDe(manda, sinal), out = saidas(manda), audio = { inlineData: { mimeType: "audio/wav", data: body.fala } }, falta = esperaSim(pend);
       let modelo = "", nota = "", tSom = 0, tOuvi = 0, certeza = false, vindo: Promise<Res | null> | null = null;
       const corta = new AbortController(); if (sinal.aborted) corta.abort(); sinal.addEventListener("abort", () => corta.abort());
       const linha = (x: string) => console.log(`fala ${seg.toFixed(1)}s -> ${x}${nota} | ${modelo} | ha ${ha ?? "-"}${toque ? " toque" : ""}${pend ? " com pedido" : ""} | dados ${tCtx}ms, ouviu ${tOuvi}ms, voz ${tSom}ms, total ${ms()}ms | ${body.v || ""}`);
       const quieta = (x: string, mais = {}) => { corta.abort(); manda({ t: "quieta", ...mais }); linha("quieta: " + x); };
       // responde sem esperar o modelo ao vivo
       const direto = async (x: string, evs: Ev[], diga?: () => Promise<string>) => { corta.abort(); for (const e of evs) manda(e); const d = diga ? await diga() : ""; manda({ t: "fim", ouviu: ouvi, texto: d }); linha(x); };
-      const curta = (tipo: string) => async () => (await conversar(key, CURTA, { texto: contar({ tipo, pd: pend }) }, saidas(manda), sinal, {}))?.disse || "";
+      const curta = (tipo: string) => async () => (await conversar(key, CURTA, { texto: contar({ tipo, pd: pend }) }, saidas(manda), sinal, { boca: !body.mudo, direta: true }))?.disse || "";
       const le = (x: string, pd: Pd) => direto(x, [{ t: "pedido", pd }, { t: "texto", x: pd.diga }], async () => { await voz(pd.diga); return pd.diga; });
       const aceitou = () => !falta ? direto("whatsapp: falta o toque dela", [], curta("toque")) : frio ? le("leu o pedido de novo", denovo().pd) : direto("confirma", [{ t: "confirma" }]);
       // o modelo ao vivo achou que não era com ela: confere antes de ficar muda
@@ -664,7 +694,9 @@ export const servir = (cfg: { entrar?: (auth: string, comDados: boolean) => Prom
       const passa = (k: string, f: () => void) => { if (preso) preso.push({ k, f }); else f(); }, solta = () => { const l = preso || []; preso = null; for (const x of l) x.f(); };
       out.som = (b) => { viu(null); passa("som", () => { tSom ||= ms(); fora.som!(b); }); }; out.texto = (x) => passa("texto", () => fora.texto!(x));
       out.ev = (e) => { if (!pode) return; if (preso && e.t === "pedido") preso = preso.filter((x) => x.k === "ev"); viu(e); passa("ev", () => { if (e.t !== "confirma" || !NAO_VALE.test(vale)) fora.ev!(e); }); if (segura) { segura = false; solta(); } }; // aparelho com versão antiga recebe tudo no fim
-      const abre = () => vindo ||= vivo(entra, out, { duvida, sinal: corta.signal, manual: true });
+      out.fala = () => viu(null); // começou a responder sem chamar função (a voz ainda leva um segundo para sair)
+      const semFazer = (r: Res) => pode && !r.evs.length && FEZ.test(semAcento(r.disse)); // vai contar que fez sem ter feito: isso não pode ser falado
+      const abre = () => vindo ||= vivo(entra, out, { duvida, sinal: corta.signal, manual: true, adia: (r) => (segura && !r.evs.length) || semFazer(r) });
 
       // 1. o que foi dito. No meio de uma conversa, o modelo ao vivo já vai abrindo enquanto isso
       if (p.atento) abre();
@@ -721,15 +753,17 @@ export const servir = (cfg: { entrar?: (auth: string, comDados: boolean) => Prom
         ouvi ||= r.ouviu;
         if (segura && !r.evs.length) { // mandou fazer e o modelo ao vivo só conversou: o outro modelo prepara o pedido
           segura = false; const o = await planoB([{ text: ouvi }]).catch(() => null);
-          if (o?.evs.length && !sinal.aborted) { preso = null; modelo = o.modelo; nota += " (só tinha conversado)"; for (const e of o.evs) manda(e); if (o.resposta) { manda({ t: "texto", x: o.resposta }); await voz(o.resposta); } manda({ t: "fim", ouviu: ouvi, texto: o.resposta }); return linha(conta(o.evs)); }
+          if (o?.evs.length && !sinal.aborted) { preso = null; corta.abort(); modelo = o.modelo; nota += " (só tinha conversado)"; for (const e of o.evs) manda(e); if (o.resposta) { manda({ t: "texto", x: o.resposta }); await voz(o.resposta); } manda({ t: "fim", ouviu: ouvi, texto: o.resposta }); return linha(conta(o.evs)); }
         }
         solta();
         if (!pode && guia) { manda({ ...guia, ouviu: ouvi }); return linha("guia " + guia.guia); }
         const ult = r.evs[r.evs.length - 1]?.t === "confirma"; let dito = r.disse || (ult ? "" : r.diga);
         if (r.mudo && r.diga && !ult) { nota += " (outra voz)"; manda({ t: "texto", x: r.diga }); await voz(r.diga); }
-        if (pode && !r.evs.length && FEZ.test(semAcento(r.disse))) { // disse que fez e não chamou nada: prepara o pedido de verdade e pede o sim
+        if (r.diz && !semFazer(r)) await r.diz();
+        if (semFazer(r)) { // disse que fez e não chamou nada: prepara o pedido de verdade e pede o sim
           const e = (await planoB([{ text: ouvi }]).catch(() => null))?.evs[0];
-          if (e) { nota += " (disse que fez)"; r.evs = [e]; manda(e); if (e.t === "pedido") { dito = "Na verdade, só faço com o seu sim. " + e.pd.diga; manda({ t: "texto", x: dito }); await voz(dito); } }
+          if (e) { r.diz = undefined; corta.abort(); nota += " (disse que fez)"; r.evs = [e]; manda(e); if (e.t === "pedido") { dito = "Na verdade, só faço com o seu sim. " + e.pd.diga; manda({ t: "texto", x: dito }); await voz(dito); } }
+          await r.diz?.(); // não havia pedido nenhum: era só jeito de falar
         }
         manda({ t: "fim", ouviu: ouvi, texto: dito }); return linha(conta(r.evs) || "falou");
       }
@@ -757,7 +791,7 @@ export const servir = (cfg: { entrar?: (auth: string, comDados: boolean) => Prom
     // a conversa ao vivo entende melhor e quase nunca está cheia; se ela falhar ou demorar, entram os modelos de texto
     let audio: string | null = null; const corta = new AbortController(), ent = texto ? { texto } : w;
     const aoVivoPrimeiro = async (): Promise<Escrita & { evs: Ev[] }> => {
-      const l: Uint8Array[] = [], r = await vivo(ent!, { som: (b) => l.push(deB64(b)) }, { sinal: corta.signal, manual: !texto }); if (!r?.ok || !(r.disse || r.diga || r.evs.length)) throw new Error("ao vivo não respondeu");
+      const l: Uint8Array[] = [], r = await vivo(ent!, { som: (b) => l.push(deB64(b)) }, { sinal: corta.signal, manual: !texto, boca: false }); if (!r?.ok || !(r.disse || r.diga || r.evs.length)) throw new Error("ao vivo não respondeu");
       if (r.falou && !r.mudo) audio = wav(junta(l)); return { modelo: r.modelo, pergunta: r.ouviu, resposta: r.diga || r.disse, acao: "", args: {}, evs: r.evs };
     };
     const escreve = () => texto ? planoB([{ text: texto }]) : planoB([{ inlineData: { mimeType: (body.mime || "audio/webm").split(";")[0], data: body.audio } }, { text: POR_AUDIO }], true);
