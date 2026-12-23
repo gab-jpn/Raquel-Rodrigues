@@ -30,11 +30,13 @@ const CORS = {
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
-const VOZ = Deno.env.get("GEMINI_VOICE") || "Kore";
+// As vozes de brasileiras de verdade só existem no gemini-4-live e nos leitores 3.8; os outros motores recusam ou ignoram o nome, e falam com a reserva.
+const VOZ = Deno.env.get("GEMINI_VOICE") || "pt-br-training-2", RESERVA = "Kore", NATIVA = /^gemini-(4-live|3\.8-flash(-lite)?-tts)$/;
+const vozDo = (modelo: string) => ({ languageCode: "pt-BR", voiceConfig: { prebuiltVoiceConfig: { voiceName: NATIVA.test(modelo) ? VOZ : RESERVA } } });
 const TOM = "Sua voz é de conversa entre amigas: quente, próxima, com um sorriso leve e ritmo solto, juntando as informações na mesma frase, sem parar em cada vírgula. Nunca use voz de locutora, de gravação nem de atendimento automático.";
 const API = "https://generativelanguage.googleapis.com/v1beta";
 const WSS = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
-const AO_VIVO = ["gemini-3.8-live", "gemini-3.1-flash-live-preview", "gemini-4-live"];
+const AO_VIVO = ["gemini-4-live", "gemini-3.8-live", "gemini-3.1-flash-live-preview"];
 const TEXTO = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-4-helium", "gemini-3.1-flash-lite-preview", "gemini-3.8-flash", "gemini-3.6-flash"];
 const TTS = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"];
 const PAUSA: Record<string, number> = {}; // modelo -> até quando não tentar (sem limite ou fora do ar)
@@ -113,7 +115,7 @@ function aoVivo(key: string, modelo: string, sis: string, enviar: unknown[] | Pr
     ws.onopen = () => ws.send(JSON.stringify({
       setup: {
         model: "models/" + modelo,
-        generationConfig: { responseModalities: ["AUDIO"], speechConfig: { languageCode: "pt-BR", voiceConfig: { prebuiltVoiceConfig: { voiceName: VOZ } } } },
+        generationConfig: { responseModalities: ["AUDIO"], speechConfig: vozDo(modelo) },
         systemInstruction: { parts: [{ text: sis }] },
         inputAudioTranscription: {}, outputAudioTranscription: {},
         ...(op.manual ? { realtimeInputConfig: { automaticActivityDetection: { disabled: true } } } : {}),
@@ -301,7 +303,7 @@ async function falar(key: string, texto: string): Promise<string | null> {
   for (const m of livres(TTS)) {
     if (resta() < 1500) return null;
     try {
-      const j = await gemini(key, m, { contents: [{ parts: [{ text: texto }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: { languageCode: "pt-BR", voiceConfig: { prebuiltVoiceConfig: { voiceName: VOZ } } } } }, resta());
+      const j = await gemini(key, m, { contents: [{ parts: [{ text: texto }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: vozDo(m) } }, resta());
       const p = j?.candidates?.[0]?.content?.parts?.find((x: { inlineData?: { data: string } }) => x.inlineData); if (!p) continue;
       const mt = String(p.inlineData.mimeType || "");
       return /wav/i.test(mt) ? p.inlineData.data : wav(deB64(p.inlineData.data), Number((mt.match(/rate=(\d+)/) || [])[1]) || 24000);
