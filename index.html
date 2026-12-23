@@ -2270,7 +2270,7 @@ function somPoe(T,u,r){
   const x=new Int16Array(u.buffer,0,u.length>>1),n=x.length,sr=VK.ctx.sampleRate,k=r/sr;let p=T.p||0;if(!n)return;
   const m=Math.max(0,Math.ceil((n-1-p)/k));if(m){const b=VK.ctx.createBuffer(1,m,sr),y=b.getChannelData(0);
     for(let j=0;j<m;j++){const s=p+j*k,i=Math.floor(s),a=i<0?T.ls||0:x[i];y[j]=(a+((x[i+1]??a)-a)*(s-i))/32768}
-    somBuf(b,!T.tocou?.1:SOM.t<VK.ctx.currentTime?.2:.03);T.tocou=1;falando(true)} // a internet atrasou no meio da fala: uma pausa só, em vez de picotar
+    somBuf(b,!T.tocou?.1:SOM.t<VK.ctx.currentTime?.2:.03);T.tocou=T.tocou||Date.now();falando(true)} // a internet atrasou no meio da fala: uma pausa só, em vez de picotar
   T.p=p+m*k-n;T.ls=x[n-1]}
 async function somAcaba(v){let p=-1,k=0;while(SOM.v===v&&SOM.l.length&&VK.ctx.currentTime<SOM.t+.05){await wait(60);const c=VK.ctx.currentTime;k=c===p?k+1:0;p=c;if(k>25)break}}
 function tocaEl(url,v){return new Promise((ok,no)=>{const a=VOZ.el();let f=0;const fim=e=>{if(f)return;f=1;clearTimeout(to);clearInterval(iv);a.onended=a.onerror=null;e?no(e):ok()};
@@ -2409,8 +2409,10 @@ function wavB64(l,sr){const n=l.reduce((s,x)=>s+x.length,0),u=new Uint8Array(44+
   W(0,'RIFF');v.setUint32(4,36+n,true);W(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);W(36,'data');v.setUint32(40,n,true);
   let o=44;for(const x of l){u.set(x,o);o+=x.length}let b='';for(let i=0;i<u.length;i+=0x8000)b+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(b)}
 // voltou a falar antes da resposta: junta as duas partes numa pergunta só
-function vozComecou(){PET.uso=Date.now();const T=RO.voo[RO.voo.length-1];if(PET.talking)somVol(.4);
-  if(T&&!T.tocou&&!T.fez&&T.x&&T.k<3&&T.x.length<160000&&MIC.niv>(T.niv||0)*.4){T.velho=1;T.ac.abort();RO.voo=RO.voo.filter(y=>y!==T);MIC.junta={x:T.x,k:T.k,t0:T.t0,toque:T.toque,sob:T.sob,niv:T.niv,eco:T.eco}}petLook()}
+function vozComecou(){PET.uso=Date.now();const T=RO.voo[RO.voo.length-1]||RO.toca,antes=T&&(!T.tocou||MIC.t0<T.tocou+120); // ela começou a falar antes de a voz da Rô sair: a Rô dá a vez, para as duas vozes não se misturarem
+  const larga=()=>{T.velho=1;T.ac.abort();RO.voo=RO.voo.filter(y=>y!==T);if(RO.toca===T)roCala()};
+  if(antes&&T.conta)larga();else if(antes&&!T.fez&&T.x&&T.k<3&&T.x.length<160000&&MIC.niv>(T.niv||0)*.4){larga();MIC.junta={x:T.x,k:T.k,t0:T.t0,toque:T.toque,sob:T.sob,niv:T.niv,eco:T.eco}}
+  if(PET.talking)somVol(.4);petLook()}
 function vozAcabou(x,t0,j){
   let k=1,niv=MIC.niv,sob=MIC.sob,eco=MIC.hs.length>8?pct(MIC.hs,.92):0,toque=!!RO.toque&&t0-RO.toque<15000;
   if(j){const y=new Float32Array(j.x.length+4000+x.length);y.set(j.x);y.set(x,j.x.length+4000);x=y;k=j.k+1;t0=j.t0;toque=toque||j.toque;sob=sob||j.sob;eco=Math.max(eco,j.eco||0)}
