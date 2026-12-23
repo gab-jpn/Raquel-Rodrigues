@@ -33,7 +33,7 @@ const json = (b: unknown, status = 200) =>
 // As vozes de brasileiras de verdade só existem no gemini-4-live e nos leitores 3.8; os outros motores recusam ou ignoram o nome, e falam com a reserva.
 const VOZ = Deno.env.get("GEMINI_VOICE") || "pt-br-training-2", RESERVA = "Kore", NATIVA = /^gemini-(4-live|3\.8-flash(-lite)?-tts)$/;
 const vozDo = (modelo: string) => ({ languageCode: "pt-BR", voiceConfig: { prebuiltVoiceConfig: { voiceName: NATIVA.test(modelo) ? VOZ : RESERVA } } });
-const TOM = "Sua voz é de conversa entre amigas: quente, próxima, com um sorriso leve e ritmo solto, juntando as informações na mesma frase, sem parar em cada vírgula. Nunca use voz de locutora, de gravação nem de atendimento automático.";
+const TOM = "Sua voz é de uma jovem brasileira de vinte e poucos anos, alegre, clara e simpática, conversando com uma amiga: sorrindo de verdade, com energia leve, ritmo ágil e a entonação subindo e descendo com naturalidade. Nunca use voz de locutora séria, de gravação nem de atendimento automático.";
 const API = "https://generativelanguage.googleapis.com/v1beta";
 const WSS = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
 const AO_VIVO = ["gemini-4-live", "gemini-3.8-live", "gemini-3.1-flash-live-preview"];
@@ -291,7 +291,7 @@ async function porTexto(key: string, sis: string, parts: unknown[], fs: Decl[], 
   try { return await escada([...l.map((m) => () => um(m)), ...denovo], 1800); }
   catch (_) { const e = new Error("nenhum modelo respondeu") as Error & { status?: number }; e.status = st; throw e; }
 }
-const LEITORA = `Você é a Rô, uma brasileira de verdade, de uns trinta anos, que trabalha com a Raquel no salão. Diga para ela EXATAMENTE o texto recebido, em português do Brasil, com as mesmas palavras. Nunca responda, comente nem acrescente nada. ${TOM}`;
+const LEITORA = `Você é a Rô, uma jovem brasileira que trabalha com a Raquel no salão. Diga para ela EXATAMENTE o texto recebido, em português do Brasil, com as mesmas palavras. Nunca responda, comente nem acrescente nada. ${TOM}`;
 async function falar(key: string, texto: string): Promise<string | null> {
   if (!texto) return null; const ate = Date.now() + 8000, resta = () => ate - Date.now(); // o texto já está na tela: não vale esperar mais que isso pela voz
   for (const m of livres(AO_VIVO).slice(0, 2)) {
