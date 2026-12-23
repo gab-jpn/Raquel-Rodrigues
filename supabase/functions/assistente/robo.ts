@@ -93,7 +93,7 @@ type Out = { ev?: (e: Ev) => void; fala?: () => void; som?: (b64: string) => voi
 // A voz escolhida vem uns 5 dB mais baixa que as outras: sobe até ficar igual, arredondando os picos para não estourar.
 function maisAlto(b: string) {
   const u = deB64(b), v = new DataView(u.buffer);
-  for (let i = 0; i + 1 < u.length; i += 2) { const x = v.getInt16(i, true) / 32768 * 1.75, a = Math.abs(x); v.setInt16(i, Math.round(32767 * (a <= .7 ? x : Math.sign(x) * (.7 + .3 * Math.tanh((a - .7) / .3)))), true); }
+  for (let i = 0; i + 1 < u.length; i += 2) { const x = v.getInt16(i, true) / 32768 * 1.6, a = Math.abs(x); v.setInt16(i, Math.round(32767 * (a <= .7 ? x : Math.sign(x) * (.7 + .3 * Math.tanh((a - .7) / .3)))), true); }
   return paraB64(u);
 }
 const temFala = (t: string) => /\p{L}{2,}[^\p{L}]+\p{L}{2,}/u.test(t); // pelo menos duas palavras
@@ -211,15 +211,16 @@ function abreBoca(key: string, som: (b: string) => void, sinal?: AbortSignal) {
   if (sinal?.aborted) para(); sinal?.addEventListener("abort", para);
   const solta = () => { const l = fila || []; fila = null; for (const b of l) som(b); };
   const toca = (b: string) => { falou = true; if (!fila) return som(b); fila.push(b); tem += b.length * .75 / 48000; if (tem >= FOLGA) solta(); };
-  const texto = new Promise<unknown[]>((ok) => { segue = ok; }), abre = () => vai ||= aoVivo(key, BOCA, LEITORA, texto, { som: toca }, { sinal: c.signal });
+  const texto = new Promise<unknown[]>((ok) => { segue = ok; }), le = () => aoVivo(key, BOCA, LEITORA, texto, { som: toca }, { sinal: c.signal }), abre = () => vai ||= le();
   return {
     abre, guarda: (b: string) => { guardado.push(b); abre(); }, fecha: para,
     diz: async (t: string): Promise<boolean> => { // false: ninguém falou
       const reserva = () => { for (const b of guardado) som(b); return guardado.length > 0; };
       if (!/\p{L}/u.test(t)) { para(); return reserva(); }
       const tm = setTimeout(() => { if (!falou) para(); }, 2600); abre(); segue([{ realtimeInput: { text: paraLer(t) } }]);
-      const r = await vai!; clearTimeout(tm); if (sinal?.aborted) return falou; if (falou) { solta(); return true; }
-      console.error("boca:", r.motivo, r.ms + "ms"); if (/quota|exceed|429|resource/i.test(r.motivo)) semLimite(BOCA, r.motivo); else PAUSA[BOCA] = Date.now() + 20e3;
+      let r = await vai!; if (!falou && r.motivo === "turno vazio" && !c.signal.aborted) r = await le(); // às vezes ela encerra sem falar: pede de novo antes de trocar de voz
+      clearTimeout(tm); if (sinal?.aborted) return falou; if (falou) { solta(); return true; }
+      console.error("boca:", r.motivo, r.ms + "ms"); if (/quota|exceed|429|resource/i.test(r.motivo)) semLimite(BOCA, r.motivo); else if (r.motivo !== "turno vazio") PAUSA[BOCA] = Date.now() + 20e3;
       return reserva();
     },
   };
@@ -328,7 +329,6 @@ async function porTexto(key: string, sis: string, parts: unknown[], fs: Decl[], 
 const LEITORA = `Você é a Rô, uma jovem brasileira que trabalha com a Raquel no salão. Diga para ela EXATAMENTE o texto recebido, em português do Brasil, com as mesmas palavras, UMA ÚNICA VEZ, da primeira à última palavra, e pare. Nunca repita, responda, comente nem acrescente nada. ${TOM}`;
 async function falar(key: string, texto: string, rapido = false): Promise<string | null> {
   if (!texto) return null; const ate = Date.now() + (rapido ? 8000 : 15000), resta = () => ate - Date.now(); // o texto já está na tela: não vale esperar mais que isso pela voz
-  if (!rapido && bocaOk()) { const l: Uint8Array[] = []; if (await abreBoca(key, (b) => l.push(deB64(b)), AbortSignal.timeout(12000)).diz(texto) && l.length) return wav(junta(l)); }
   const tts = async (m: string) => {
     if (resta() < 1500) return null;
     try {
@@ -347,7 +347,8 @@ async function falar(key: string, texto: string, rapido = false): Promise<string
     if (r.ok && r.falou) return wav(junta(l)); console.error("leitora:", m, r.motivo); return null;
   };
   const l = livres(TTS), nat = l.filter((m) => NATIVA.test(m)), outros = l.filter((m) => !NATIVA.test(m));
-  for (const f of [...nat.map((m) => () => tts(m)), ...livres(AO_VIVO).filter((m) => m !== BOCA).slice(0, 2).map((m) => () => vivo(m)), ...outros.map((m) => () => tts(m))]) { const a = await f(); if (a) return a; }
+  const boca = async () => { const l: Uint8Array[] = []; return !rapido && bocaOk() && resta() > 4000 && await abreBoca(key, (b) => l.push(deB64(b)), AbortSignal.timeout(resta())).diz(texto) && l.length ? wav(junta(l)) : null; }; // fala no ritmo da conversa: só entrega quando termina
+  for (const f of [...nat.map((m) => () => tts(m)), boca, ...livres(AO_VIVO).filter((m) => m !== BOCA).slice(0, 2).map((m) => () => vivo(m)), ...outros.map((m) => () => tts(m))]) { const a = await f(); if (a) return a; }
   return null;
 }
 
